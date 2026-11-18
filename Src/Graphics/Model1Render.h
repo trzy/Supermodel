@@ -53,6 +53,47 @@ class CModel1Render: public IRender2D
 {
 public:
   // A frame to draw. The images are 496x384 pixels, 0xAARRGGBB.
+  // System 32 (CSystem32Video): the tilemap layers in colour at the native
+  // size, the sprite frame buffer, and the mixer's set up for the shader
+  struct System32GPUFrame
+  {
+    enum { NUM_LAYERS = 7, BACKGROUND_SLICE = 6, SPRITES = 7 };
+    enum { SPRITE_RECORD_INTS = 32, SPRITE_RAM_WORDS = 0x8000 };
+    int width = 320;                      // 320 or 416, x 224
+    bool displayEnable = false;
+    std::vector<uint32_t> layers;         // NUM_LAYERS slices of width x 224, 0xAARRGGBB (5 bit colours << 3), alpha 0 = transparent
+    const uint16_t *palette = nullptr;    // 0x4000 entries
+
+    // The sprite engine, drawn by the GPU into its own pair of frame buffers
+    // at the output resolution: the commands since the last frame (sprites
+    // as records: see CSystem32Video::DrawOneSprite()), or, to start over
+    // (resync), the engine's frame buffers as they are now
+    struct SpriteOp
+    {
+      enum Type { ERASE, SWAP, DRAW } type;
+      int first = 0, count = 0;           // DRAW: records
+      int ramBase = 0;                    // DRAW: its snapshot in spriteRAMWords
+    };
+    uint32_t serial = 0;                  // frame number: the commands are run once
+    bool spriteResync = true;
+    std::vector<SpriteOp> spriteOps;
+    std::vector<int32_t>  spriteRecords;  // SPRITE_RECORD_INTS per sprite
+    std::vector<uint16_t> spriteRowEnds;  // per source row: the last word drawn (end codes), 0xFFFF = all
+    std::vector<uint32_t> spriteRAMWords; // sprite RAM as graphics (SPRITE_RAM_WORDS per DRAW)
+    std::vector<uint16_t> spriteBuffers[2];   // 416 x 224 each, the engine's frame buffers
+    int spriteFront = 0;                  // the visible one
+    const uint8_t *spriteROM = nullptr;   // big-endian 32-bit words
+    size_t spriteROMSize = 0;
+    bool spriteFilter = true;             // bilinear, with pixel dilate, above the native resolution
+    int order[16 * 8][4] = {};            // per sprite group from the top: slice (SPRITES for the sprites), palette base,
+                                          // mixshift | coloroffs << 4 | sprblendmask << 8, blendmask
+    int numEntries = 0;
+    int groupShift = 15, groupMask = 1, shadowMask = 0, pixMask = 0, shadow = 0;
+    int rgbOffs[3][3] = {};
+    int blendFactor = 0;
+    bool spriteFlipX = false, spriteFlipY = false;
+  };
+
   struct VideoFrame
   {
     bool                  valid = false;
@@ -61,6 +102,8 @@ public:
     std::vector<uint32_t> back;           // tilemap layers below the 3D, opaque
     std::vector<uint32_t> hud;            // tilemap layers above the 3D, alpha 0 where nothing is drawn
     std::vector<uint32_t> softwareImage;  // the complete image, for software mode
+    unsigned softwareWidth = 0, softwareHeight = 0;   // its size (0: 496x384)
+    const System32GPUFrame *system32 = nullptr;       // System 32: drawn instead of everything else
     // Model 2: the 3D (drawn instead of geometry, between back and hud) and
     // the memory its textures and colours come from
     const std::vector<Model2::GPUVertex> *model2 = nullptr;
@@ -113,7 +156,7 @@ private:
     float     moire;
   };
 
-  void DrawImage(GLuint texture, const uint32_t *pixels, int mode);
+  void DrawImage(GLuint texture, const uint32_t *pixels, int mode, unsigned width = Model1::SCREEN_WIDTH, unsigned height = Model1::SCREEN_HEIGHT);
   void DrawBatches(const Model1::Frame &frame, const std::vector<Model1::Batch> &batches);
   void AddQuad(const Model1::ScreenQuad &q, float expand);
   void SetScissor(int x1, int y1, int x2, int y2);
@@ -133,6 +176,8 @@ private:
   void DrawRuns(GLenum mode, const std::vector<Run> &runs, size_t begin, size_t end);
   void SnapshotFrameBuffer();
   bool InitModel2();
+  bool InitSystem32();
+  void DrawSystem32(const System32GPUFrame &frame);
   void DrawModel2(const std::vector<Model2::GPUVertex> &vertices, const Model2::CVideo::Memory &memory, bool quads);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
@@ -145,6 +190,7 @@ private:
   GLint       m_imageModeLoc = -1, m_imageTexLoc = -1, m_imageSnapshotLoc = -1;
   GLuint      m_vao = 0, m_vbo = 0, m_imageVAO = 0;
   GLuint      m_backTexture = 0, m_hudTexture = 0, m_softwareTexture = 0, m_snapshotTexture = 0;
+  unsigned    m_softwareWidth = Model1::SCREEN_WIDTH, m_softwareHeight = Model1::SCREEN_HEIGHT;   // m_softwareTexture's size
   std::vector<Vertex> m_vertices;
 
   // Model 2 3D pass: shader, vertex buffer, and textures holding the board's
@@ -162,6 +208,30 @@ private:
   GLuint      m_m2Buffers[M2_NUM_BUFFERS] = { };
   GLuint      m_m2Textures[M2_NUM_BUFFERS] = { };
   bool        m_m2Ready = false;
+
+  // System 32: the mixer shader, the tilemap layers (2D array texture), the
+  // sprite frame buffer (R16UI) and the palette (buffer texture)
+  enum { S32_UNIT_LAYERS = 10, S32_UNIT_SPRITES = 11, S32_UNIT_PALETTE = 12, S32_UNIT_RECORDS = 13, S32_UNIT_ROM = 14,
+         S32_UNIT_RAM = 15, S32_UNIT_ROWENDS = 16, S32_UNIT_TAPS = 17, S32_UNIT_WEIGHTS = 18 };
+  GLSLShader  m_s32Shader;
+  GLuint      m_s32Layers = 0, m_s32Sprites = 0, m_s32Palette = 0, m_s32PaletteBuffer = 0;
+  int         m_s32LayersWidth = 320;
+  bool        m_s32Ready = false;
+  // the sprite frame buffers: per output pixel the four source pixels around
+  // it (RGBA16UI) and the bilinear weights between them (RG16)
+  enum { S32_RECORDS, S32_ROM, S32_RAM, S32_ROWENDS, S32_NUM_BUFFERS };
+  void        S32SpriteTargets(int width);
+  void        S32SpriteCommands(const System32GPUFrame &f);
+  GLSLShader  m_s32SpriteShader, m_s32CopyShader;
+  GLuint      m_s32SprFBO[2] = {}, m_s32SprTaps[2] = {}, m_s32SprWeights[2] = {};
+  GLuint      m_s32Buffers[S32_NUM_BUFFERS] = {}, m_s32BufferTex[S32_NUM_BUFFERS] = {};
+  int         m_s32SprW = 0, m_s32SprH = 0, m_s32SprWidth = 0;   // the targets' size, for this frame width
+  float       m_s32SprScale[2] = { 1.0f, 1.0f };                // output pixels per native pixel
+  int         m_s32SprFront = 0;
+  bool        m_s32SprValid = false;
+  uint32_t    m_s32Serial = 0;
+  const uint8_t *m_s32ROMSource = nullptr;
+  int         m_s32ROMWords = 0;
   bool        m_m2SheetValid[2] = { false, false };   // texture RAM 0/1 uploaded (to these textures)
   const uint32_t *m_m2SheetRAM[2] = { nullptr, nullptr }; // (another board's memory: upload again)
   bool        m_ready = false;

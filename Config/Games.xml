@@ -10073,4 +10073,205 @@
       </region>
     </roms>
   </game>
+  <game name="jpark">
+    <identity>
+      <title>Jurassic Park</title>
+      <version>World, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- Drive board not emulated: MAME's patch (init_jpark) -->
+      <patches>
+        <patch region="maincpu" bits="8" offset="0xC15A8" value="0x70" />
+        <patch region="maincpu" bits="8" offset="0xC15A9" value="0xCD" />
+        <patch region="maincpu" bits="8" offset="0xC15AA" value="0xCD" />
+        <patch region="maincpu" bits="8" offset="0xC15AB" value="0xD8" />
+      </patches>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16402a.ic8" crc32="0xC70DB239" />
+        <file offset="0x080000" name="epr-16402a.ic8" crc32="0xC70DB239" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-16395.ic18" crc32="0xAC5A01D6" />
+        <file offset="1" name="epr-16394.ic9" crc32="0xC08C3A8A" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
+        <file offset="0x040000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
+        <file offset="0x080000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
+        <file offset="0x0C0000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
+        <file offset="0x100000" name="mpr-16398.ic35" crc32="0xFA710CA6" />
+        <file offset="0x200000" name="mpr-16397.ic34" crc32="0x6E96E0BE" />
+        <file offset="0x300000" name="mpr-16396.ic24" crc32="0xF69A2DC4" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-16404.ic14" crc32="0x11283807" />
+        <file offset="1" name="mpr-16403.ic5" crc32="0x02530A9B" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-16405.ic32" crc32="0xB425F182" />
+        <file offset="0x000002" name="mpr-16407.ic30" crc32="0xBC49FFD9" />
+        <file offset="0x000004" name="mpr-16409.ic28" crc32="0xFE73660D" />
+        <file offset="0x000006" name="mpr-16411.ic26" crc32="0x71CABBC5" />
+        <file offset="0x800000" name="mpr-16406.ic31" crc32="0xB9ED73D6" />
+        <file offset="0x800002" name="mpr-16408.ic29" crc32="0x7B2F476B" />
+        <file offset="0x800004" name="mpr-16410.ic27" crc32="0x49C8F952" />
+        <file offset="0x800006" name="mpr-16412.ic25" crc32="0x105DC26E" />
+      </region>
+    </roms>
+  </game>
+  <game name="ga2">
+    <identity>
+      <title>Golden Axe: The Revenge of Death Adder</title>
+      <version>World, Rev B</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board with the V25 protection CPU (players 3 and 4 have no inputs yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
+        <file offset="0x020000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
+        <file offset="0x040000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
+        <file offset="0x060000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
+        <file offset="0x080000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
+        <file offset="0x0A0000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
+        <file offset="0x0C0000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
+        <file offset="0x0E0000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-15148b.ic18" crc32="0xC477A9FD" />
+        <file offset="0x000001" name="epr-15147b.ic9" crc32="0x1BB676EA" />
+        <file offset="0x080000" name="epr-15148b.ic18" crc32="0xC477A9FD" />
+        <file offset="0x080001" name="epr-15147b.ic9" crc32="0x1BB676EA" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x010000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x020000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x030000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x040000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x050000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x060000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x070000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x080000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x090000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x0A0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x0B0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x0C0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x0D0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x0E0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x0F0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
+        <file offset="0x100000" name="mpr-14944.ic35" crc32="0xFD4D4B86" />
+        <file offset="0x200000" name="mpr-14943.ic34" crc32="0x24D40333" />
+        <file offset="0x300000" name="mpr-14942.ic24" crc32="0xA89B0E90" />
+      </region>
+      <!-- V25 protection CPU (on a sub board), encrypted -->
+      <region name="mcu" stride="1" chunk_size="1">
+        <file offset="0" name="epr-14468-02.u3" crc32="0x77634DAA" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-14948.ic14" crc32="0x75050D4A" />
+        <file offset="1" name="mpr-14947.ic5" crc32="0xB53E62F4" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-14949.ic32" crc32="0x152C716C" />
+        <file offset="0x000002" name="mpr-14951.ic30" crc32="0xFDB1A534" />
+        <file offset="0x000004" name="mpr-14953.ic28" crc32="0x33BD1C15" />
+        <file offset="0x000006" name="mpr-14955.ic26" crc32="0xE42684AA" />
+        <file offset="0x800000" name="mpr-14950.ic31" crc32="0x15FD0026" />
+        <file offset="0x800002" name="mpr-14952.ic29" crc32="0x96F96613" />
+        <file offset="0x800004" name="mpr-14954.ic27" crc32="0x39B2AC9E" />
+        <file offset="0x800006" name="mpr-14956.ic25" crc32="0x298FCA50" />
+      </region>
+    </roms>
+  </game>
+  <game name="ga2u" parent="ga2">
+    <identity>
+      <title>Golden Axe: The Revenge of Death Adder</title>
+      <version>US, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14960a.ic17" crc32="0x87182FEA" />
+        <file offset="0x020000" name="epr-14960a.ic17" crc32="0x87182FEA" />
+        <file offset="0x040000" name="epr-14960a.ic17" crc32="0x87182FEA" />
+        <file offset="0x060000" name="epr-14960a.ic17" crc32="0x87182FEA" />
+        <file offset="0x080000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
+        <file offset="0x0A0000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
+        <file offset="0x0C0000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
+        <file offset="0x0E0000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-15146a.ic18" crc32="0x7293D5C3" />
+        <file offset="0x000001" name="epr-15145a.ic9" crc32="0x0DA61782" />
+        <file offset="0x080000" name="epr-15146a.ic18" crc32="0x7293D5C3" />
+        <file offset="0x080001" name="epr-15145a.ic9" crc32="0x0DA61782" />
+      </region>
+    </roms>
+  </game>
+  <game name="ga2j" parent="ga2">
+    <identity>
+      <title>Golden Axe: The Revenge of Death Adder</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14959.ic17" crc32="0xF1929177" />
+        <file offset="0x020000" name="epr-14959.ic17" crc32="0xF1929177" />
+        <file offset="0x040000" name="epr-14959.ic17" crc32="0xF1929177" />
+        <file offset="0x060000" name="epr-14959.ic17" crc32="0xF1929177" />
+        <file offset="0x080000" name="epr-14946.ic8" crc32="0xEACAFE94" />
+        <file offset="0x0A0000" name="epr-14946.ic8" crc32="0xEACAFE94" />
+        <file offset="0x0C0000" name="epr-14946.ic8" crc32="0xEACAFE94" />
+        <file offset="0x0E0000" name="epr-14946.ic8" crc32="0xEACAFE94" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-14941.ic18" crc32="0x0FFB8203" />
+        <file offset="0x000001" name="epr-14940.ic9" crc32="0x3B5B3084" />
+        <file offset="0x080000" name="epr-14941.ic18" crc32="0x0FFB8203" />
+        <file offset="0x080001" name="epr-14940.ic9" crc32="0x3B5B3084" />
+      </region>
+    </roms>
+  </game>
 </games>

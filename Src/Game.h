@@ -39,12 +39,14 @@ struct Game
     PLATFORM_MODEL3 = 0,  // Sega Model 3 arcade hardware
     PLATFORM_PRO1000,     // Real3D PRO-1000 image generator
     PLATFORM_MODEL1,      // Sega Model 1 arcade hardware
-    PLATFORM_MODEL2       // Sega Model 2 arcade hardware
+    PLATFORM_MODEL2,      // Sega Model 2 arcade hardware
+    PLATFORM_SYSTEM32     // Sega System 32 arcade hardware
   };
   Platform platform = Platform::PLATFORM_MODEL3;
   // Hardware stepping. Games.xml: "1.0", "1.5", "2.0", or "2.1" (Model 3),
   // "1100", "1200", or "1400" (PRO-1000 model; 1100 if not given), none (Model
-  // 1), and "2" (original), "2A", "2B", or "2C" (Model 2; 2A if not given).
+  // 1 and System 32), and "2" (original), "2A", "2B", or "2C" (Model 2; 2A if
+  // not given).
   // GameLoader makes sure that it is a stepping of the platform. Ordered
   // comparisons are permitted only between steppings of the same platform.
   enum class Stepping
@@ -61,7 +63,8 @@ struct Game
     MODEL2,         // Sega Model 2 (original)
     MODEL2A,        // Sega Model 2A-CRX
     MODEL2B,        // Sega Model 2B-CRX
-    MODEL2C         // Sega Model 2C-CRX
+    MODEL2C,        // Sega Model 2C-CRX
+    SYSTEM32        // Sega System 32 (one stepping)
   };
   Stepping stepping = Stepping::UNKNOWN;
 
@@ -83,6 +86,7 @@ struct Game
     case Stepping::MODEL2A:       return "Model 2A";
     case Stepping::MODEL2B:       return "Model 2B";
     case Stepping::MODEL2C:       return "Model 2C";
+    case Stepping::SYSTEM32:      return "System 32";
     default:                      return "Unknown";
     }
   }

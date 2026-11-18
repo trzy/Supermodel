@@ -101,6 +101,7 @@
 #include "Graphics/Pro1000Render2D.h"
 #include "Model1/Model1.h"
 #include "Model2/Model2.h"
+#include "System32/System32.h"
 #include "Graphics/Model1Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
@@ -944,7 +945,7 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
 {
   if (dynamic_cast<CPro1000 *>(Emu))
     return new CPro1000Render2D();
-  if (dynamic_cast<CModel1 *>(Emu) || dynamic_cast<CModel2 *>(Emu))
+  if (dynamic_cast<CModel1 *>(Emu) || dynamic_cast<CModel2 *>(Emu) || dynamic_cast<CSystem32 *>(Emu))
     return new CModel1Render();
   return new CRender2D(s_runtime_config);
 }
@@ -1597,6 +1598,9 @@ Util::Config::Node DefaultConfig()
   config.Set("Transparency", 0, "Video", 0, 0, { 0,1,2 });
   SetLabels("Transparency", { "Original", "Moire", "Blend" });
   config["Transparency"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
+  // CSystem32: sprites filtered (bilinear, transparent edges taking their
+  // neighbours' colour) above the native resolution
+  config.Set("SpriteFilter", true, "Video");
   config.Set<std::string>("ROMDirectory", FileSystemPath::GetPath(FileSystemPath::ROMs), "Core", "", ""); // where the GUI looks for <romset>.zip
   // 2D and 3D graphics engines
 #ifndef SUPERMODEL_OSX
@@ -1972,6 +1976,8 @@ static void Help(void)
   puts("                          background layer to screen width");
   puts("  -stretch                Fit viewport to resolution, ignoring aspect ratio");
   puts("  -upscalemode=<n>        2D layer upscaling filter mode (range 0-3)");
+  puts("  -sprite-filter          System 32: filter sprites when upscaling [Default]");
+  puts("  -no-sprite-filter       System 32: sharp sprite pixels");
   puts("  -crtcolors=<n>          CRT color emulation (range 0-5)");
   puts("  -transparency=<n>       Model 1/2 translucent polygons: 0=original (1x1 pixel");
   puts("                          checkerboard) [Default], 1=moire (native pixel");
@@ -2119,6 +2125,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-no-stretch",          { "Stretch",          false } },
     { "-wide-bg",             { "WideBackground",   true } },
     { "-no-wide-bg",          { "WideBackground",   false } },
+    { "-sprite-filter",       { "SpriteFilter",     true } },
+    { "-no-sprite-filter",    { "SpriteFilter",     false } },
 #ifndef SUPERMODEL_OSX
     { "-no-multi-texture",    { "MultiTexture",     false } },
     { "-multi-texture",       { "MultiTexture",     true } },
@@ -2672,6 +2680,8 @@ int main(int argc, char **argv)
     Emu = new CModel1(s_runtime_config, Inputs, Outputs, netServer);
   else if (game.platform == Game::PLATFORM_MODEL2)
     Emu = new CModel2(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_SYSTEM32)
+    Emu = new CSystem32(s_runtime_config, Inputs, Outputs);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 

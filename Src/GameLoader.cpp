@@ -288,7 +288,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "Sega Model 3",     Game::PLATFORM_MODEL3 },
     { "Real3D PRO-1000",  Game::PLATFORM_PRO1000 },
     { "Sega Model 1",     Game::PLATFORM_MODEL1 },
-    { "Sega Model 2",     Game::PLATFORM_MODEL2 }
+    { "Sega Model 2",     Game::PLATFORM_MODEL2 },
+    { "Sega System 32",   Game::PLATFORM_SYSTEM32 }
   };
   std::string platform = game_node["hardware/platform"].ValueAsDefault<std::string>("");
   if (platforms.find(platform) == platforms.end())
@@ -314,6 +315,10 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   {
     { "",     Game::Stepping::MODEL1 }
   };
+  std::map<std::string, Game::Stepping> system32_steppings
+  {
+    { "",     Game::Stepping::SYSTEM32 }
+  };
   std::map<std::string, Game::Stepping> model2_steppings
   {
     { "",     Game::Stepping::MODEL2A },
@@ -325,14 +330,15 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   bool pro1000 = game->platform == Game::PLATFORM_PRO1000;
   bool model1 = game->platform == Game::PLATFORM_MODEL1;
   bool model2 = game->platform == Game::PLATFORM_MODEL2;
-  const auto &steppings = model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
+  bool system32 = game->platform == Game::PLATFORM_SYSTEM32;
+  const auto &steppings = system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
   std::string stepping = game_node["hardware/stepping"].ValueAsDefault<std::string>("");
   auto stepping_it = steppings.find(stepping);
   if (stepping_it == steppings.end())
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
-             model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             model2 ? "2, 2A, 2B, or 2C" : model1 ? "none" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
+             system32 || model1 ? "none" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;

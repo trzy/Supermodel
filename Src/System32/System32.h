@@ -1,0 +1,227 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
+/*
+ * System32.h
+ *
+ * Sega System 32: NEC V60 main CPU, Z80 sound CPU with two YM3438s and an
+ * RF5C68, tilemap generator, sprite engine drawing into a double-buffered
+ * frame buffer, mixer. See System32.cpp.
+ */
+
+#ifndef INCLUDED_SYSTEM32_H
+#define INCLUDED_SYSTEM32_H
+
+#include "Supermodel.h"
+#include "Model3/IEmulator.h"
+#include "Model3/93C46.h"
+#include "CPU/Bus.h"
+#include "CPU/V60/V60.h"
+#include "CPU/Z80/Z80.h"
+#include "CPU/V25/V25.h"
+#include "System32/RF5C68.h"
+#include "System32/System32Video.h"
+#include "Graphics/Model1Render.h"
+#include "Game.h"
+#include "Util/NewConfig.h"
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+class CInputs;
+class COutputs;
+class CYM3438;   // (ymfm: included in System32.cpp, before windows.h and its min/max)
+
+class CSystem32: public IEmulator, public IBus
+{
+public:
+  // IEmulator
+  void SaveState(CBlockFile *SaveState) override;
+  void LoadState(CBlockFile *SaveState) override;
+  bool SupportsSaveStates(void) const override { return true; }
+  void SaveNVRAM(CBlockFile *NVRAM) override;
+  void LoadNVRAM(CBlockFile *NVRAM) override;
+  void ClearNVRAM(void) override;
+  void RunFrame(void) override;
+  void RenderFrame(void) override;
+  void Reset(void) override;
+  const Game &GetGame(void) const override { return m_game; }
+  void AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA) override;
+  Result Init(const Game &game, const ROMSet &rom_set) override;
+  bool PauseThreads(void) override { return true; }
+  bool ResumeThreads(void) override { return true; }
+
+  // V60 program space (IBus)
+  UINT8 Read8(UINT32 addr) override;
+  UINT16 Read16(UINT32 addr) override;
+  void Write8(UINT32 addr, UINT8 data) override;
+  void Write16(UINT32 addr, UINT16 data) override;
+
+  CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outputs);
+  ~CSystem32(void);
+
+private:
+  // The sound Z80's memory and I/O spaces
+  class CSoundBus: public IBus
+  {
+  public:
+    CSystem32 *board = nullptr;
+    UINT8 Read8(UINT32 addr) override;
+    void Write8(UINT32 addr, UINT8 data) override;
+    UINT8 IORead8(UINT32 addr) override;
+    void IOWrite8(UINT32 addr, UINT8 data) override;
+  };
+
+  // The V25 protection CPU's memory (Golden Axe 2): its ROM, and the MB8421
+  // dual-port RAM it shares with the V60
+  class CProtectionBus: public IBus
+  {
+  public:
+    CSystem32 *board = nullptr;
+    UINT8 Read8(UINT32 addr) override;
+    void Write8(UINT32 addr, UINT8 data) override;
+  };
+
+  // Sega 315-5296 I/O chip: ports A-H (inputs, or output latches), the
+  // 'SEGA' signature, CNT outputs, direction register
+  struct IOChip
+  {
+    uint8_t outputLatch[8] = {};
+    uint8_t dir = 0;
+    uint8_t cnt = 0;
+  };
+
+  // 16-bit access with a byte lane mask, as MAME's handlers see it
+  uint16_t ReadWord(uint32_t addr, uint16_t mask);
+  void WriteWord(uint32_t addr, uint16_t data, uint16_t mask);
+
+  // Main board (segas32.cpp)
+  void UpdateIRQState();
+  void SignalV60IRQ(int which);
+  int IRQAcknowledge();
+  uint8_t IntControlRead(unsigned offset);
+  void IntControlWrite(unsigned offset, uint8_t data);
+  uint8_t IOChipRead(unsigned offset);
+  void IOChipWrite(unsigned offset, uint8_t data);
+  void IOPortOutput(unsigned port, uint8_t data);
+  void IOCntOutput(uint8_t cnt);
+  uint8_t IOPortInput(unsigned port);
+  void PaletteWrite(unsigned offset, uint16_t data, uint16_t mask);
+  uint16_t PaletteRead(unsigned offset);
+
+  // Sprite control (segas32_v.cpp)
+  uint8_t SpriteControlRead(unsigned offset);
+  void UpdateSprites();
+  void SpriteSwapBuffers();
+
+  // Sound (segas32.cpp)
+  void UpdateSoundIRQState();
+  void SignalSoundIRQ(int which);
+  void ClearSoundIRQ(int which);
+  static int SoundIRQCallback(CZ80 *z80);
+  void SetSoundReset(bool held);
+  void YMSync();
+
+  // Scheduling
+  void RunSlice(double v60Cycles);
+  void RunTimers(int v60Cycles);
+  void UpdateInputs();
+  void BuildVideoFrame();
+
+  // ROM regions
+  bool LoadROMs(const ROMSet &rom_set);
+
+  Util::Config::Node &m_config;
+  CInputs   *m_inputs;
+  COutputs  *m_outputs;
+  Game      m_game;
+
+  // Devices
+  CV60          m_v60;
+  CZ80          m_z80;
+  CSoundBus     m_soundBus;
+  CV25          m_v25;
+  CProtectionBus m_protectionBus;
+  bool          m_hasV25 = false;
+  bool          m_has4Player = false;   // the 8255 with players 3 and 4 at C00060
+  std::unique_ptr<CYM3438> m_ym[2];
+  CRF5C68       m_rf5c68;
+  CSystem32Video m_videoChip;
+  C93C46        m_eeprom;
+  IOChip        m_io;
+  CModel1Render *m_render = nullptr;
+  SuperAA       *m_superAA = nullptr;
+
+  // ROMs (MAME's region layouts)
+  std::vector<uint8_t> m_maincpu;       // 2 MB, V60 program and data
+  std::vector<uint8_t> m_soundROM;      // 4 MB, Z80 program (0-9FFF) and banks (8 KB at A000)
+  std::vector<uint8_t> m_tileROM;       // 4 MB
+  std::vector<uint8_t> m_spriteROM;     // 16 MB
+  std::vector<uint8_t> m_mcuROM;        // 64 KB, V25 program (address lines unscrambled)
+
+  // RAM
+  std::vector<uint8_t>  m_workRAM;      // 64 KB
+  std::vector<uint16_t> m_videoRAM;     // 128 KB
+  std::vector<uint16_t> m_spriteRAM;    // 128 KB
+  std::vector<uint16_t> m_paletteRAM;   // 0x4000 words, stored xBBBBBGGGGGRRRRR
+  std::vector<uint8_t>  m_sharedRAM;    // 8 KB, Z80 E000-FFFF and V60 700000
+  uint16_t m_mixerControl[0x40] = {};
+  uint8_t  m_dualPortRAM[0x800] = {};   // MB8421, V25 10000 and V60 A00000 (low bytes)
+
+  // Interrupts and timers (main)
+  uint8_t  m_v60IRQControl[16] = {};
+  int64_t  m_timer[2] = { -1, -1 };     // V60 cycles to the timer interrupt, -1 = off
+
+  // Sprites
+  uint8_t  m_spriteControl[8] = {};
+  uint8_t  m_spriteControlLatched[8] = {};
+  int      m_spriteRenderCount = 0;
+
+  // Sound
+  uint8_t  m_soundIRQControl[4] = {};
+  uint8_t  m_soundIRQInput = 0;
+  uint8_t  m_soundIRQVector = 0;
+  uint8_t  m_soundDummy = 0;
+  unsigned m_soundBank = 0;
+  bool     m_soundResetHeld = true;
+  uint64_t m_z80Cycles = 0;             // Z80 cycles run (the YM3438s' time base)
+
+  // I/O
+  uint8_t  m_displayEnable = 0;
+  uint8_t  m_tilebankExternal = 0;
+  uint8_t  m_adcShift = 0;              // MSM6253 shift register
+  uint8_t  m_inputPorts[8] = {};        // ports A-H as read (active low)
+  uint8_t  m_analog[4] = { 0x80, 0x80, 0x80, 0x80 };
+  uint32_t m_random = 0x12345678;
+  uint8_t  m_ppiControl = 0x9B;         // 8255 (4-player board): all ports input
+  uint8_t  m_extraPorts[3] = { 0xFF, 0xFF, 0xFF };   // EXTRA1-3 (active low)
+
+  // Timing
+  int      m_line = 0;
+  double   m_v60Frac = 0.0, m_z80Frac = 0.0, m_v25Frac = 0.0;
+  uint64_t m_frameNumber = 0;
+
+  // Video output: the frame drawn by m_videoChip
+  CModel1Render::VideoFrame m_video;
+  CModel1Render::System32GPUFrame m_gpuFrame;
+  bool m_softwareRender = false;        // System32SoftwareRender: mixed in software (the reference)
+};
+
+#endif  // INCLUDED_SYSTEM32_H

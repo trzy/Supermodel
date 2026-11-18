@@ -129,8 +129,12 @@ SRC_FILES = \
 	Src/Model1/Model1SoundBoard.cpp \
 	Src/Model1/I8251.cpp \
 	Src/Model1/YM3438.cpp \
+	Src/System32/System32.cpp \
+	Src/System32/RF5C68.cpp \
+	Src/System32/System32Video.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \
+	Src/CPU/V25/V25.cpp \
 	Src/CPU/MB86233/MB86233.cpp \
 	Src/CPU/MB86233/MB86233Disasm.cpp \
 	Src/Sound/MultiPCM.cpp \
