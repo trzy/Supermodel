@@ -953,6 +953,24 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
   return new CRender2D(s_runtime_config);
 }
 
+// The Real3D renderer, for the emulators that have a Real3D (Model 3,
+// Pro-1000). The others (Model 1, Model 2, System 32) get none.
+static IRender3D *CreateRender3D(IEmulator *Emu)
+{
+  bool real3D = dynamic_cast<CModel3 *>(Emu) || dynamic_cast<CPro1000 *>(Emu);
+#ifdef DEBUG
+  real3D |= dynamic_cast<CModel3GraphicsState *>(Emu) != nullptr;
+#endif
+  if (!real3D)
+    return nullptr;
+#ifndef SUPERMODEL_OSX
+  if (!s_runtime_config["New3DEngine"].ValueAs<bool>())
+    return new Legacy3D::CLegacy3D(s_runtime_config);
+#endif
+  // (Legacy renderer is not supported on Mac, always use new engine)
+  return new New3D::CNew3D(s_runtime_config, Emu->GetGame().name);
+}
+
 #ifdef SUPERMODEL_DEBUGGER
 int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Inputs, COutputs *Outputs, std::shared_ptr<Debugger::CDebugger> Debugger)
 {
@@ -1036,18 +1054,13 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   SuperAA* superAA = new SuperAA(aaValue, CRTcolors);
   superAA->Init(totalXRes, totalYRes);  // pass actual frame sizes here
   IRender2D *Render2D = CreateRender2D(Emu);
-#ifndef SUPERMODEL_OSX
-  IRender3D *Render3D = s_runtime_config["New3DEngine"].ValueAs<bool>() ? ((IRender3D *) new New3D::CNew3D(s_runtime_config, Emu->GetGame().name)) : ((IRender3D *) new Legacy3D::CLegacy3D(s_runtime_config));
-#else
-  // Legacy renderer is not supported on Mac, always use new engine
-  IRender3D *Render3D = (IRender3D *) new New3D::CNew3D(s_runtime_config, Emu->GetGame().name);
-#endif
+  IRender3D *Render3D = CreateRender3D(Emu);
 
   UpscaleMode upscaleMode = (UpscaleMode)s_runtime_config["UpscaleMode"].ValueAs<int>();
 
   if (Result::OKAY != Render2D->Init(xOffset*aaValue, yOffset*aaValue, xRes*aaValue, yRes*aaValue, totalXRes*aaValue, totalYRes*aaValue, superAA->GetTargetID(), upscaleMode))
     goto QuitError;
-  if (Result::OKAY != Render3D->Init(xOffset*aaValue, yOffset*aaValue, xRes*aaValue, yRes*aaValue, totalXRes*aaValue, totalYRes*aaValue, superAA->GetTargetID()))
+  if (Render3D && Result::OKAY != Render3D->Init(xOffset*aaValue, yOffset*aaValue, xRes*aaValue, yRes*aaValue, totalXRes*aaValue, totalYRes*aaValue, superAA->GetTargetID()))
     goto QuitError;
 
   Emu->AttachRenderers(Render2D,Render3D, superAA);
@@ -1128,7 +1141,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
         Render2D = CreateRender2D(Emu);
         if (Result::OKAY != Render2D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID(), upscaleMode))
           goto QuitError;
-        if (Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
+        if (Render3D && Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
           goto QuitError;
         Emu->AttachRenderers(Render2D, Render3D, superAA);
 
@@ -1238,7 +1251,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
 
       if (Result::OKAY != Render2D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID(), upscaleMode))
         goto QuitError;
-      if (Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
+      if (Render3D && Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
         goto QuitError;
 
       Emu->AttachRenderers(Render2D, Render3D, superAA);
