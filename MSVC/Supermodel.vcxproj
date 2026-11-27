@@ -387,6 +387,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\CPU\MB86233\MB86233Disasm.cpp" />
     <ClCompile Include="..\Src\Sound\MultiPCM.cpp" />
     <ClCompile Include="..\Src\Graphics\Model1Render.cpp" />
+    <ClCompile Include="..\Src\Graphics\System32Render.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opn.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_adpcm.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_ssg.cpp" />
@@ -602,6 +603,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\CPU\MB86233\MB86233Disasm.h" />
     <ClInclude Include="..\Src\Sound\MultiPCM.h" />
     <ClInclude Include="..\Src\Graphics\Model1Render.h" />
+    <ClInclude Include="..\Src\Graphics\System32Render.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_fm.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_opn.h" />

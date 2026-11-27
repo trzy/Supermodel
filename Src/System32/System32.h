@@ -38,7 +38,7 @@
 #include "CPU/V25/V25.h"
 #include "System32/RF5C68.h"
 #include "System32/System32Video.h"
-#include "Graphics/Model1Render.h"
+#include "Graphics/System32Render.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
 #include <cstdint>
@@ -166,7 +166,7 @@ private:
   CSystem32Video m_videoChip;
   C93C46        m_eeprom;
   IOChip        m_io;
-  CModel1Render *m_render = nullptr;
+  CSystem32Render *m_render = nullptr;
   SuperAA       *m_superAA = nullptr;
 
   // ROMs (MAME's region layouts)
@@ -241,8 +241,8 @@ private:
   uint64_t m_frameNumber = 0;
 
   // Video output: the frame drawn by m_videoChip
-  CModel1Render::VideoFrame m_video;
-  CModel1Render::System32GPUFrame m_gpuFrame;
+  CSystem32Render::VideoFrame m_video;
+  CSystem32Render::GPUFrame m_gpuFrame;
   bool m_softwareRender = false;        // System32SoftwareRender: mixed in software (the reference)
 };
 

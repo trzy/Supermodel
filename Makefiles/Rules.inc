@@ -139,6 +139,7 @@ SRC_FILES = \
 	Src/CPU/MB86233/MB86233Disasm.cpp \
 	Src/Sound/MultiPCM.cpp \
 	Src/Graphics/Model1Render.cpp \
+	Src/Graphics/System32Render.cpp \
 	Src/Pkgs/ymfm/ymfm_opn.cpp \
 	Src/Pkgs/ymfm/ymfm_adpcm.cpp \
 	Src/Pkgs/ymfm/ymfm_ssg.cpp \

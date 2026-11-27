@@ -103,6 +103,7 @@
 #include "Model2/Model2.h"
 #include "System32/System32.h"
 #include "Graphics/Model1Render.h"
+#include "Graphics/System32Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
@@ -945,8 +946,10 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
 {
   if (dynamic_cast<CPro1000 *>(Emu))
     return new CPro1000Render2D();
-  if (dynamic_cast<CModel1 *>(Emu) || dynamic_cast<CModel2 *>(Emu) || dynamic_cast<CSystem32 *>(Emu))
+  if (dynamic_cast<CModel1 *>(Emu) || dynamic_cast<CModel2 *>(Emu))
     return new CModel1Render();
+  if (dynamic_cast<CSystem32 *>(Emu))
+    return new CSystem32Render();
   return new CRender2D(s_runtime_config);
 }
 

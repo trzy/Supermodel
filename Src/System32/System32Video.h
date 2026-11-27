@@ -30,7 +30,7 @@
 #define INCLUDED_SYSTEM32VIDEO_H
 
 #include "BlockFile.h"
-#include "Graphics/Model1Render.h"
+#include "Graphics/System32Render.h"
 #include <cstdint>
 #include <vector>
 
@@ -39,7 +39,7 @@ class CSystem32Video
 public:
   static constexpr int MAX_WIDTH = 416;
   static constexpr int HEIGHT = 224;
-  using System32GPUFrame = CModel1Render::System32GPUFrame;
+  using System32GPUFrame = CSystem32Render::GPUFrame;
 
   // The board's memory (must stay valid)
   struct Memory

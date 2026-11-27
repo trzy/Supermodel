@@ -990,15 +990,13 @@ void CSystem32::BuildVideoFrame()
     m_videoChip.DrawFrame(m_video.softwareImage, width, m_displayEnable != 0, m_tilebankExternal);
     m_video.softwareWidth = unsigned(width);
     m_video.softwareHeight = CSystem32Video::HEIGHT;
-    m_video.software = true;
-    m_video.system32 = nullptr;
+    m_video.gpu = nullptr;
   }
   else
   {
     // the layers and the sprite frame buffer, mixed by the renderer's shader
     m_videoChip.DrawFrame(m_video.softwareImage, width, m_displayEnable != 0, m_tilebankExternal, &m_gpuFrame);
-    m_video.software = false;
-    m_video.system32 = &m_gpuFrame;
+    m_video.gpu = &m_gpuFrame;
   }
   m_video.valid = true;
 }
@@ -1243,10 +1241,10 @@ void CSystem32::ClearNVRAM(void)
 void CSystem32::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
 {
   (void) Render3DPtr;
-  m_render = dynamic_cast<CModel1Render *>(Render2DPtr);
+  m_render = dynamic_cast<CSystem32Render *>(Render2DPtr);
   m_superAA = superAA;
   if (!m_render)
-    ErrorLog("System 32: the 2D renderer is not a Model 1/2 renderer. Nothing will be drawn.");
+    ErrorLog("System 32: the 2D renderer is not the System 32 renderer. Nothing will be drawn.");
 }
 
 bool CSystem32::LoadROMs(const ROMSet &rom_set)
