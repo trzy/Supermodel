@@ -203,6 +203,28 @@ private:
   bool     m_soundResetHeld = true;
   uint64_t m_z80Cycles = 0;             // Z80 cycles run (the YM3438s' time base)
 
+  // Sound output: each chip's samples at its own rate (MAME's sound streams),
+  // brought up to date before the Z80 changes the chip, and resampled to the
+  // output rate at the end of each frame
+  struct AudioStream
+  {
+    std::vector<float> l, r;
+    uint64_t base = 0;                  // sample number of l[0] and r[0]
+    uint64_t num = 1, den = 1;          // samples per Z80 cycle
+    uint64_t Generated() const { return base + l.size(); }
+  };
+  enum { STREAM_YM1, STREAM_YM2, STREAM_RF5C68, NUM_STREAMS };
+  void GenerateTo(int stream, uint64_t sampleCount);
+  void UpdateStream(int stream);
+  void ResetAudio();
+  void MixAudio();
+  AudioStream m_streams[NUM_STREAMS];
+  std::vector<float> m_outL, m_outR, m_outRL, m_outRR;
+  uint64_t m_outCount = 0;              // output samples since power on (from m_z80Cycles after a state load)
+  double   m_outRate = 44100.0;         // output samples per second of emulated time (44.1 kHz x 60 / RefreshRate)
+  double   m_sampleRemainder = 0.0;
+  float    m_peak = 0.0f;               // SUPERMODEL_SYSTEM32_LOG: loudest sample this second
+
   // I/O
   uint8_t  m_displayEnable = 0;
   uint8_t  m_tilebankExternal = 0;

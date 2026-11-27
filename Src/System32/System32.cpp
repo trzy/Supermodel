@@ -71,6 +71,7 @@
 #include "OSD/Logger.h"
 #include "Graphics/SuperAA.h"
 #include "OSD/Video.h"
+#include "OSD/Audio.h"
 #include <algorithm>
 #include <cstring>
 
@@ -670,11 +671,147 @@ void CSystem32::SetSoundReset(bool held)
 
 void CSystem32::YMSync()
 {
-  for (auto &ym : m_ym)
+  for (int i = 0; i < 2; i++)
   {
-    ym->SetTime(m_z80Cycles);
-    ym->RunTimers(m_z80Cycles);
+    m_ym[i]->SetTime(m_z80Cycles);
+    if (m_ym[i]->NextTimerTick() <= m_z80Cycles)
+    {
+      UpdateStream(STREAM_YM1 + i);   // a timer can key on (CSM): the samples before it first
+      m_ym[i]->RunTimers(m_z80Cycles);
+    }
   }
+}
+
+
+/******************************************************************************
+ Sound output
+******************************************************************************/
+
+namespace
+{
+  constexpr double OUTPUT_RATE = 44100.0;
+  constexpr int MAX_SAMPLES_PER_FRAME = 2048;
+
+  // MAME's routes (segas32.cpp): each YM3438 0.30, the RF5C68 0.40
+  constexpr float STREAM_GAIN[3] = { 0.30f, 0.30f, 0.40f };
+}
+
+void CSystem32::GenerateTo(int stream, uint64_t sampleCount)
+{
+  AudioStream &s = m_streams[stream];
+  const uint64_t have = s.Generated();
+  if (sampleCount <= have)
+    return;
+  const size_t n = size_t(sampleCount - have);
+  const size_t old = s.l.size();
+  s.l.resize(old + n);
+  s.r.resize(old + n);
+  if (stream == STREAM_RF5C68)
+    m_rf5c68.Generate(&s.l[old], &s.r[old], int(n));
+  else
+    m_ym[stream - STREAM_YM1]->Generate(&s.l[old], &s.r[old], int(n));
+}
+
+// MAME's stream->update(): all the samples that start before now
+void CSystem32::UpdateStream(int stream)
+{
+  const AudioStream &s = m_streams[stream];
+  GenerateTo(stream, (m_z80Cycles * s.num + s.den - 1) / s.den);
+}
+
+// The frames are shown at RefreshRate (57.524 Hz or 60 Hz), and each one is
+// 1/60 s of emulated time, so each frame's audio is 44.1 kHz / RefreshRate
+// samples long, as the other sound boards: 1/60 s of sound played at the
+// rate the frames are shown. (A frame of 1/60 s of samples shown at 57.524 Hz
+// leaves the output 4% short, and it runs dry every second or so.)
+static double OutputRefreshHz(Util::Config::Node &config)
+{
+  const double hz = std::abs(config["RefreshRate"].ValueAsDefault<float>(60.0f));
+  return std::max(45.0, std::min(120.0, hz));
+}
+
+// The streams restart at the current time (power on, reset and state load:
+// the samples in them aren't saved)
+void CSystem32::ResetAudio()
+{
+  m_outRate = OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config);
+  m_outCount = uint64_t(double(m_z80Cycles) * m_outRate / Z80_HZ);
+  m_sampleRemainder = 0.0;
+  for (auto &s : m_streams)
+  {
+    s.l.clear();
+    s.r.clear();
+    s.base = uint64_t(double(m_outCount) * (Z80_HZ / m_outRate) * double(s.num) / double(s.den));
+  }
+}
+
+// Each stream resampled to the output rate (linear interpolation, as the
+// Model 1 sound board) and mixed with MAME's gains
+void CSystem32::MixAudio()
+{
+  if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
+    ResetAudio();   // RefreshRate changed
+  const double samples = m_outRate / FRAME_HZ + m_sampleRemainder;
+  const int numSamples = std::min(int(samples), MAX_SAMPLES_PER_FRAME);
+  m_sampleRemainder = samples - numSamples;
+
+  std::fill(m_outL.begin(), m_outL.begin() + numSamples, 0.0f);
+  std::fill(m_outR.begin(), m_outR.begin() + numSamples, 0.0f);
+
+  for (int stream = 0; stream < NUM_STREAMS; stream++)
+  {
+    AudioStream &s = m_streams[stream];
+    const double perOutput = (Z80_HZ / m_outRate) * double(s.num) / double(s.den);
+    uint64_t last = s.base;
+    for (int k = 0; k < numSamples; k++)
+    {
+      const double pos = double(m_outCount + k) * perOutput;
+      uint64_t i = uint64_t(pos);
+      float frac = float(pos - double(i));
+      if (i < s.base)
+      {
+        i = s.base;
+        frac = 0.0f;
+      }
+      GenerateTo(stream, i + 2);
+      const size_t j = size_t(i - s.base);
+      m_outL[k] += (s.l[j] + (s.l[j + 1] - s.l[j]) * frac) * STREAM_GAIN[stream];
+      m_outR[k] += (s.r[j] + (s.r[j + 1] - s.r[j]) * frac) * STREAM_GAIN[stream];
+      last = i;
+    }
+
+    // drop the samples no longer needed
+    const size_t drop = size_t(last - s.base);
+    s.l.erase(s.l.begin(), s.l.begin() + drop);
+    s.r.erase(s.r.begin(), s.r.begin() + drop);
+    s.base = last;
+  }
+  m_outCount += numSamples;
+
+  const bool emulateSound = m_config["EmulateSound"].ValueAsDefault<bool>(true);
+  const float volume = float(std::clamp(m_config["SoundVolume"].ValueAsDefault<int>(100), 0, 200)) / 100.0f;
+  const float scale = emulateSound ? 32768.0f * volume : 0.0f;
+  float peak = 0.0f;
+  for (int k = 0; k < numSamples; k++)
+  {
+    m_outL[k] *= scale;
+    m_outR[k] *= scale;
+    peak = std::max({ peak, std::fabs(m_outL[k]), std::fabs(m_outR[k]) });
+  }
+
+  // Debugging aid: the loudest sample of each second
+  if (getenv("SUPERMODEL_SYSTEM32_LOG"))
+  {
+    m_peak = std::max(m_peak, peak);
+    if ((m_frameNumber % 60) == 0)
+    {
+      DebugLog("System 32 sound: peak %.0f\n", m_peak);
+      m_peak = 0.0f;
+    }
+  }
+
+  OutputAudio(unsigned(numSamples), m_outL.data(), m_outR.data(), m_outRL.data(), m_outRR.data(),
+    m_config["FlipStereo"].ValueAsDefault<bool>(false));
 }
 
 UINT8 CSystem32::CSoundBus::Read8(UINT32 addr)
@@ -695,7 +832,10 @@ void CSystem32::CSoundBus::Write8(UINT32 addr, UINT8 data)
   CSystem32 &b = *board;
   addr &= 0xFFFF;
   if (addr >= 0xC000 && addr < 0xE000)
+  {
+    b.UpdateStream(STREAM_RF5C68);
     b.m_rf5c68.Write(addr - 0xC000, data);
+  }
   else if (addr >= 0xE000)
     b.m_sharedRAM[addr & 0x1FFF] = data;
 }
@@ -721,6 +861,7 @@ void CSystem32::CSoundBus::IOWrite8(UINT32 addr, UINT8 data)
   if (addr >= 0x80 && addr < 0xA0)
   {
     b.YMSync();
+    b.UpdateStream(STREAM_YM1 + ((addr >> 4) & 1));
     b.m_ym[(addr >> 4) & 1]->Write(addr & 3, data);
   }
   else if (addr >= 0xA0 && addr < 0xB0)   // bank low
@@ -925,6 +1066,7 @@ void CSystem32::RunFrame(void)
         m_v60IRQControl[7], m_v60IRQControl[6]);
     }
 
+  MixAudio();
   RenderFrame();
 }
 
@@ -971,6 +1113,7 @@ void CSystem32::Reset(void)
   for (auto &ym : m_ym)
     ym->Reset();
   m_rf5c68.Reset();
+  ResetAudio();
   m_eeprom.Reset();
 
   DebugLog("System 32 reset\n");
@@ -1074,6 +1217,7 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   }
   UpdateIRQState();
   UpdateSoundIRQState();
+  ResetAudio();
 }
 
 void CSystem32::SaveNVRAM(CBlockFile *NVRAM)
@@ -1176,6 +1320,16 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   // the YM3438s at the Z80's clock: the Z80 cycle count is their time base
   for (auto &ym : m_ym)
     ym = std::make_unique<CYM3438>(uint32_t(Z80_HZ), 1);
+  // sample rates in samples per Z80 cycle: the YM3438s clock / 144, the
+  // RF5C68 (12.5 MHz) clock / 384 = 12500000 / (384 * 8053975)
+  m_streams[STREAM_YM1].den = m_streams[STREAM_YM2].den = 144;
+  m_streams[STREAM_RF5C68].num = 15625;
+  m_streams[STREAM_RF5C68].den = 3865908;
+  m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
+  m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
+  m_outRL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
+  m_outRR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
+  ResetAudio();
   m_ym[0]->OnIRQ = [this](bool state)
   {
     if (state)
