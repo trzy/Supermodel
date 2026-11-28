@@ -120,3 +120,5 @@ jobs:
         with:
           name: Supermodel-${{ runner.os }}
           path: ${{ env.package_file }}
+          # Releases keep their own copies, so the artifacts only need to last for testing (pull requests)
+          retention-days: 7
