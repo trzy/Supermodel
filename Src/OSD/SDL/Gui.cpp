@@ -1449,7 +1449,7 @@ std::vector<std::string> RunGUI(const std::string& configPath, const Util::Confi
 
     // Create SDL window
     s_uiScale = GetDPIScale();
-    SDL_Window* window = SDL_CreateWindow("SuperSetup", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, int(950 * s_uiScale), int(600 * s_uiScale), window_flags);
+    SDL_Window* window = SDL_CreateWindow("SuperSetup", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, int(1024 * s_uiScale), int(600 * s_uiScale), window_flags);
     if (!window) {
         std::cerr << "Window could not be created! Error: " << SDL_GetError() << std::endl;
         SDL_Quit();
