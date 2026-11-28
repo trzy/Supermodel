@@ -24,6 +24,10 @@
  * Sega System 32: NEC V60 main CPU, Z80 sound CPU with two YM3438s and an
  * RF5C68, tilemap generator, sprite engine drawing into a double-buffered
  * frame buffer, mixer. See System32.cpp.
+ *
+ * Sega System Multi 32 (Game::Stepping::SYSTEM32_MULTI): the same board with
+ * a V70, one YM3438 and a MultiPCM, and two screens: a second I/O chip,
+ * palette, mixer and set of sprite frame buffers.
  */
 
 #ifndef INCLUDED_SYSTEM32_H
@@ -48,6 +52,7 @@
 class CInputs;
 class COutputs;
 class CYM3438;   // (ymfm: included in System32.cpp, before windows.h and its min/max)
+class CMultiPCM;
 
 class CSystem32: public IEmulator, public IBus
 {
@@ -112,19 +117,20 @@ private:
   uint16_t ReadWord(uint32_t addr, uint16_t mask);
   void WriteWord(uint32_t addr, uint16_t data, uint16_t mask);
 
-  // Main board (segas32.cpp)
+  // Main board (segas32.cpp). The I/O chip, palette and mixer: 0, or 1 for
+  // the Multi 32's second screen
   void UpdateIRQState();
   void SignalV60IRQ(int which);
   int IRQAcknowledge();
   uint8_t IntControlRead(unsigned offset);
   void IntControlWrite(unsigned offset, uint8_t data);
-  uint8_t IOChipRead(unsigned offset);
-  void IOChipWrite(unsigned offset, uint8_t data);
-  void IOPortOutput(unsigned port, uint8_t data);
-  void IOCntOutput(uint8_t cnt);
-  uint8_t IOPortInput(unsigned port);
-  void PaletteWrite(unsigned offset, uint16_t data, uint16_t mask);
-  uint16_t PaletteRead(unsigned offset);
+  uint8_t IOChipRead(int chip, unsigned offset);
+  void IOChipWrite(int chip, unsigned offset, uint8_t data);
+  void IOPortOutput(int chip, unsigned port, uint8_t data);
+  void IOCntOutput(int chip, uint8_t cnt);
+  uint8_t IOPortInput(int chip, unsigned port);
+  void PaletteWrite(int screen, unsigned offset, uint16_t data, uint16_t mask);
+  uint16_t PaletteRead(int screen, unsigned offset);
 
   // Sprite control (segas32_v.cpp)
   uint8_t SpriteControlRead(unsigned offset);
@@ -138,6 +144,7 @@ private:
   static int SoundIRQCallback(CZ80 *z80);
   void SetSoundReset(bool held);
   void YMSync();
+  void SetPCMBank(uint8_t data);
 
   // Scheduling
   void RunSlice(double v60Cycles);
@@ -161,11 +168,12 @@ private:
   CProtectionBus m_protectionBus;
   bool          m_hasV25 = false;
   bool          m_has4Player = false;   // the 8255 with players 3 and 4 at C00060
-  std::unique_ptr<CYM3438> m_ym[2];
+  std::unique_ptr<CYM3438> m_ym[2];     // (the Multi 32 has one)
   CRF5C68       m_rf5c68;
+  std::unique_ptr<CMultiPCM> m_multiPCM;  // the Multi 32's
   CSystem32Video m_videoChip;
   C93C46        m_eeprom;
-  IOChip        m_io;
+  IOChip        m_io[2];                // (the Multi 32's second screen: the second)
   CSystem32Render *m_render = nullptr;
   SuperAA       *m_superAA = nullptr;
 
@@ -175,14 +183,15 @@ private:
   std::vector<uint8_t> m_tileROM;       // 4 MB
   std::vector<uint8_t> m_spriteROM;     // 16 MB
   std::vector<uint8_t> m_mcuROM;        // 64 KB, V25 program (address lines unscrambled)
+  std::vector<uint8_t> m_pcmROM;        // 4 MB, MultiPCM samples (Multi 32)
 
   // RAM
-  std::vector<uint8_t>  m_workRAM;      // 64 KB
+  std::vector<uint8_t>  m_workRAM;      // 64 KB (Multi 32: 128 KB)
   std::vector<uint16_t> m_videoRAM;     // 128 KB
   std::vector<uint16_t> m_spriteRAM;    // 128 KB
-  std::vector<uint16_t> m_paletteRAM;   // 0x4000 words, stored xBBBBBGGGGGRRRRR
+  std::vector<uint16_t> m_paletteRAM[2];  // 0x4000 words each, stored xBBBBBGGGGGRRRRR
   std::vector<uint8_t>  m_sharedRAM;    // 8 KB, Z80 E000-FFFF and V60 700000
-  uint16_t m_mixerControl[0x40] = {};
+  uint16_t m_mixerControl[2][0x40] = {};
   uint8_t  m_dualPortRAM[0x800] = {};   // MB8421, V25 10000 and V60 A00000 (low bytes)
 
   // Interrupts and timers (main)
@@ -202,6 +211,8 @@ private:
   unsigned m_soundBank = 0;
   bool     m_soundResetHeld = true;
   uint64_t m_z80Cycles = 0;             // Z80 cycles run (the YM3438s' time base)
+  uint8_t  m_pcmBank = 0;               // MultiPCM sample banks (Multi 32)
+  std::vector<uint8_t> m_pcmBanked;     // its 1 MB at 100000: the low and the high bank
 
   // Sound output: each chip's samples at its own rate (MAME's sound streams),
   // brought up to date before the Z80 changes the chip, and resampled to the
@@ -213,7 +224,7 @@ private:
     uint64_t num = 1, den = 1;          // samples per Z80 cycle
     uint64_t Generated() const { return base + l.size(); }
   };
-  enum { STREAM_YM1, STREAM_YM2, STREAM_RF5C68, NUM_STREAMS };
+  enum { STREAM_YM1, STREAM_YM2, STREAM_PCM, NUM_STREAMS };   // PCM: the RF5C68 (System 32) or the MultiPCM (Multi 32)
   void GenerateTo(int stream, uint64_t sampleCount);
   void UpdateStream(int stream);
   void ResetAudio();
@@ -223,17 +234,22 @@ private:
   uint64_t m_outCount = 0;              // output samples since power on (from m_z80Cycles after a state load)
   double   m_outRate = 44100.0;         // output samples per second of emulated time (44.1 kHz x 60 / RefreshRate)
   double   m_sampleRemainder = 0.0;
-  float    m_peak = 0.0f;               // SUPERMODEL_SYSTEM32_LOG: loudest sample this second
+  float    m_peak[2] = {};              // SUPERMODEL_SYSTEM32_LOG: loudest sample this second (left, right)
 
   // I/O
-  uint8_t  m_displayEnable = 0;
+  uint8_t  m_displayEnable[2] = {};
   uint8_t  m_tilebankExternal = 0;
   uint8_t  m_adcShift = 0;              // MSM6253 shift register
-  uint8_t  m_inputPorts[8] = {};        // ports A-H as read (active low)
-  uint8_t  m_analog[4] = { 0x80, 0x80, 0x80, 0x80 };
+  uint8_t  m_inputPorts[2][8] = {};     // each I/O chip's ports A-H as read (active low)
+  uint8_t  m_analog[8] = { 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80 };   // A/D inputs (Multi 32: 4-7 in the second bank)
+  uint8_t  m_analogBank = 0;            // Multi 32: channels 2 and 3 from the second bank
   uint32_t m_random = 0x12345678;
   uint8_t  m_ppiControl = 0x9B;         // 8255 (4-player board): all ports input
   uint8_t  m_extraPorts[3] = { 0xFF, 0xFF, 0xFF };   // EXTRA1-3 (active low)
+
+  // The board: System 32 or Multi 32, and its clocks
+  bool     m_multi32 = false;
+  double   m_v60Hz = 0.0, m_z80Hz = 0.0, m_timer0Hz = 0.0;
 
   // Timing
   int      m_line = 0;
@@ -242,7 +258,7 @@ private:
 
   // Video output: the frame drawn by m_videoChip
   CSystem32Render::VideoFrame m_video;
-  CSystem32Render::GPUFrame m_gpuFrame;
+  CSystem32Render::GPUFrame m_gpuFrame[2];
   bool m_softwareRender = false;        // System32SoftwareRender: mixed in software (the reference)
 };
 

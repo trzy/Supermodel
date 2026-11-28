@@ -45,7 +45,7 @@ struct Game
   Platform platform = Platform::PLATFORM_MODEL3;
   // Hardware stepping. Games.xml: "1.0", "1.5", "2.0", or "2.1" (Model 3),
   // "1100", "1200", or "1400" (PRO-1000 model; 1100 if not given), none (Model
-  // 1 and System 32), and "2" (original), "2A", "2B", or "2C" (Model 2; 2A if
+  // 1), none or "Multi 32" (System 32), and "2" (original), "2A", "2B", or "2C" (Model 2; 2A if
   // not given).
   // GameLoader makes sure that it is a stepping of the platform. Ordered
   // comparisons are permitted only between steppings of the same platform.
@@ -64,7 +64,8 @@ struct Game
     MODEL2A,        // Sega Model 2A-CRX
     MODEL2B,        // Sega Model 2B-CRX
     MODEL2C,        // Sega Model 2C-CRX
-    SYSTEM32        // Sega System 32 (one stepping)
+    SYSTEM32,       // Sega System 32
+    SYSTEM32_MULTI  // Sega System Multi 32 (two screens)
   };
   Stepping stepping = Stepping::UNKNOWN;
 
@@ -87,6 +88,7 @@ struct Game
     case Stepping::MODEL2B:       return "Model 2B";
     case Stepping::MODEL2C:       return "Model 2C";
     case Stepping::SYSTEM32:      return "System 32";
+    case Stepping::SYSTEM32_MULTI: return "System Multi 32";
     default:                      return "Unknown";
     }
   }

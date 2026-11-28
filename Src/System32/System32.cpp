@@ -61,6 +61,20 @@
  * 32.2159 MHz / 4. 262 lines at 60 Hz, 224 visible; the vblank interrupt at
  * line 224, the end of vblank interrupt at line 0, and the automatic sprite
  * rendering 50 us after that.
+ *
+ * System Multi 32 (segas32.cpp multi32_map, sega_multi32_analog_state): a V70
+ * at 40 MHz / 2, the Z80 and the YM3438 at 32 MHz / 4, a MultiPCM at
+ * 40 MHz / 4, and two screens. Its differences from the map above:
+ *
+ *  200000-2FFFFF   work RAM (128 KB, mirrored)
+ *  600000-67FFFF   palette RAM and mixer of screen 0 (mirrored)
+ *  680000-6FFFFF   palette RAM and mixer of screen 1
+ *  C00060          A/D bank: channels 2 and 3 from the first or second player
+ *  C80000-C8001F   the second 315-5296 I/O chip (screen 1: player 2, the EEPROM)
+ *  A00000-AFFFFF   (nothing)
+ *
+ * Its Z80: C000-DFFF the MultiPCM; I/O 80-8F the YM3438, B0 the MultiPCM's
+ * sample banks.
  */
 
 #include "Model1/YM3438.h"
@@ -72,20 +86,19 @@
 #include "Graphics/SuperAA.h"
 #include "OSD/Video.h"
 #include "OSD/Audio.h"
+#include "Sound/MultiPCM.h"
 #include <algorithm>
 #include <cstring>
 
 namespace
 {
   constexpr double MAIN_CLOCK = 32215900.0;
-  constexpr double V60_HZ = MAIN_CLOCK / 2;
-  constexpr double Z80_HZ = MAIN_CLOCK / 4;
+  constexpr double MULTI32_MAIN_CLOCK = 32000000.0;   // the Multi 32's: the Z80, the YM3438 and timer 0
+  constexpr double MULTI32_CLOCK = 40000000.0;        // the V70 (/ 2) and the MultiPCM (/ 4)
   constexpr double V25_HZ = 10000000.0;       // the protection CPU (Golden Axe 2)
   constexpr int TOTAL_LINES = 262;
   constexpr int VBLANK_LINE = 224;
   constexpr double FRAME_HZ = 60.0;
-  constexpr double V60_PER_LINE = V60_HZ / (FRAME_HZ * TOTAL_LINES);
-  constexpr double Z80_PER_LINE = Z80_HZ / (FRAME_HZ * TOTAL_LINES);
   constexpr int SLICES_PER_LINE = 4;          // V60 / Z80 interleave
 
   constexpr int MAIN_IRQ_VBSTART = 0;
@@ -187,12 +200,12 @@ void CSystem32::IntControlWrite(unsigned offset, uint8_t data)
     m_v60IRQControl[offset] &= data;
     UpdateIRQState();
     break;
-  case 8: case 9:   // timer 0 count: 0x800 x count ticks of 32.2159 MHz / 2 (the V60 clock)
+  case 8: case 9:   // timer 0 count: 0x800 x count ticks of the main clock / 2 (System 32: the V60 clock)
   {
     m_v60IRQControl[offset] = data;
     const uint16_t duration = m_v60IRQControl[8] | ((m_v60IRQControl[9] << 8) & 0xF00);
     if (duration)
-      m_timer[0] = int64_t(0x800) * duration;
+      m_timer[0] = int64_t(double(0x800 * duration) * m_v60Hz / m_timer0Hz + 0.5);
     break;
   }
   case 10: case 11: // timer 1 count: 0x100 x count ticks of 50 MHz / 16
@@ -200,7 +213,7 @@ void CSystem32::IntControlWrite(unsigned offset, uint8_t data)
     m_v60IRQControl[offset] = data;
     const uint16_t duration = m_v60IRQControl[10] | ((m_v60IRQControl[11] << 8) & 0xF00);
     if (duration)
-      m_timer[1] = int64_t(double(0x100 * duration) * V60_HZ / (50000000.0 / 16) + 0.5);
+      m_timer[1] = int64_t(double(0x100 * duration) * m_v60Hz / (50000000.0 / 16) + 0.5);
     break;
   }
   case 12: case 13: case 14: case 15:   // signal an IRQ to the sound CPU
@@ -229,82 +242,89 @@ void CSystem32::RunTimers(int v60Cycles)
  315-5296 I/O chip, A/D converter
 ******************************************************************************/
 
-uint8_t CSystem32::IOPortInput(unsigned port)
+uint8_t CSystem32::IOPortInput(int chip, unsigned port)
 {
   switch (port)
   {
   case 0: case 1: case 2: case 4:
-    return m_inputPorts[port];
-  case 5:   // SERVICE34_A: bit 7 is the EEPROM's data out
-    return (m_inputPorts[5] & 0x7F) | (m_eeprom.Read() ? 0x80 : 0x00);
+    return m_inputPorts[chip][port];
+  case 5:   // SERVICE34_A (and the Multi 32's SERVICE34_B): bit 7 is the EEPROM's data out
+    return (m_inputPorts[chip][5] & 0x7F) | (m_eeprom.Read() ? 0x80 : 0x00);
   default:
     return 0xFF;
   }
 }
 
-void CSystem32::IOPortOutput(unsigned port, uint8_t data)
+void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
 {
   switch (port)
   {
-  case 3:   // D: coin counters, EEPROM (DI bit 7, CS bit 5, CLK bit 6)
-    m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
+  case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
+    if (!m_multi32)
+      m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
     break;
   case 6:   // G: game specific outputs (SW2)
     break;
-  case 7:   // H: external tile bank
-    m_tilebankExternal = data;
+  case 7:   // H: external tile bank; on the Multi 32's second chip, the EEPROM
+    if (chip == 0)
+      m_tilebankExternal = data;
+    else
+      m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
     break;
   }
 }
 
-void CSystem32::IOCntOutput(uint8_t cnt)
+void CSystem32::IOCntOutput(int chip, uint8_t cnt)
 {
-  m_displayEnable = BIT(cnt, 1);         // CNT1
-  SetSoundReset(!BIT(cnt, 2));           // CNT2, inverted: low holds the Z80 in reset
+  m_displayEnable[chip] = BIT(cnt, 1);   // CNT1
+  if (chip == 0)
+    SetSoundReset(!BIT(cnt, 2));         // CNT2, inverted: low holds the Z80 in reset
 }
 
-uint8_t CSystem32::IOChipRead(unsigned offset)
+uint8_t CSystem32::IOChipRead(int chip, unsigned offset)
 {
+  IOChip &io = m_io[chip];
   offset &= 0x3F;
   switch (offset)
   {
   case 0x0: case 0x1: case 0x2: case 0x3: case 0x4: case 0x5: case 0x6: case 0x7:
     // an output port reads back the last thing written
-    if (BIT(m_io.dir, offset))
-      return m_io.outputLatch[offset];
-    return IOPortInput(offset);
+    if (BIT(io.dir, offset))
+      return io.outputLatch[offset];
+    return IOPortInput(chip, offset);
   case 0x8: return 'S';   // 'SEGA' protection
   case 0x9: return 'E';
   case 0xA: return 'G';
   case 0xB: return 'A';
   case 0xC: case 0xE:     // CNT register and mirror
-    return m_io.cnt;
+    return io.cnt;
   case 0xD: case 0xF:     // port direction register and mirror
-    return m_io.dir;
+    return io.dir;
   default:
     return 0xFF;
   }
 }
 
-void CSystem32::IOChipWrite(unsigned offset, uint8_t data)
+void CSystem32::IOChipWrite(int chip, unsigned offset, uint8_t data)
 {
+  IOChip &io = m_io[chip];
   offset &= 0x3F;
   switch (offset)
   {
   case 0x0: case 0x1: case 0x2: case 0x3: case 0x4: case 0x5: case 0x6: case 0x7:
-    if (BIT(m_io.dir, offset))
-      IOPortOutput(offset, data);
-    m_io.outputLatch[offset] = data;
+    if (BIT(io.dir, offset))
+      IOPortOutput(chip, offset, data);
+    io.outputLatch[offset] = data;
     break;
   case 0xE:   // CNT register
-    IOCntOutput(data);
-    m_io.cnt = data;
+    IOCntOutput(chip, data);
+    io.cnt = data;
     break;
   case 0xF:   // port direction register: refresh the ports that changed
     for (unsigned i = 0; i < 8; i++)
-      if (BIT(m_io.dir ^ data, i))
-        IOPortOutput(i, BIT(data, i) ? m_io.outputLatch[i] : 0);
-    m_io.dir = data;
+      if (BIT(io.dir ^ data, i))
+        IOPortOutput(chip, i, BIT(data, i) ? io.outputLatch[i] : 0);
+    io.dir = data;
     break;
   default:
     break;
@@ -336,30 +356,31 @@ static uint16_t xBGRBBBBGGGGRRRR_to_xBBBBBGGGGGRRRRR(uint16_t value)
 
 // The lower half of palette RAM is formatted xBBBBBGGGGGRRRRR, the upper half
 // xBGRBBBBGGGGRRRR; everything is stored in the first format
-uint16_t CSystem32::PaletteRead(unsigned offset)
+uint16_t CSystem32::PaletteRead(int screen, unsigned offset)
 {
   const bool convert = BIT(offset, 14);
   offset &= 0x3FFF;
-  return convert ? xBBBBBGGGGGRRRRR_to_xBGRBBBBGGGGRRRR(m_paletteRAM[offset]) : m_paletteRAM[offset];
+  const uint16_t value = m_paletteRAM[screen][offset];
+  return convert ? xBBBBBGGGGGRRRRR_to_xBGRBBBBGGGGRRRR(value) : value;
 }
 
-void CSystem32::PaletteWrite(unsigned offset, uint16_t data, uint16_t mask)
+void CSystem32::PaletteWrite(int screen, unsigned offset, uint16_t data, uint16_t mask)
 {
   const bool convert = BIT(offset, 14);
   offset &= 0x3FFF;
   auto write = [&](unsigned o)
   {
-    uint16_t value = m_paletteRAM[o];
+    uint16_t value = m_paletteRAM[screen][o];
     if (convert)
       value = xBBBBBGGGGGRRRRR_to_xBGRBBBBGGGGRRRR(value);
     value = (value & ~mask) | (data & mask);
     if (convert)
       value = xBGRBBBBGGGGRRRR_to_xBBBBBGGGGGRRRRR(value);
-    m_paletteRAM[o] = value;
+    m_paletteRAM[screen][o] = value;
   };
   write(offset);
   // if blending is enabled, writes go to both halves of palette RAM
-  if (m_mixerControl[0x4E / 2] & 0x0880)
+  if (m_mixerControl[screen][0x4E / 2] & 0x0880)
     write(offset ^ 0x2000);
 }
 
@@ -428,7 +449,7 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     return uint16_t(m_maincpu[addr] | (m_maincpu[addr + 1] << 8));
   case 0x2:
   {
-    const uint32_t a = addr & 0xFFFF;
+    const uint32_t a = addr & uint32_t(m_workRAM.size() - 1);
     return uint16_t(m_workRAM[a] | (m_workRAM[a + 1] << 8));
   }
   case 0x3:
@@ -438,9 +459,12 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
   case 0x5:
     return 0xFF00 | SpriteControlRead((addr & 0xF) >> 1);
   case 0x6:
+  {
+    const int screen = m_multi32 ? BIT(addr, 19) : 0;
     if (addr & 0x10000)
-      return m_mixerControl[(addr & 0x7F) >> 1];
-    return PaletteRead((addr & 0xFFFF) >> 1);
+      return m_mixerControl[screen][(addr & 0x7F) >> 1];
+    return PaletteRead(screen, (addr & 0xFFFF) >> 1);
+  }
   case 0x7:
   {
     const uint32_t a = addr & 0x1FFF;
@@ -453,8 +477,11 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
   case 0xC:
   {
     const uint32_t a = addr & 0x7F;
+    const int chip = m_multi32 ? BIT(addr, 19) : 0;
     if (a < 0x20)
-      return 0xFF00 | IOChipRead(a >> 1);
+      return 0xFF00 | IOChipRead(chip, a >> 1);
+    if (chip != 0)
+      return 0xFFFF;
     if (m_has4Player && a >= 0x60 && a < 0x68)
     {
       // 8255: ports A-C are the extra inputs, then the control register
@@ -494,7 +521,7 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
   {
   case 0x2:
   {
-    const uint32_t a = addr & 0xFFFF;
+    const uint32_t a = addr & uint32_t(m_workRAM.size() - 1);
     if (mask & 0x00FF) m_workRAM[a] = uint8_t(data);
     if (mask & 0xFF00) m_workRAM[a + 1] = uint8_t(data >> 8);
     break;
@@ -516,14 +543,17 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
       m_spriteControl[((addr & 0xF) >> 1) & 7] = uint8_t(data);
     break;
   case 0x6:
+  {
+    const int screen = m_multi32 ? BIT(addr, 19) : 0;
     if (addr & 0x10000)
     {
-      uint16_t &w = m_mixerControl[(addr & 0x7F) >> 1];
+      uint16_t &w = m_mixerControl[screen][(addr & 0x7F) >> 1];
       w = combine(w);
     }
     else
-      PaletteWrite((addr & 0xFFFF) >> 1, data, mask);
+      PaletteWrite(screen, (addr & 0xFFFF) >> 1, data, mask);
     break;
+  }
   case 0x7:
   {
     const uint32_t a = addr & 0x1FFF;
@@ -538,10 +568,18 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
   case 0xC:
   {
     const uint32_t a = addr & 0x7F;
+    const int chip = m_multi32 ? BIT(addr, 19) : 0;
     if (a < 0x20)
     {
       if (mask & 0x00FF)
-        IOChipWrite(a >> 1, uint8_t(data));
+        IOChipWrite(chip, a >> 1, uint8_t(data));
+    }
+    else if (chip != 0)
+      break;
+    else if (m_multi32 && a == 0x60)
+    {
+      if (mask & 0x00FF)
+        m_analogBank = data & 1;
     }
     else if (m_has4Player && a == 0x66)
     {
@@ -550,9 +588,11 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
     }
     else if (a >= 0x50 && a < 0x58)
     {
-      // MSM6253: fill the shift register from channel (offset & 3)
+      // MSM6253: fill the shift register from channel (offset & 3); on the
+      // Multi 32, channels 2 and 3 come from the bank selected at C00060
+      const unsigned channel = (a >> 1) & 3;
       if (mask & 0x00FF)
-        m_adcShift = m_analog[(a >> 1) & 3];
+        m_adcShift = m_analog[(m_multi32 && channel >= 2) ? m_analogBank * 4 + channel : channel];
     }
     break;
   }
@@ -673,6 +713,8 @@ void CSystem32::YMSync()
 {
   for (int i = 0; i < 2; i++)
   {
+    if (!m_ym[i])
+      continue;
     m_ym[i]->SetTime(m_z80Cycles);
     if (m_ym[i]->NextTimerTick() <= m_z80Cycles)
     {
@@ -680,6 +722,23 @@ void CSystem32::YMSync()
       m_ym[i]->RunTimers(m_z80Cycles);
     }
   }
+}
+
+
+// The Multi 32's MultiPCM sample banks (MAME's multipcm_bank_w): 000000-0FFFFF
+// is the first MB of the samples, 100000-17FFFF the 512 KB bank in bits 0-2,
+// 180000-1FFFFF the one in bits 3-5
+void CSystem32::SetPCMBank(uint8_t data)
+{
+  if (!m_multiPCM)
+    return;
+  m_pcmBank = data;
+  const size_t banks = std::max<size_t>(m_pcmROM.size() / 0x80000, 1);
+  const size_t lo = size_t(data & 7) % banks, hi = size_t((data >> 3) & 7) % banks;
+  memcpy(&m_pcmBanked[0x00000], &m_pcmROM[lo * 0x80000], 0x80000);
+  memcpy(&m_pcmBanked[0x80000], &m_pcmROM[hi * 0x80000], 0x80000);
+  m_multiPCM->SetROMPage(0, &m_pcmROM[0]);
+  m_multiPCM->SetROMPage(1, &m_pcmBanked[0]);
 }
 
 
@@ -692,8 +751,11 @@ namespace
   constexpr double OUTPUT_RATE = 44100.0;
   constexpr int MAX_SAMPLES_PER_FRAME = 2048;
 
-  // MAME's routes (segas32.cpp): each YM3438 0.30, the RF5C68 0.40
-  constexpr float STREAM_GAIN[3] = { 0.30f, 0.30f, 0.40f };
+  // MAME's routes (segas32.cpp): each YM3438 0.30, the RF5C68 0.40; the
+  // Multi 32's YM3438 0.15 and MultiPCM 0.35, each chip's left output to the
+  // right speaker and its right output to the left one (a mono speaker in
+  // each cabinet)
+  constexpr float STREAM_GAIN[2][3] = { { 0.30f, 0.30f, 0.40f }, { 0.15f, 0.0f, 0.35f } };
 }
 
 void CSystem32::GenerateTo(int stream, uint64_t sampleCount)
@@ -706,10 +768,12 @@ void CSystem32::GenerateTo(int stream, uint64_t sampleCount)
   const size_t old = s.l.size();
   s.l.resize(old + n);
   s.r.resize(old + n);
-  if (stream == STREAM_RF5C68)
-    m_rf5c68.Generate(&s.l[old], &s.r[old], int(n));
-  else
+  if (stream != STREAM_PCM)
     m_ym[stream - STREAM_YM1]->Generate(&s.l[old], &s.r[old], int(n));
+  else if (m_multiPCM)
+    m_multiPCM->Generate(&s.r[old], &s.l[old], int(n));   // (the outputs crossed: see STREAM_GAIN)
+  else
+    m_rf5c68.Generate(&s.l[old], &s.r[old], int(n));
 }
 
 // MAME's stream->update(): all the samples that start before now
@@ -735,13 +799,13 @@ static double OutputRefreshHz(Util::Config::Node &config)
 void CSystem32::ResetAudio()
 {
   m_outRate = OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config);
-  m_outCount = uint64_t(double(m_z80Cycles) * m_outRate / Z80_HZ);
+  m_outCount = uint64_t(double(m_z80Cycles) * m_outRate / m_z80Hz);
   m_sampleRemainder = 0.0;
   for (auto &s : m_streams)
   {
     s.l.clear();
     s.r.clear();
-    s.base = uint64_t(double(m_outCount) * (Z80_HZ / m_outRate) * double(s.num) / double(s.den));
+    s.base = uint64_t(double(m_outCount) * (m_z80Hz / m_outRate) * double(s.num) / double(s.den));
   }
 }
 
@@ -760,8 +824,11 @@ void CSystem32::MixAudio()
 
   for (int stream = 0; stream < NUM_STREAMS; stream++)
   {
+    if (stream != STREAM_PCM && !m_ym[stream - STREAM_YM1])
+      continue;
     AudioStream &s = m_streams[stream];
-    const double perOutput = (Z80_HZ / m_outRate) * double(s.num) / double(s.den);
+    const float gain = STREAM_GAIN[m_multi32 ? 1 : 0][stream];
+    const double perOutput = (m_z80Hz / m_outRate) * double(s.num) / double(s.den);
     uint64_t last = s.base;
     for (int k = 0; k < numSamples; k++)
     {
@@ -775,8 +842,8 @@ void CSystem32::MixAudio()
       }
       GenerateTo(stream, i + 2);
       const size_t j = size_t(i - s.base);
-      m_outL[k] += (s.l[j] + (s.l[j + 1] - s.l[j]) * frac) * STREAM_GAIN[stream];
-      m_outR[k] += (s.r[j] + (s.r[j + 1] - s.r[j]) * frac) * STREAM_GAIN[stream];
+      m_outL[k] += (s.l[j] + (s.l[j + 1] - s.l[j]) * frac) * gain;
+      m_outR[k] += (s.r[j] + (s.r[j + 1] - s.r[j]) * frac) * gain;
       last = i;
     }
 
@@ -791,22 +858,24 @@ void CSystem32::MixAudio()
   const bool emulateSound = m_config["EmulateSound"].ValueAsDefault<bool>(true);
   const float volume = float(std::clamp(m_config["SoundVolume"].ValueAsDefault<int>(100), 0, 200)) / 100.0f;
   const float scale = emulateSound ? 32768.0f * volume : 0.0f;
-  float peak = 0.0f;
+  float peak[2] = {};
   for (int k = 0; k < numSamples; k++)
   {
     m_outL[k] *= scale;
     m_outR[k] *= scale;
-    peak = std::max({ peak, std::fabs(m_outL[k]), std::fabs(m_outR[k]) });
+    peak[0] = std::max(peak[0], std::fabs(m_outL[k]));
+    peak[1] = std::max(peak[1], std::fabs(m_outR[k]));
   }
 
-  // Debugging aid: the loudest sample of each second
+  // Debugging aid: the loudest sample of each second, left / right
   if (getenv("SUPERMODEL_SYSTEM32_LOG"))
   {
-    m_peak = std::max(m_peak, peak);
+    m_peak[0] = std::max(m_peak[0], peak[0]);
+    m_peak[1] = std::max(m_peak[1], peak[1]);
     if ((m_frameNumber % 60) == 0)
     {
-      DebugLog("System 32 sound: peak %.0f\n", m_peak);
-      m_peak = 0.0f;
+      DebugLog("System 32 sound: peak %.0f / %.0f\n", m_peak[0], m_peak[1]);
+      m_peak[0] = m_peak[1] = 0.0f;
     }
   }
 
@@ -823,7 +892,7 @@ UINT8 CSystem32::CSoundBus::Read8(UINT32 addr)
   if (addr < 0xC000)
     return b.m_soundROM[(size_t(b.m_soundBank) * 0x2000 + (addr & 0x1FFF)) % b.m_soundROM.size()];
   if (addr < 0xE000)
-    return b.m_rf5c68.Read(addr - 0xC000);
+    return b.m_multiPCM ? b.m_multiPCM->Read() : b.m_rf5c68.Read(addr - 0xC000);
   return b.m_sharedRAM[addr & 0x1FFF];
 }
 
@@ -833,8 +902,11 @@ void CSystem32::CSoundBus::Write8(UINT32 addr, UINT8 data)
   addr &= 0xFFFF;
   if (addr >= 0xC000 && addr < 0xE000)
   {
-    b.UpdateStream(STREAM_RF5C68);
-    b.m_rf5c68.Write(addr - 0xC000, data);
+    b.UpdateStream(STREAM_PCM);
+    if (b.m_multiPCM)
+      b.m_multiPCM->Write(addr - 0xC000, data);   // (data, slot, register at 0-2; the rest ignored)
+    else
+      b.m_rf5c68.Write(addr - 0xC000, data);
   }
   else if (addr >= 0xE000)
     b.m_sharedRAM[addr & 0x1FFF] = data;
@@ -844,7 +916,7 @@ UINT8 CSystem32::CSoundBus::IORead8(UINT32 addr)
 {
   CSystem32 &b = *board;
   addr &= 0xFF;
-  if (addr >= 0x80 && addr < 0xA0)
+  if (addr >= 0x80 && addr < 0xA0 && b.m_ym[(addr >> 4) & 1])
   {
     b.YMSync();
     return b.m_ym[(addr >> 4) & 1]->Read(addr & 3);
@@ -860,14 +932,25 @@ void CSystem32::CSoundBus::IOWrite8(UINT32 addr, UINT8 data)
   addr &= 0xFF;
   if (addr >= 0x80 && addr < 0xA0)
   {
-    b.YMSync();
-    b.UpdateStream(STREAM_YM1 + ((addr >> 4) & 1));
-    b.m_ym[(addr >> 4) & 1]->Write(addr & 3, data);
+    if (b.m_ym[(addr >> 4) & 1])
+    {
+      b.YMSync();
+      b.UpdateStream(STREAM_YM1 + ((addr >> 4) & 1));
+      b.m_ym[(addr >> 4) & 1]->Write(addr & 3, data);
+    }
   }
   else if (addr >= 0xA0 && addr < 0xB0)   // bank low
     b.m_soundBank = (b.m_soundBank & ~0x3Fu) | (data & 0x3F);
-  else if (addr >= 0xB0 && addr < 0xC0)   // bank high
-    b.m_soundBank = (b.m_soundBank & 0x3F) | ((data & 0x04) << 4) | ((data & 0x03) << 7);
+  else if (addr >= 0xB0 && addr < 0xC0)   // bank high; Multi 32: the MultiPCM's sample banks
+  {
+    if (b.m_multiPCM)
+    {
+      b.UpdateStream(STREAM_PCM);
+      b.SetPCMBank(data);
+    }
+    else
+      b.m_soundBank = (b.m_soundBank & 0x3F) | ((data & 0x04) << 4) | ((data & 0x03) << 7);
+  }
   else if (addr >= 0xC0 && addr < 0xD0)   // odd: interrupt acknowledge; bit 2: interrupt to the V60
   {
     const unsigned offset = addr & 0xF;
@@ -935,11 +1018,38 @@ void CSystem32::UpdateInputs()
       (p == 0 ? p1 : p2) = v;
     }
   }
-  m_inputPorts[0] = uint8_t(~p1);
-  m_inputPorts[1] = uint8_t(~p2);
-  m_inputPorts[2] = 0xFF;
-  m_inputPorts[4] = uint8_t(~service12);
-  m_inputPorts[5] = uint8_t(~service34);   // (bit 7: the EEPROM)
+  if (m_multi32)
+  {
+    // OutRunners (MAME's orunners ports): P1_A shift up/down, P2_A DJ/music,
+    // << and >>; the second I/O chip, player 2's (who has no inputs yet). The
+    // A/D converter: wheel, accelerator, brake of each player (player 2's
+    // pedals in the second bank)
+    p1 = p2 = 0;
+    p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
+    p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
+    p2 |= sw(m_inputs->vr[0]) ? 0x01 : 0;
+    p2 |= sw(m_inputs->vr[1]) ? 0x02 : 0;
+    p2 |= sw(m_inputs->vr[2]) ? 0x04 : 0;
+    service12 &= ~0x08;   // (coin 2 is on the second chip; start 2 on both)
+    uint8_t service12B = 0;
+    service12B |= sw(m_inputs->coin[1]) ? 0x04 : 0;
+    service12B |= sw(m_inputs->start[1]) ? 0x10 : 0;
+    m_inputPorts[1][0] = 0xFF;
+    m_inputPorts[1][1] = 0xFF;
+    m_inputPorts[1][2] = 0xFF;
+    m_inputPorts[1][4] = uint8_t(~service12B);
+    m_inputPorts[1][5] = 0xFF;
+    m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
+    m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
+    m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
+    m_analog[3] = 0x80;
+    m_analog[6] = m_analog[7] = 0;
+  }
+  m_inputPorts[0][0] = uint8_t(~p1);
+  m_inputPorts[0][1] = uint8_t(~p2);
+  m_inputPorts[0][2] = 0xFF;
+  m_inputPorts[0][4] = uint8_t(~service12);
+  m_inputPorts[0][5] = uint8_t(~service34);   // (bit 7: the EEPROM)
 }
 
 
@@ -958,7 +1068,7 @@ void CSystem32::RunSlice(double v60Cycles)
     RunTimers(done);
   }
 
-  m_z80Frac += v60Cycles * (Z80_HZ / V60_HZ);
+  m_z80Frac += v60Cycles * (m_z80Hz / m_v60Hz);
   const int z80Run = int(m_z80Frac);
   m_z80Frac -= z80Run;
   if (z80Run > 0)
@@ -971,7 +1081,7 @@ void CSystem32::RunSlice(double v60Cycles)
 
   if (m_hasV25)
   {
-    m_v25Frac += v60Cycles * (V25_HZ / V60_HZ);
+    m_v25Frac += v60Cycles * (V25_HZ / m_v60Hz);
     const int v25Run = int(m_v25Frac);
     m_v25Frac -= v25Run;
     if (v25Run > 0)
@@ -979,24 +1089,40 @@ void CSystem32::RunSlice(double v60Cycles)
   }
 }
 
-// The frame is drawn at the start of vblank (as MAME's screen update), in
-// software, and shown as an image
+// The frame is drawn at the start of vblank (as MAME's screen update); the
+// Multi 32's two screens side by side
 void CSystem32::BuildVideoFrame()
 {
+  const int screens = m_multi32 ? 2 : 1;
+  m_video.screens = screens;
   int width = 320;
   if (m_softwareRender)
   {
     // mixed in software, shown as an image
-    m_videoChip.DrawFrame(m_video.softwareImage, width, m_displayEnable != 0, m_tilebankExternal);
-    m_video.softwareWidth = unsigned(width);
+    if (screens == 1)
+      m_videoChip.DrawFrame(0, m_video.softwareImage, width, m_displayEnable[0] != 0, m_tilebankExternal);
+    else
+    {
+      static std::vector<uint32_t> image[2];
+      for (int i = 0; i < 2; i++)
+        m_videoChip.DrawFrame(i, image[i], width, m_displayEnable[i] != 0, m_tilebankExternal);
+      m_video.softwareImage.resize(size_t(width) * 2 * CSystem32Video::HEIGHT);
+      for (int y = 0; y < CSystem32Video::HEIGHT; y++)
+        for (int i = 0; i < 2; i++)
+          std::copy_n(&image[i][size_t(y) * width], width, &m_video.softwareImage[(size_t(y) * 2 + i) * width]);
+    }
+    m_video.softwareWidth = unsigned(width * screens);
     m_video.softwareHeight = CSystem32Video::HEIGHT;
-    m_video.gpu = nullptr;
+    m_video.gpu[0] = m_video.gpu[1] = nullptr;
   }
   else
   {
     // the layers and the sprite frame buffer, mixed by the renderer's shader
-    m_videoChip.DrawFrame(m_video.softwareImage, width, m_displayEnable != 0, m_tilebankExternal, &m_gpuFrame);
-    m_video.gpu = &m_gpuFrame;
+    for (int i = 0; i < screens; i++)
+    {
+      m_videoChip.DrawFrame(i, m_video.softwareImage, width, m_displayEnable[i] != 0, m_tilebankExternal, &m_gpuFrame[i]);
+      m_video.gpu[i] = &m_gpuFrame[i];
+    }
   }
   m_video.valid = true;
 }
@@ -1018,7 +1144,7 @@ void CSystem32::RunFrame(void)
     }
 
     for (int s = 0; s < SLICES_PER_LINE; s++)
-      RunSlice(V60_PER_LINE / SLICES_PER_LINE);
+      RunSlice(m_v60Hz / (FRAME_HZ * TOTAL_LINES * SLICES_PER_LINE));
   }
 
   m_frameNumber++;
@@ -1088,12 +1214,16 @@ void CSystem32::Reset(void)
   m_soundIRQVector = 0;
   m_soundIRQInput = 0;
 
-  // I/O chip: all ports input, outputs cleared (CNT2 low: the Z80 held in reset)
-  m_io = IOChip();
-  for (unsigned i = 0; i < 8; i++)
-    IOPortOutput(i, 0);
-  IOCntOutput(0);
+  // I/O chips: all ports input, outputs cleared (CNT2 low: the Z80 held in reset)
+  for (int chip = 0; chip < (m_multi32 ? 2 : 1); chip++)
+  {
+    m_io[chip] = IOChip();
+    for (unsigned i = 0; i < 8; i++)
+      IOPortOutput(chip, i, 0);
+    IOCntOutput(chip, 0);
+  }
   m_soundResetHeld = true;
+  m_analogBank = 0;
 
   m_spriteRenderCount = 0;
   m_videoChip.Reset();
@@ -1109,8 +1239,14 @@ void CSystem32::Reset(void)
   if (m_hasV25)
     m_v25.Reset();
   for (auto &ym : m_ym)
-    ym->Reset();
+    if (ym)
+      ym->Reset();
   m_rf5c68.Reset();
+  if (m_multiPCM)
+  {
+    m_multiPCM->Reset();
+    SetPCMBank(0);
+  }
   ResetAudio();
   m_eeprom.Reset();
 
@@ -1128,9 +1264,9 @@ void CSystem32::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_workRAM.data(), (uint32_t) m_workRAM.size());
   SaveState->Write(m_videoRAM.data(), (uint32_t) (m_videoRAM.size() * 2));
   SaveState->Write(m_spriteRAM.data(), (uint32_t) (m_spriteRAM.size() * 2));
-  SaveState->Write(m_paletteRAM.data(), (uint32_t) (m_paletteRAM.size() * 2));
+  SaveState->Write(m_paletteRAM[0].data(), (uint32_t) (m_paletteRAM[0].size() * 2));
   SaveState->Write(m_sharedRAM.data(), (uint32_t) m_sharedRAM.size());
-  SaveState->Write(m_mixerControl);
+  SaveState->Write(m_mixerControl[0]);
   SaveState->Write(m_v60IRQControl);
   SaveState->Write(m_timer);
   SaveState->Write(m_spriteControl);
@@ -1143,10 +1279,10 @@ void CSystem32::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_soundBank);
   SaveState->Write(m_soundResetHeld);
   SaveState->Write(m_z80Cycles);
-  SaveState->Write(m_io.outputLatch);
-  SaveState->Write(m_io.dir);
-  SaveState->Write(m_io.cnt);
-  SaveState->Write(m_displayEnable);
+  SaveState->Write(m_io[0].outputLatch);
+  SaveState->Write(m_io[0].dir);
+  SaveState->Write(m_io[0].cnt);
+  SaveState->Write(m_displayEnable[0]);
   SaveState->Write(m_tilebankExternal);
   SaveState->Write(m_adcShift);
   SaveState->Write(m_random);
@@ -1154,10 +1290,24 @@ void CSystem32::SaveState(CBlockFile *SaveState)
   m_v60.SaveState(SaveState, "System 32 V60");
   m_z80.SaveState(SaveState, "System 32 Z80");
   m_ym[0]->SaveState(SaveState, "System 32 YM3438 1");
-  m_ym[1]->SaveState(SaveState, "System 32 YM3438 2");
+  if (m_ym[1])
+    m_ym[1]->SaveState(SaveState, "System 32 YM3438 2");
   m_rf5c68.SaveState(SaveState, "System 32 RF5C68");
   m_videoChip.SaveState(SaveState);
   m_eeprom.SaveState(SaveState);
+  if (m_multi32)
+  {
+    SaveState->NewBlock("System Multi 32", __FILE__);
+    SaveState->Write(m_paletteRAM[1].data(), (uint32_t) (m_paletteRAM[1].size() * 2));
+    SaveState->Write(m_mixerControl[1]);
+    SaveState->Write(m_io[1].outputLatch);
+    SaveState->Write(m_io[1].dir);
+    SaveState->Write(m_io[1].cnt);
+    SaveState->Write(m_displayEnable[1]);
+    SaveState->Write(m_analogBank);
+    SaveState->Write(m_pcmBank);
+    m_multiPCM->SaveState(SaveState, "System Multi 32 MultiPCM");
+  }
   if (m_hasV25)
   {
     SaveState->NewBlock("System 32 protection", __FILE__);
@@ -1177,9 +1327,9 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_workRAM.data(), (uint32_t) m_workRAM.size());
   SaveState->Read(m_videoRAM.data(), (uint32_t) (m_videoRAM.size() * 2));
   SaveState->Read(m_spriteRAM.data(), (uint32_t) (m_spriteRAM.size() * 2));
-  SaveState->Read(m_paletteRAM.data(), (uint32_t) (m_paletteRAM.size() * 2));
+  SaveState->Read(m_paletteRAM[0].data(), (uint32_t) (m_paletteRAM[0].size() * 2));
   SaveState->Read(m_sharedRAM.data(), (uint32_t) m_sharedRAM.size());
-  SaveState->Read(m_mixerControl);
+  SaveState->Read(m_mixerControl[0]);
   SaveState->Read(m_v60IRQControl);
   SaveState->Read(m_timer);
   SaveState->Read(m_spriteControl);
@@ -1192,10 +1342,10 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_soundBank);
   SaveState->Read(m_soundResetHeld);
   SaveState->Read(m_z80Cycles);
-  SaveState->Read(m_io.outputLatch);
-  SaveState->Read(m_io.dir);
-  SaveState->Read(m_io.cnt);
-  SaveState->Read(m_displayEnable);
+  SaveState->Read(m_io[0].outputLatch);
+  SaveState->Read(m_io[0].dir);
+  SaveState->Read(m_io[0].cnt);
+  SaveState->Read(m_displayEnable[0]);
   SaveState->Read(m_tilebankExternal);
   SaveState->Read(m_adcShift);
   SaveState->Read(m_random);
@@ -1203,10 +1353,25 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   m_v60.LoadState(SaveState, "System 32 V60");
   m_z80.LoadState(SaveState, "System 32 Z80");
   m_ym[0]->LoadState(SaveState, "System 32 YM3438 1");
-  m_ym[1]->LoadState(SaveState, "System 32 YM3438 2");
+  if (m_ym[1])
+    m_ym[1]->LoadState(SaveState, "System 32 YM3438 2");
   m_rf5c68.LoadState(SaveState, "System 32 RF5C68");
   m_videoChip.LoadState(SaveState);
   m_eeprom.LoadState(SaveState);
+  if (m_multi32 && Result::OKAY == SaveState->FindBlock("System Multi 32"))
+  {
+    SaveState->Read(m_paletteRAM[1].data(), (uint32_t) (m_paletteRAM[1].size() * 2));
+    SaveState->Read(m_mixerControl[1]);
+    SaveState->Read(m_io[1].outputLatch);
+    SaveState->Read(m_io[1].dir);
+    SaveState->Read(m_io[1].cnt);
+    SaveState->Read(m_displayEnable[1]);
+    SaveState->Read(m_analogBank);
+    uint8_t pcmBank = 0;
+    SaveState->Read(pcmBank);
+    SetPCMBank(pcmBank);
+    m_multiPCM->LoadState(SaveState, "System Multi 32 MultiPCM");
+  }
   if (m_hasV25 && Result::OKAY == SaveState->FindBlock("System 32 protection"))
   {
     SaveState->Read(m_dualPortRAM);
@@ -1279,7 +1444,15 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
     for (unsigned i = 0; i < 0x10000; i++)
       m_mcuROM[i] = raw[UnscrambleV25Address(i)];
   }
-  return load("soundcpu", m_soundROM, 0x400000, true)
+  // the Z80's ROM: its size (a power of 2) is where the banks wrap
+  ROM sound = rom_set.get_rom("soundcpu");
+  size_t soundSize = 0x2000;
+  while (soundSize < sound.size && soundSize < 0x400000)
+    soundSize <<= 1;
+  // the Multi 32's MultiPCM samples
+  if (m_multi32 && !load("pcm", m_pcmROM, 0x400000, true))
+    return false;
+  return load("soundcpu", m_soundROM, std::max<size_t>(soundSize, 0xA000), true)
       && load("tiles", m_tileROM, 0x400000, false)
       && load("sprites", m_spriteROM, 0x1000000, false);
 }
@@ -1288,19 +1461,27 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
   s_board = this;
+  m_multi32 = game.stepping == Game::Stepping::SYSTEM32_MULTI;
+  m_v60Hz = m_multi32 ? MULTI32_CLOCK / 2 : MAIN_CLOCK / 2;
+  m_z80Hz = m_multi32 ? MULTI32_MAIN_CLOCK / 4 : MAIN_CLOCK / 4;
+  m_timer0Hz = m_multi32 ? MULTI32_MAIN_CLOCK / 2 : MAIN_CLOCK / 2;
 
   if (!LoadROMs(rom_set))
     return Result::FAIL;
 
-  m_workRAM.assign(0x10000, 0);
+  m_workRAM.assign(m_multi32 ? 0x20000 : 0x10000, 0);
   m_videoRAM.assign(0x20000 / 2, 0);
   m_videoRAM[0x1FF00 / 2] = 0x8000;
   m_spriteRAM.assign(0x20000 / 2, 0);
-  m_paletteRAM.assign(0x4000, 0);
+  for (auto &p : m_paletteRAM)
+    p.assign(0x4000, 0);
   m_sharedRAM.assign(0x2000, 0);
-  for (auto &w : m_mixerControl)
-    w = 0xFFFF;
+  for (auto &mixer : m_mixerControl)
+    for (auto &w : mixer)
+      w = 0xFFFF;
 
+  if (m_multi32)
+    m_v60.SetV70();
   m_v60.AttachBus(this, nullptr);
   m_v60.SetIRQAckCallback([this]() { return IRQAcknowledge(); });
   m_v60.SetFetchRegion(0x000000, 0x200000, &m_maincpu[0]);
@@ -1316,13 +1497,25 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   }
   m_z80.Init(&m_soundBus, &CSystem32::SoundIRQCallback);
   // the YM3438s at the Z80's clock: the Z80 cycle count is their time base
-  for (auto &ym : m_ym)
-    ym = std::make_unique<CYM3438>(uint32_t(Z80_HZ), 1);
-  // sample rates in samples per Z80 cycle: the YM3438s clock / 144, the
-  // RF5C68 (12.5 MHz) clock / 384 = 12500000 / (384 * 8053975)
+  for (int i = 0; i < (m_multi32 ? 1 : 2); i++)
+    m_ym[i] = std::make_unique<CYM3438>(uint32_t(m_z80Hz), 1);
+  // sample rates in samples per Z80 cycle: the YM3438s clock / 144; the
+  // RF5C68 (12.5 MHz) clock / 384 = 12500000 / (384 * 8053975); the Multi
+  // 32's MultiPCM (10 MHz) clock / 224 = 10000000 / (224 * 8000000)
   m_streams[STREAM_YM1].den = m_streams[STREAM_YM2].den = 144;
-  m_streams[STREAM_RF5C68].num = 15625;
-  m_streams[STREAM_RF5C68].den = 3865908;
+  if (m_multi32)
+  {
+    m_multiPCM = std::make_unique<CMultiPCM>(uint32_t(MULTI32_CLOCK / 4));
+    m_pcmBanked.assign(0x100000, 0);
+    SetPCMBank(0);
+    m_streams[STREAM_PCM].num = 5;
+    m_streams[STREAM_PCM].den = 896;
+  }
+  else
+  {
+    m_streams[STREAM_PCM].num = 15625;
+    m_streams[STREAM_PCM].den = 3865908;
+  }
   m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outRL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
@@ -1337,10 +1530,13 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   };
 
   CSystem32Video::Memory memory;
+  memory.multi32 = m_multi32;
   memory.videoRAM = m_videoRAM.data();
   memory.spriteRAM = m_spriteRAM.data();
-  memory.paletteRAM = m_paletteRAM.data();
-  memory.mixerControl = m_mixerControl;
+  memory.paletteRAM[0] = m_paletteRAM[0].data();
+  memory.paletteRAM[1] = m_paletteRAM[1].data();
+  memory.mixerControl[0] = m_mixerControl[0];
+  memory.mixerControl[1] = m_mixerControl[1];
   memory.spriteControlLatched = m_spriteControlLatched;
   memory.tileROM = m_tileROM.data();
   memory.tileROMSize = m_tileROM.size();
@@ -1350,7 +1546,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_videoChip.Reset();
   m_softwareRender = m_config["System32SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_SYSTEM32_SOFTWARE") != nullptr;
   m_videoChip.RecordSpriteCommands(!m_softwareRender);
-  m_gpuFrame.spriteFilter = m_config["SpriteFilter"].ValueAsDefault<bool>(true);
+  m_gpuFrame[0].spriteFilter = m_gpuFrame[1].spriteFilter = m_config["SpriteFilter"].ValueAsDefault<bool>(true);
 
   m_eeprom.Init();
   return Result::OKAY;

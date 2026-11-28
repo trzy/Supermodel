@@ -317,7 +317,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   };
   std::map<std::string, Game::Stepping> system32_steppings
   {
-    { "",     Game::Stepping::SYSTEM32 }
+    { "",         Game::Stepping::SYSTEM32 },
+    { "Multi 32", Game::Stepping::SYSTEM32_MULTI }
   };
   std::map<std::string, Game::Stepping> model2_steppings
   {
@@ -338,7 +339,7 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
              system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             system32 || model1 ? "none" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             model1 ? "none" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;

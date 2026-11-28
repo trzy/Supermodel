@@ -29,6 +29,9 @@
  * System32SoftwareRender, CSystem32Video mixes the frame itself and it is
  * shown as an image.
  *
+ * The System Multi 32's two screens are drawn side by side, each with its own
+ * sprite frame buffers.
+ *
  * It implements IRender2D so that the OSD layer can create it like the other
  * 2D renderers; CSystem32 calls DrawFrame() for the actual drawing.
  */
@@ -90,8 +93,9 @@ public:
   struct VideoFrame
   {
     bool                  valid = false;
-    const GPUFrame       *gpu = nullptr;  // drawn by the GPU, or
-    std::vector<uint32_t> softwareImage;  // the complete image (System32SoftwareRender), 0xAARRGGBB
+    int                   screens = 1;    // 2: the Multi 32's, side by side
+    const GPUFrame       *gpu[2] = {};    // each screen drawn by the GPU, or
+    std::vector<uint32_t> softwareImage;  // the complete image (System32SoftwareRender, both screens), 0xAARRGGBB
     unsigned softwareWidth = 320, softwareHeight = 224;
   };
 
@@ -111,11 +115,23 @@ public:
   ~CSystem32Render();
 
 private:
+  // A screen's sprite frame buffers: per output pixel the four source pixels
+  // around it (RGBA16UI) and the bilinear weights between them (RG16)
+  struct SpriteState
+  {
+    GLuint   fbo[2] = {}, taps[2] = {}, weights[2] = {};
+    int      w = 0, h = 0, width = 0;           // the targets' size, for this frame width
+    float    scale[2] = { 1.0f, 1.0f };         // output pixels per native pixel
+    int      front = 0;
+    bool     valid = false;
+    uint32_t serial = 0;
+  };
+
   bool InitGPU();
-  void DrawGPUFrame(const GPUFrame &frame);
+  void DrawGPUFrame(const GPUFrame &frame, SpriteState &s);
   void DrawSoftwareImage(const VideoFrame &frame);
-  void SpriteTargets(int width);
-  void SpriteCommands(const GPUFrame &f);
+  void SpriteTargets(SpriteState &s, int width, int viewW, int viewH);
+  void SpriteCommands(SpriteState &s, const GPUFrame &f);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
@@ -138,17 +154,11 @@ private:
   GLuint      m_layers = 0, m_sprites = 0, m_palette = 0, m_paletteBuffer = 0;
   int         m_layersWidth = 320;
 
-  // The sprite frame buffers: per output pixel the four source pixels around
-  // it (RGBA16UI) and the bilinear weights between them (RG16)
+  // The sprites: the drawing shaders and their buffers, and each screen's frame buffers
   enum { BUF_RECORDS, BUF_ROM, BUF_RAM, BUF_ROWENDS, NUM_BUFFERS };
   GLSLShader  m_spriteShader, m_copyShader;
-  GLuint      m_sprFBO[2] = {}, m_sprTaps[2] = {}, m_sprWeights[2] = {};
   GLuint      m_buffers[NUM_BUFFERS] = {}, m_bufferTex[NUM_BUFFERS] = {};
-  int         m_sprW = 0, m_sprH = 0, m_sprWidth = 0;   // the targets' size, for this frame width
-  float       m_sprScale[2] = { 1.0f, 1.0f };           // output pixels per native pixel
-  int         m_sprFront = 0;
-  bool        m_sprValid = false;
-  uint32_t    m_serial = 0;
+  SpriteState m_spr[2];
   const uint8_t *m_romSource = nullptr;
   int         m_romWords = 0;
 };

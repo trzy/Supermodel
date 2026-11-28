@@ -78,14 +78,23 @@ void CSystem32Video::Attach(const Memory &memory)
 
 void CSystem32Video::Reset()
 {
-  for (auto &b : m_sprites)
-    b.assign(size_t(MAX_WIDTH) * HEIGHT, 0);
+  for (auto &screen : m_sprites)
+    for (auto &b : screen)
+      b.assign(size_t(MAX_WIDTH) * HEIGHT, 0);
   m_front = 0;
-  m_resync = true;
-  m_ops.clear();
-  m_records.clear();
-  m_rowEnds.clear();
-  m_ramWords.clear();
+  m_resync[0] = m_resync[1] = true;
+  ClearRecords();
+}
+
+void CSystem32Video::ClearRecords()
+{
+  for (int s = 0; s < 2; s++)
+  {
+    m_ops[s].clear();
+    m_records[s].clear();
+    m_rowEnds[s].clear();
+    m_ramWords[s].clear();
+  }
 }
 
 
@@ -182,10 +191,14 @@ uint16_t CSystem32Video::TilePixel(unsigned page, unsigned bank, int x, int y) c
 }
 
 // The four pages of a layer (upper left, upper right, lower left, lower right)
-// and its tile bank
-static void GetPages(const uint16_t *vram, int bgnum, uint8_t tilebankExternal, unsigned pages[4], unsigned &bank)
+// and its tile bank (the Multi 32: two bits of the external bank per layer)
+void CSystem32Video::GetPages(int bgnum, uint8_t tilebankExternal, unsigned pages[4], unsigned &bank) const
 {
-  bank = ((tilebankExternal & 1) << 1) | ((vram[0x1FF00 / 2] & 0x400) >> 10);
+  const uint16_t *vram = m_mem.videoRAM;
+  if (m_mem.multi32)
+    bank = (tilebankExternal >> (2 * bgnum)) & 3;
+  else
+    bank = ((tilebankExternal & 1) << 1) | ((vram[0x1FF00 / 2] & 0x400) >> 10);
   const uint16_t a = vram[0x1FF40 / 2 + 2 * bgnum + 0], b = vram[0x1FF40 / 2 + 2 * bgnum + 1];
   pages[0] = a & 0x7F;
   pages[1] = (a >> 8) & 0x7F;
@@ -198,7 +211,7 @@ void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankE
 {
   const uint16_t *vram = m_mem.videoRAM;
   unsigned pages[4], bank;
-  GetPages(vram, bgnum, tilebankExternal, pages, bank);
+  GetPages(bgnum, tilebankExternal, pages, bank);
   bool flipx, flipy;
   TilemapFlips(bgnum, flipx, flipy);
 
@@ -252,7 +265,7 @@ void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tile
 {
   const uint16_t *vram = m_mem.videoRAM;
   unsigned pages[4], bank;
-  GetPages(vram, bgnum, tilebankExternal, pages, bank);
+  GetPages(bgnum, tilebankExternal, pages, bank);
   bool flipx, flipy;
   TilemapFlips(bgnum, flipx, flipy);
 
@@ -371,23 +384,29 @@ uint16_t CSystem32Video::BackgroundColor(int y) const
 
 void CSystem32Video::EraseSpriteBuffer()
 {
-  std::fill(m_sprites[m_front].begin(), m_sprites[m_front].end(), 0xFFFF);
-  if (m_record)
-    m_ops.push_back({ System32GPUFrame::SpriteOp::ERASE });
+  for (int s = 0; s < Screens(); s++)
+  {
+    std::fill(m_sprites[s][m_front].begin(), m_sprites[s][m_front].end(), 0xFFFF);
+    if (m_record)
+      m_ops[s].push_back({ System32GPUFrame::SpriteOp::ERASE });
+  }
 }
 
 void CSystem32Video::SwapSpriteBuffers()
 {
   m_front ^= 1;
   if (m_record)
-    m_ops.push_back({ System32GPUFrame::SpriteOp::SWAP });
+    for (int s = 0; s < Screens(); s++)
+      m_ops[s].push_back({ System32GPUFrame::SpriteOp::SWAP });
 }
 
 // A sprite as the GPU draws it (the record layout: s_s32SpriteVertexShader).
 // End codes are found here: for each source row, the last word drawn.
-void CSystem32Video::RecordSprite(const uint16_t *data, int left, int top, int clipIn[4], int clipOut[4], int color, int transmask,
+void CSystem32Video::RecordSprite(int screen, const uint16_t *data, int left, int top, int clipIn[4], int clipOut[4], int color, int transmask,
                                   const uint16_t indtable[16], unsigned bank, uint32_t addr, int hzoom, int vzoom)
 {
+  std::vector<uint16_t> &rowEndsList = m_rowEnds[screen];
+  System32GPUFrame::SpriteOp &op = m_ops[screen].back();
   const bool bpp8 = BIT(data[0], 9);
   const bool fromRAM = BIT(data[0], 10);
   const int transp = BIT(data[0], 8) ? 0 : (bpp8 ? 0xFF : 0x0F);
@@ -399,7 +418,7 @@ void CSystem32Video::RecordSprite(const uint16_t *data, int left, int top, int c
   int rowEnds = -1;
   if (transp != 0)
   {
-    rowEnds = int(m_rowEnds.size());
+    rowEnds = int(rowEndsList.size());
     const unsigned pixMask = bpp8 ? 0xFF : 0x0F;
     for (int r = 0; r < srch; r++)
     {
@@ -410,7 +429,7 @@ void CSystem32Video::RecordSprite(const uint16_t *data, int left, int top, int c
           end = uint16_t(w);
           break;
         }
-      m_rowEnds.push_back(end);
+      rowEndsList.push_back(end);
     }
   }
 
@@ -422,12 +441,12 @@ void CSystem32Video::RecordSprite(const uint16_t *data, int left, int top, int c
     srcw, srch, int32_t(addr), int32_t(bank),
     clipIn[0], clipIn[1], clipIn[2], clipIn[3],
     clipOut[0], clipOut[1], clipOut[2], clipOut[3],
-    color, transmask, rowEnds, m_ops.back().ramBase,
+    color, transmask, rowEnds, op.ramBase,
     Pair(indtable, 0), Pair(indtable, 2), Pair(indtable, 4), Pair(indtable, 6),
     Pair(indtable, 8), Pair(indtable, 10), Pair(indtable, 12), Pair(indtable, 14)
   };
-  m_records.insert(m_records.end(), rec, rec + System32GPUFrame::SPRITE_RECORD_INTS);
-  m_ops.back().count++;
+  m_records[screen].insert(m_records[screen].end(), rec, rec + System32GPUFrame::SPRITE_RECORD_INTS);
+  op.count++;
 }
 
 // Sprite graphics: 32-bit words, most significant pixel first; from the ROM
@@ -471,8 +490,9 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
     { 0x1FFF, 0x0FFF, 0x07FF, 0x03FF }
   };
   const uint8_t *ctrl = m_mem.spriteControlLatched;
-  const uint16_t *mixer = m_mem.mixerControl;
-  uint16_t *bitmap = m_sprites[m_front ^ 1].data();
+  const int screen = (m_mem.multi32 && BIT(data[3], 11)) ? 1 : 0;   // the Multi 32's second screen
+  const uint16_t *mixer = m_mem.mixerControl[screen];
+  uint16_t *bitmap = m_sprites[screen][m_front ^ 1].data();
   const unsigned numBanks = unsigned(m_mem.spriteROMSize >> 22);
 
   const bool indirect = BIT(data[0], 13);
@@ -489,7 +509,8 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
   const int adjustx = (data[0] >> 0) & 3;
   const int srch = data[1] >> 8;
   const int srcw = bpp8 ? (data[1] & 0x3F) : ((data[1] >> 1) & 0x3F);
-  unsigned bank = ((data[3] & 0x0800) >> 11) | ((data[3] & 0x4000) >> 13);
+  unsigned bank = m_mem.multi32 ? (((data[3] & 0x2000) >> 13) | ((data[3] & 0x8000) >> 14))
+                                : (((data[3] & 0x0800) >> 11) | ((data[3] & 0x4000) >> 13));
   const int dsth = data[2] & 0x3FF;
   const int dstw = data[3] & 0x3FF;
   int ypos = sext(data[4], 12);
@@ -566,7 +587,7 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
       return consumed;
   }
   if (m_record)
-    RecordSprite(data, left, top, clipIn, clipOut, color, transmask, indtable, bank, addr, hzoom, vzoom);
+    RecordSprite(screen, data, left, top, clipIn, clipOut, color, transmask, indtable, bank, addr, hzoom, vzoom);
 
   const int pixelsPerWord = bpp8 ? 4 : 8;
   const int bits = bpp8 ? 8 : 4;
@@ -637,13 +658,17 @@ void CSystem32Video::RenderSpriteList()
 
   if (m_record)
   {
-    // sprite RAM as it is now, for the sprites drawn from it
-    System32GPUFrame::SpriteOp op = { System32GPUFrame::SpriteOp::DRAW };
-    op.first = int(m_records.size() / System32GPUFrame::SPRITE_RECORD_INTS);
-    op.ramBase = int(m_ramWords.size());
-    m_ops.push_back(op);
-    for (uint32_t i = 0; i < System32GPUFrame::SPRITE_RAM_WORDS; i++)
-      m_ramWords.push_back(SpriteWord(true, 0, i));
+    // sprite RAM as it is now, for the sprites drawn from it (each screen's
+    // commands are drawn on their own)
+    for (int s = 0; s < Screens(); s++)
+    {
+      System32GPUFrame::SpriteOp op = { System32GPUFrame::SpriteOp::DRAW };
+      op.first = int(m_records[s].size() / System32GPUFrame::SPRITE_RECORD_INTS);
+      op.ramBase = int(m_ramWords[s].size());
+      m_ops[s].push_back(op);
+      for (uint32_t i = 0; i < System32GPUFrame::SPRITE_RAM_WORDS; i++)
+        m_ramWords[s].push_back(SpriteWord(true, 0, i));
+    }
   }
 
   for (int numentries = 0; numentries < 0x20000 / 16; numentries++)
@@ -720,7 +745,7 @@ namespace
 // the top down with the sprites inserted at their priority
 void CSystem32Video::ComputeMixer(uint8_t enablemask, Mixer &m) const
 {
-  const uint16_t *mixer = m_mem.mixerControl;
+  const uint16_t *mixer = m_mem.mixerControl[m_screen];
   const bool blendenable = BIT(mixer[0x4E / 2], 11);
   m.blendfactor = (mixer[0x4E / 2] >> 8) & 7;
 
@@ -796,7 +821,7 @@ void CSystem32Video::ComputeMixer(uint8_t enablemask, Mixer &m) const
 // A layer pixel (palette index) through the layer's palette base and shift
 uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
 {
-  return m_mem.paletteRAM[(l.palbase + ((pix >> l.mixshift) & 0xFFF0) + (pix & 0x0F)) & 0x3FFF];
+  return m_mem.paletteRAM[m_screen][(l.palbase + ((pix >> l.mixshift) & 0xFFF0) + (pix & 0x0F)) & 0x3FFF];
 }
 
 void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const Mixer &m, uint32_t *dest) const
@@ -807,7 +832,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
   const int sprxStart = BIT(ctrl[2], 0) ? width - 1 : 0;
   const int sprdx = BIT(ctrl[2], 0) ? -1 : 1;
   const int spry = BIT(ctrl[2], 1) ? (HEIGHT - 1 - y) : y;
-  const uint16_t *sprites = &m_sprites[m_front][size_t(spry) * MAX_WIDTH];
+  const uint16_t *sprites = &m_sprites[m_screen][m_front][size_t(spry) * MAX_WIDTH];
 
   // the topmost non-transparent pixel at or below a layer
   auto findPixel = [&](const MixerLayer *from, int x, int sprpix, int &pix, int &shadow) -> const MixerLayer *
@@ -882,8 +907,9 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
  Frame
 ******************************************************************************/
 
-void CSystem32Video::DrawFrame(std::vector<uint32_t> &image, int &width, bool displayEnable, uint8_t tilebankExternal, System32GPUFrame *gpu)
+void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &width, bool displayEnable, uint8_t tilebankExternal, System32GPUFrame *gpu)
 {
+  m_screen = screen;
   width = BIT(VRAM(0x1FF00), 15) ? 416 : 320;
   m_width = width;
   if (gpu)
@@ -892,19 +918,19 @@ void CSystem32Video::DrawFrame(std::vector<uint32_t> &image, int &width, bool di
     gpu->displayEnable = displayEnable;
 
     // the sprite commands since the last frame, and the buffers as they are now
-    gpu->serial = ++m_serial;
-    gpu->spriteResync = m_resync;
-    m_resync = false;
-    gpu->spriteOps.swap(m_ops);
-    gpu->spriteRecords.swap(m_records);
-    gpu->spriteRowEnds.swap(m_rowEnds);
-    gpu->spriteRAMWords.swap(m_ramWords);
-    m_ops.clear();
-    m_records.clear();
-    m_rowEnds.clear();
-    m_ramWords.clear();
-    gpu->spriteBuffers[0] = m_sprites[0];
-    gpu->spriteBuffers[1] = m_sprites[1];
+    gpu->serial = ++m_serial[screen];
+    gpu->spriteResync = m_resync[screen];
+    m_resync[screen] = false;
+    gpu->spriteOps.swap(m_ops[screen]);
+    gpu->spriteRecords.swap(m_records[screen]);
+    gpu->spriteRowEnds.swap(m_rowEnds[screen]);
+    gpu->spriteRAMWords.swap(m_ramWords[screen]);
+    m_ops[screen].clear();
+    m_records[screen].clear();
+    m_rowEnds[screen].clear();
+    m_ramWords[screen].clear();
+    gpu->spriteBuffers[0] = m_sprites[screen][0];
+    gpu->spriteBuffers[1] = m_sprites[screen][1];
     gpu->spriteFront = m_front;
     gpu->spriteROM = m_mem.spriteROM;
     gpu->spriteROMSize = m_mem.spriteROMSize;
@@ -1027,7 +1053,7 @@ void CSystem32Video::DrawFrame(std::vector<uint32_t> &image, int &width, bool di
     }
 
     const uint8_t *ctrl = m_mem.spriteControlLatched;
-    gpu->palette = m_mem.paletteRAM;
+    gpu->palette = m_mem.paletteRAM[screen];
     gpu->numEntries = mixer.numEntries;
     for (int group = 0; group < 16; group++)
       for (int i = 0; i < 8; i++)
@@ -1063,8 +1089,14 @@ void CSystem32Video::SaveState(CBlockFile *StateFile)
 {
   StateFile->NewBlock("System 32 video", __FILE__);
   StateFile->Write(m_front);
-  for (auto &b : m_sprites)
+  for (auto &b : m_sprites[0])
     StateFile->Write(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
+  if (m_mem.multi32)
+  {
+    StateFile->NewBlock("System Multi 32 video", __FILE__);
+    for (auto &b : m_sprites[1])
+      StateFile->Write(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
+  }
 }
 
 void CSystem32Video::LoadState(CBlockFile *StateFile)
@@ -1075,11 +1107,11 @@ void CSystem32Video::LoadState(CBlockFile *StateFile)
     return;
   }
   StateFile->Read(m_front);
-  for (auto &b : m_sprites)
+  for (auto &b : m_sprites[0])
     StateFile->Read(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
-  m_resync = true;
-  m_ops.clear();
-  m_records.clear();
-  m_rowEnds.clear();
-  m_ramWords.clear();
+  if (m_mem.multi32 && Result::OKAY == StateFile->FindBlock("System Multi 32 video"))
+    for (auto &b : m_sprites[1])
+      StateFile->Read(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
+  m_resync[0] = m_resync[1] = true;
+  ClearRecords();
 }

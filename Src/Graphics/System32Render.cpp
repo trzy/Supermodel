@@ -539,40 +539,41 @@ bool CSystem32Render::InitGPU()
   return true;
 }
 
-// The sprite frame buffers for this frame width at the output's scale: 416
-// native pixels wide (the engine draws up to 416 wide), the output's height
-void CSystem32Render::SpriteTargets(int width)
+// A screen's sprite frame buffers for this frame width at its viewport's
+// scale: 416 native pixels wide (the engine draws up to 416 wide), the
+// viewport's height
+void CSystem32Render::SpriteTargets(SpriteState &s, int width, int viewW, int viewH)
 {
-  const float sx = float(m_xPixels) / float(width), sy = float(m_yPixels) / 224.0f;
-  const int w = int(std::ceil(416.0f * sx)), h = int(m_yPixels);
-  if (w == m_sprW && h == m_sprH && width == m_sprWidth)
+  const float sx = float(viewW) / float(width), sy = float(viewH) / 224.0f;
+  const int w = int(std::ceil(416.0f * sx)), h = viewH;
+  if (w == s.w && h == s.h && width == s.width)
     return;
-  m_sprW = w;
-  m_sprH = h;
-  m_sprWidth = width;
-  m_sprScale[0] = sx;
-  m_sprScale[1] = sy;
-  m_sprValid = false;   // drawn again from the engine's buffers
+  s.w = w;
+  s.h = h;
+  s.width = width;
+  s.scale[0] = sx;
+  s.scale[1] = sy;
+  s.valid = false;   // drawn again from the engine's buffers
 
   for (int i = 0; i < 2; i++)
   {
-    if (!m_sprFBO[i])
+    if (!s.fbo[i])
     {
-      glGenFramebuffers(1, &m_sprFBO[i]);
-      glGenTextures(1, &m_sprTaps[i]);
-      glGenTextures(1, &m_sprWeights[i]);
+      glGenFramebuffers(1, &s.fbo[i]);
+      glGenTextures(1, &s.taps[i]);
+      glGenTextures(1, &s.weights[i]);
     }
-    glBindTexture(GL_TEXTURE_2D, m_sprTaps[i]);
+    glBindTexture(GL_TEXTURE_2D, s.taps[i]);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, w, h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glBindTexture(GL_TEXTURE_2D, m_sprWeights[i]);
+    glBindTexture(GL_TEXTURE_2D, s.weights[i]);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16, w, h, 0, GL_RG, GL_UNSIGNED_SHORT, nullptr);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glBindFramebuffer(GL_FRAMEBUFFER, m_sprFBO[i]);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sprTaps[i], 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_sprWeights[i], 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, s.fbo[i]);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, s.taps[i], 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, s.weights[i], 0);
     static const GLenum drawBuffers[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
     glDrawBuffers(2, drawBuffers);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
@@ -584,14 +585,14 @@ void CSystem32Render::SpriteTargets(int width)
 // The sprite engine's commands since the last frame, or, when the targets are
 // new or the emulation asks (reset, state loaded) or frames were missed, its
 // frame buffers as they are now
-void CSystem32Render::SpriteCommands(const GPUFrame &f)
+void CSystem32Render::SpriteCommands(SpriteState &s, const GPUFrame &f)
 {
-  const bool resync = !m_sprValid || f.spriteResync || f.serial != m_serial + 1;
-  if (!resync && f.serial == m_serial)
+  const bool resync = !s.valid || f.spriteResync || f.serial != s.serial + 1;
+  if (!resync && f.serial == s.serial)
     return;   // the same frame again (paused)
-  m_serial = f.serial;
+  s.serial = f.serial;
 
-  glViewport(0, 0, m_sprW, m_sprH);
+  glViewport(0, 0, s.w, s.h);
   glDisable(GL_BLEND);
   glDisable(GL_SCISSOR_TEST);
   glBindVertexArray(m_imageVAO);
@@ -599,7 +600,7 @@ void CSystem32Render::SpriteCommands(const GPUFrame &f)
   if (resync)
   {
     m_copyShader.EnableShader();
-    glUniform2f(m_copyShader.GetUniformLocation("scale"), m_sprScale[0], m_sprScale[1]);
+    glUniform2f(m_copyShader.GetUniformLocation("scale"), s.scale[0], s.scale[1]);
     glActiveTexture(GL_TEXTURE0 + UNIT_SPRITES);
     glBindTexture(GL_TEXTURE_2D, m_sprites);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
@@ -609,13 +610,13 @@ void CSystem32Render::SpriteCommands(const GPUFrame &f)
       if (f.spriteBuffers[i].size() < size_t(416) * 224)
         continue;
       glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 416, 224, GL_RED_INTEGER, GL_UNSIGNED_SHORT, f.spriteBuffers[i].data());
-      glBindFramebuffer(GL_FRAMEBUFFER, m_sprFBO[i]);
+      glBindFramebuffer(GL_FRAMEBUFFER, s.fbo[i]);
       glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     m_copyShader.DisableShader();
-    m_sprFront = f.spriteFront;
-    m_sprValid = true;
+    s.front = f.spriteFront;
+    s.valid = true;
   }
   else
   {
@@ -656,10 +657,10 @@ void CSystem32Render::SpriteCommands(const GPUFrame &f)
     }
 
     // filtered when upscaled, unless UpscaleMode is nearest (as the tilemap layers)
-    const bool filtering = f.spriteFilter && m_upscaleMode != UpscaleMode::Nearest && (m_sprScale[0] > 1.0f || m_sprScale[1] > 1.0f);
+    const bool filtering = f.spriteFilter && m_upscaleMode != UpscaleMode::Nearest && (s.scale[0] > 1.0f || s.scale[1] > 1.0f);
     m_spriteShader.EnableShader();
-    glUniform2f(m_spriteShader.GetUniformLocation("scale"), m_sprScale[0], m_sprScale[1]);
-    glUniform2f(m_spriteShader.GetUniformLocation("extent"), float(m_sprW) / m_sprScale[0], float(m_sprH) / m_sprScale[1]);
+    glUniform2f(m_spriteShader.GetUniformLocation("scale"), s.scale[0], s.scale[1]);
+    glUniform2f(m_spriteShader.GetUniformLocation("extent"), float(s.w) / s.scale[0], float(s.h) / s.scale[1]);
     glUniform1i(m_spriteShader.GetUniformLocation("romWords"), m_romWords);
     glUniform1i(m_spriteShader.GetUniformLocation("filtering"), filtering ? 1 : 0);
     const GLint baseLoc = m_spriteShader.GetUniformLocation("base");
@@ -671,16 +672,16 @@ void CSystem32Render::SpriteCommands(const GPUFrame &f)
       {
         static const GLuint erase[4] = { 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF };
         static const GLfloat zero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        glBindFramebuffer(GL_FRAMEBUFFER, m_sprFBO[m_sprFront]);
+        glBindFramebuffer(GL_FRAMEBUFFER, s.fbo[s.front]);
         glClearBufferuiv(GL_COLOR, 0, erase);
         glClearBufferfv(GL_COLOR, 1, zero);
         break;
       }
       case GPUFrame::SpriteOp::SWAP:
-        m_sprFront ^= 1;
+        s.front ^= 1;
         break;
       case GPUFrame::SpriteOp::DRAW:
-        glBindFramebuffer(GL_FRAMEBUFFER, m_sprFBO[m_sprFront ^ 1]);
+        glBindFramebuffer(GL_FRAMEBUFFER, s.fbo[s.front ^ 1]);
         // in runs of normal and shadow sprites (the shadows are a logical AND)
         for (int i = op.first; i < op.first + op.count; )
         {
@@ -702,14 +703,15 @@ void CSystem32Render::SpriteCommands(const GPUFrame &f)
       }
     }
     m_spriteShader.DisableShader();
-    if (m_sprFront != f.spriteFront)   // (shouldn't be)
-      m_sprValid = false;
+    if (s.front != f.spriteFront)   // (shouldn't be)
+      s.valid = false;
   }
   glBindVertexArray(0);
   glActiveTexture(GL_TEXTURE0);
 }
 
-void CSystem32Render::DrawGPUFrame(const GPUFrame &f)
+// A screen, into the current viewport
+void CSystem32Render::DrawGPUFrame(const GPUFrame &f, SpriteState &s)
 {
   if (!m_ready)
     return;
@@ -718,8 +720,8 @@ void CSystem32Render::DrawGPUFrame(const GPUFrame &f)
   GLint drawFBO = 0, viewport[4];
   glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFBO);
   glGetIntegerv(GL_VIEWPORT, viewport);
-  SpriteTargets(f.width);
-  SpriteCommands(f);
+  SpriteTargets(s, f.width, viewport[2], viewport[3]);
+  SpriteCommands(s, f);
   glBindFramebuffer(GL_FRAMEBUFFER, drawFBO);
   glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 
@@ -736,9 +738,9 @@ void CSystem32Render::DrawGPUFrame(const GPUFrame &f)
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
   glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, f.width, 224, GPUFrame::NUM_LAYERS, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, f.layers.data());
   glActiveTexture(GL_TEXTURE0 + UNIT_TAPS);
-  glBindTexture(GL_TEXTURE_2D, m_sprTaps[m_sprFront]);
+  glBindTexture(GL_TEXTURE_2D, s.taps[s.front]);
   glActiveTexture(GL_TEXTURE0 + UNIT_WEIGHTS);
-  glBindTexture(GL_TEXTURE_2D, m_sprWeights[m_sprFront]);
+  glBindTexture(GL_TEXTURE_2D, s.weights[s.front]);
   glBindBuffer(GL_TEXTURE_BUFFER, m_paletteBuffer);
   glBufferSubData(GL_TEXTURE_BUFFER, 0, 0x4000 * 2, f.palette);
   glBindBuffer(GL_TEXTURE_BUFFER, 0);
@@ -759,7 +761,7 @@ void CSystem32Render::DrawGPUFrame(const GPUFrame &f)
         break;
       }
   glUniform2iv(m_mixShader.GetUniformLocation("sprPal"), 16, &sprPal[0][0]);
-  glUniform2f(m_mixShader.GetUniformLocation("sprScale"), m_sprScale[0], m_sprScale[1]);
+  glUniform2f(m_mixShader.GetUniformLocation("sprScale"), s.scale[0], s.scale[1]);
   glUniform4i(m_mixShader.GetUniformLocation("sprParams"), f.groupShift, f.groupMask, f.shadowMask, f.pixMask);
   glUniform1i(m_mixShader.GetUniformLocation("sprShadow"), f.shadow);
   glUniform2i(m_mixShader.GetUniformLocation("sprFlip"), f.spriteFlipX ? 1 : 0, f.spriteFlipY ? 1 : 0);
@@ -817,21 +819,53 @@ void CSystem32Render::DrawFrame(const VideoFrame &frame)
   glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 
+  // the area drawn: the OSD's viewport (4:3, or the whole window when
+  // stretched); the Multi 32's two screens side by side (8:3) as large as
+  // the window allows, centred, or the whole window when stretched
+  unsigned x = m_xOffset, y = m_yOffset, w = m_xPixels, h = m_yPixels;
+  if (frame.screens == 2)
+  {
+    x = 0;
+    y = 0;
+    w = m_totalXPixels;
+    h = m_totalYPixels;
+    const bool stretched = m_xPixels == m_totalXPixels && m_yPixels == m_totalYPixels;
+    if (!stretched)
+    {
+      if (uint64_t(w) * 3 > uint64_t(h) * 8)
+        w = unsigned((uint64_t(h) * 8 + 1) / 3);
+      else
+        h = unsigned((uint64_t(w) * 3 + 4) / 8);
+      x = (m_totalXPixels - w) / 2;
+      y = (m_totalYPixels - h) / 2;
+    }
+  }
+
   if (frame.valid)
   {
-    glViewport(m_xOffset, m_yOffset, m_xPixels, m_yPixels);
-    if (frame.gpu)
-      DrawGPUFrame(*frame.gpu);
+    if (frame.screens == 2 && frame.gpu[0] && frame.gpu[1])
+    {
+      glViewport(x, y, w / 2, h);
+      DrawGPUFrame(*frame.gpu[0], m_spr[0]);
+      glViewport(x + w / 2, y, w - w / 2, h);
+      DrawGPUFrame(*frame.gpu[1], m_spr[1]);
+    }
     else
-      DrawSoftwareImage(frame);
+    {
+      glViewport(x, y, w, h);
+      if (frame.screens == 1 && frame.gpu[0])
+        DrawGPUFrame(*frame.gpu[0], m_spr[0]);
+      else
+        DrawSoftwareImage(frame);
+    }
   }
 
   if (!m_dumpFile.empty())
   {
     // the viewable area
-    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(m_xPixels) * m_yPixels * 4], std::default_delete<uint8_t[]>());
-    glReadPixels(m_xOffset, m_yOffset, m_xPixels, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
-    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), m_xPixels, m_yPixels, true);
+    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(w) * h * 4], std::default_delete<uint8_t[]>());
+    glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
+    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), w, h, true);
     m_dumpFile.clear();
   }
 
@@ -913,15 +947,16 @@ CSystem32Render::~CSystem32Render()
       glDeleteTextures(1, &t);
   if (m_paletteBuffer)
     glDeleteBuffers(1, &m_paletteBuffer);
-  for (int i = 0; i < 2; i++)
-  {
-    if (m_sprFBO[i])
-      glDeleteFramebuffers(1, &m_sprFBO[i]);
-    GLuint t[2] = { m_sprTaps[i], m_sprWeights[i] };
-    for (GLuint x : t)
-      if (x)
-        glDeleteTextures(1, &x);
-  }
+  for (auto &s : m_spr)
+    for (int i = 0; i < 2; i++)
+    {
+      if (s.fbo[i])
+        glDeleteFramebuffers(1, &s.fbo[i]);
+      GLuint t[2] = { s.taps[i], s.weights[i] };
+      for (GLuint x : t)
+        if (x)
+          glDeleteTextures(1, &x);
+    }
   for (int i = 0; i < NUM_BUFFERS; i++)
   {
     if (m_bufferTex[i])

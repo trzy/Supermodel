@@ -10274,4 +10274,128 @@
       </region>
     </roms>
   </game>
+  <game name="orunners">
+    <identity>
+      <title>OutRunners</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Player 2 has no inputs yet; VR1-3 are DJ/music, &lt;&lt; and &gt;&gt; -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15620.ic37" crc32="0x84F5AD92" />
+        <file offset="0x000002" name="epr-15621.ic40" crc32="0xD98B765A" />
+        <file offset="0x040000" name="epr-15620.ic37" crc32="0x84F5AD92" />
+        <file offset="0x040002" name="epr-15621.ic40" crc32="0xD98B765A" />
+        <file offset="0x080000" name="epr-15620.ic37" crc32="0x84F5AD92" />
+        <file offset="0x080002" name="epr-15621.ic40" crc32="0xD98B765A" />
+        <file offset="0x0C0000" name="epr-15620.ic37" crc32="0x84F5AD92" />
+        <file offset="0x0C0002" name="epr-15621.ic40" crc32="0xD98B765A" />
+        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" />
+        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0" name="epr-15550.ic31" crc32="0x0205D2ED" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15548.ic3" crc32="0xB6470A66" />
+        <file offset="1" name="mpr-15549.ic11" crc32="0x81D12520" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15540.ic14" crc32="0xA10D72B4" />
+        <file offset="0x000002" name="mpr-15542.ic15" crc32="0x40952374" />
+        <file offset="0x000004" name="mpr-15544.ic10" crc32="0x39E3DF45" />
+        <file offset="0x000006" name="mpr-15546.ic38" crc32="0xE3FCC12C" />
+        <file offset="0x800000" name="mpr-15541.ic22" crc32="0xA2003C2D" />
+        <file offset="0x800002" name="mpr-15543.ic23" crc32="0x933E8E7B" />
+        <file offset="0x800004" name="mpr-15545.ic18" crc32="0x53DD0235" />
+        <file offset="0x800006" name="mpr-15547.ic41" crc32="0xEDCB2A43" />
+      </region>
+      <!-- MultiPCM samples -->
+      <region name="pcm" stride="1" chunk_size="1">
+        <file offset="0x000000" name="mpr-15551.ic1" crc32="0x4894BC73" />
+        <file offset="0x200000" name="mpr-15552.ic2" crc32="0x1C4B5E73" />
+      </region>
+    </roms>
+  </game>
+  <game name="orunnersu" parent="orunners">
+    <identity>
+      <title>OutRunners</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Player 2 has no inputs yet; VR1-3 are DJ/music, &lt;&lt; and &gt;&gt; -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15618.ic37" crc32="0x25647F76" />
+        <file offset="0x000002" name="epr-15619.ic40" crc32="0x2A558F95" />
+        <file offset="0x040000" name="epr-15618.ic37" crc32="0x25647F76" />
+        <file offset="0x040002" name="epr-15619.ic40" crc32="0x2A558F95" />
+        <file offset="0x080000" name="epr-15618.ic37" crc32="0x25647F76" />
+        <file offset="0x080002" name="epr-15619.ic40" crc32="0x2A558F95" />
+        <file offset="0x0C0000" name="epr-15618.ic37" crc32="0x25647F76" />
+        <file offset="0x0C0002" name="epr-15619.ic40" crc32="0x2A558F95" />
+        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" />
+        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" />
+      </region>
+    </roms>
+  </game>
+  <game name="orunnersj" parent="orunners">
+    <identity>
+      <title>OutRunners</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Player 2 has no inputs yet; VR1-3 are DJ/music, &lt;&lt; and &gt;&gt; -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15616.ic37" crc32="0xFB550545" />
+        <file offset="0x000002" name="epr-15617.ic40" crc32="0x6BB741E0" />
+        <file offset="0x040000" name="epr-15616.ic37" crc32="0xFB550545" />
+        <file offset="0x040002" name="epr-15617.ic40" crc32="0x6BB741E0" />
+        <file offset="0x080000" name="epr-15616.ic37" crc32="0xFB550545" />
+        <file offset="0x080002" name="epr-15617.ic40" crc32="0x6BB741E0" />
+        <file offset="0x0C0000" name="epr-15616.ic37" crc32="0xFB550545" />
+        <file offset="0x0C0002" name="epr-15617.ic40" crc32="0x6BB741E0" />
+        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" />
+        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" />
+      </region>
+    </roms>
+  </game>
 </games>

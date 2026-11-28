@@ -41,13 +41,16 @@ public:
   static constexpr int HEIGHT = 224;
   using System32GPUFrame = CSystem32Render::GPUFrame;
 
-  // The board's memory (must stay valid)
+  // The board's memory (must stay valid). The System Multi 32 has two
+  // screens, each with its palette, mixer and sprite frame buffers; the
+  // sprites go to one or the other (bit 11 of their fourth word)
   struct Memory
   {
+    bool            multi32 = false;
     const uint16_t *videoRAM = nullptr;           // 0x10000 words
     const uint16_t *spriteRAM = nullptr;          // 0x10000 words
-    const uint16_t *paletteRAM = nullptr;         // 0x4000 words, xBBBBBGGGGGRRRRR
-    const uint16_t *mixerControl = nullptr;       // 0x40 words
+    const uint16_t *paletteRAM[2] = {};           // 0x4000 words each, xBBBBBGGGGGRRRRR
+    const uint16_t *mixerControl[2] = {};         // 0x40 words each
     const uint8_t  *spriteControlLatched = nullptr;   // 8 registers
     const uint8_t  *tileROM = nullptr;
     size_t          tileROMSize = 0;
@@ -67,12 +70,12 @@ public:
   // GPU sprites: the commands are recorded as well (as the sprites drawn),
   // for the renderer to draw them again at the output resolution; DrawFrame()
   // hands them over with the frame
-  void RecordSpriteCommands(bool on) { m_record = on; m_resync = true; }
+  void RecordSpriteCommands(bool on) { m_record = on; m_resync[0] = m_resync[1] = true; }
 
-  // Draws the frame into image (0xAARRGGBB, width x HEIGHT); width is 320 or
-  // 416. With gpu, the layers and the mixer set up go there instead, for the
-  // renderer to mix (image is not touched).
-  void DrawFrame(std::vector<uint32_t> &image, int &width, bool displayEnable, uint8_t tilebankExternal, System32GPUFrame *gpu = nullptr);
+  // Draws a screen's frame (0, or 1 on the Multi 32) into image (0xAARRGGBB,
+  // width x HEIGHT); width is 320 or 416. With gpu, the layers and the mixer
+  // set up go there instead, for the renderer to mix (image is not touched).
+  void DrawFrame(int screen, std::vector<uint32_t> &image, int &width, bool displayEnable, uint8_t tilebankExternal, System32GPUFrame *gpu = nullptr);
 
   void SaveState(CBlockFile *StateFile);
   void LoadState(CBlockFile *StateFile);
@@ -85,6 +88,7 @@ private:
   // Tilemap generator, one line of each layer (palette index, 0 = transparent)
   void ClipLine(int y, int width, bool enable, bool clipout, int clipmask, bool *draw) const;
   uint16_t TilePixel(unsigned page, unsigned bank, int x, int y) const;
+  void GetPages(int bgnum, uint8_t tilebankExternal, unsigned pages[4], unsigned &bank) const;
   void DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst);
   void DrawRowscrollLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst);
   void DrawTextLine(int y, int width, uint16_t *dst) const;
@@ -119,21 +123,25 @@ private:
   uint16_t LayerColor(const MixerLayer &l, int pix) const;
   void MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const Mixer &m, uint32_t *dest) const;
 
+  int Screens() const { return m_mem.multi32 ? 2 : 1; }
+
   Memory m_mem;
   int m_width = 320;              // the visible width of the frame being drawn
-  std::vector<uint16_t> m_sprites[2];   // MAX_WIDTH x HEIGHT each, 0xFFFF = transparent
-  int m_front = 0;                // the visible sprite buffer
+  int m_screen = 0;               // the screen being drawn (its mixer, palette and sprites)
+  std::vector<uint16_t> m_sprites[2][2];  // per screen, MAX_WIDTH x HEIGHT each, 0xFFFF = transparent
+  int m_front = 0;                // the visible sprite buffer (of both screens)
 
-  // recorded sprite commands (System32GPUFrame), since the last frame
-  void RecordSprite(const uint16_t *data, int left, int top, int clipIn[4], int clipOut[4], int color, int transmask,
+  // recorded sprite commands (System32GPUFrame), per screen, since its last frame
+  void RecordSprite(int screen, const uint16_t *data, int left, int top, int clipIn[4], int clipOut[4], int color, int transmask,
                     const uint16_t indtable[16], unsigned bank, uint32_t addr, int hzoom, int vzoom);
+  void ClearRecords();
   bool m_record = false;
-  bool m_resync = true;           // the renderer starts over from the engine's buffers
-  uint32_t m_serial = 0;
-  std::vector<System32GPUFrame::SpriteOp> m_ops;
-  std::vector<int32_t>  m_records;
-  std::vector<uint16_t> m_rowEnds;
-  std::vector<uint32_t> m_ramWords;
+  bool m_resync[2] = { true, true };  // the renderer starts over from the engine's buffers
+  uint32_t m_serial[2] = {};
+  std::vector<System32GPUFrame::SpriteOp> m_ops[2];
+  std::vector<int32_t>  m_records[2];
+  std::vector<uint16_t> m_rowEnds[2];
+  std::vector<uint32_t> m_ramWords[2];
 };
 
 #endif  // INCLUDED_SYSTEM32VIDEO_H
