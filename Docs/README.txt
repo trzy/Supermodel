@@ -182,7 +182,6 @@ below:
 |  lostwsgp  | The Lost World Aracde (Location Test)   |                       |
 +------------+-----------------------------------------+-----------------------+
 | magtruck   | Magical Truck Adventure (Japan)         |                       |
-|  mgtrkbad  | Magical Truck Adventure (bit rot dump)  |                       |
 +------------+-----------------------------------------+-----------------------+
 | oceanhun   | The Ocean Hunter (Japan, Revision A)    |                       |
 |  oceanhuna | The Ocean Hunter (Japan)                |                       |
@@ -1182,6 +1181,16 @@ not.  All options are case sensitive.
 
     Description:    Lists all supported ROM sets.  Not all supported ROM sets
                     are playable yet.
+
+    ----------------
+
+    Option:         -output-dat=<file>
+
+    Description:    Writes a DAT file of all supported ROM sets and quits.
+                    ROM auditing tools such as ClrMamePro and RomVault use the
+                    DAT file to check ROM sets and to rebuild them as merged,
+                    split, or non-merged sets.  The file is in the Logiqx XML
+                    format.
 
     ----------------
 
