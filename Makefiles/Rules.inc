@@ -463,9 +463,10 @@ AUTODEPS := $(patsubst %.o,%.d,$(sort $(OBJ_FILES) $(TEST_OBJ_FILES)))
 
 #
 # VPATH is the search path for files. This trick allows a single %.cpp rule to
-# be matched against files in sub-directories of Src/.
+# be matched against files in sub-directories of Src/. The unit tests in
+# Src/Tests/ aren't in $(SRC_FILES), so their directory is added here.
 #
-VPATH = $(INCLUDE_DIRS)
+VPATH = $(INCLUDE_DIRS) Src/Tests/
 
 #
 # Compilation rules that both auto-generate the dependency files and compile
