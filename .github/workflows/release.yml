@@ -3,6 +3,8 @@ name: Build and Release
 on:
   push:
     branches: [ master ]  # Auto-build on master
+  pull_request:
+    branches: [ master ]  # Build and test pull requests (the release job only runs on master)
   workflow_dispatch:      # Manual triggering
     inputs:
       opt:

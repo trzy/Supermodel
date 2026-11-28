@@ -414,6 +414,57 @@ $(OBJ_DIR): | $(PLATFORM_DIRS)
 
 
 ###############################################################################
+# Unit Tests
+###############################################################################
+
+#
+# "make tests" builds and runs the unit tests. Each test is a standalone program
+# that exits with 0 if all of its tests pass, and make stops at the first one
+# that fails. A test links the emulator's object files, compiled with the same
+# flags, but not SDL: the platform Makefile gives the libraries that such a
+# program needs in $(PLATFORM_TEST_LDFLAGS).
+#
+
+TEST_THREAD_BINARY = $(BIN_DIR)/Test_Thread$(PLATFORM_BINARY_EXTENSION)
+TEST_CONFIG_BINARY = $(BIN_DIR)/Test_Config$(PLATFORM_BINARY_EXTENSION)
+TEST_GAMESXML_BINARY = $(BIN_DIR)/Test_GamesXML$(PLATFORM_BINARY_EXTENSION)
+TEST_THREAD_OBJ_FILES = $(OBJ_DIR)/Test_Thread.o $(OBJ_DIR)/Thread.o
+TEST_CONFIG_OBJ_FILES = $(OBJ_DIR)/Test_Config.o $(OBJ_DIR)/NewConfig.o $(OBJ_DIR)/ConfigBuilders.o $(OBJ_DIR)/Format.o $(OBJ_DIR)/tinyxml2.o $(OBJ_DIR)/Logger.o
+TEST_GAMESXML_OBJ_FILES = $(OBJ_DIR)/Test_GamesXML.o $(OBJ_DIR)/GameLoader.o $(OBJ_DIR)/ROMSet.o $(OBJ_DIR)/unzip.o $(OBJ_DIR)/ioapi.o $(OBJ_DIR)/NewConfig.o $(OBJ_DIR)/ConfigBuilders.o $(OBJ_DIR)/Format.o $(OBJ_DIR)/tinyxml2.o $(OBJ_DIR)/Logger.o
+TEST_OBJ_FILES = $(sort $(TEST_THREAD_OBJ_FILES) $(TEST_CONFIG_OBJ_FILES) $(TEST_GAMESXML_OBJ_FILES))
+
+#
+# The messages use echo rather than $(info), which make prints for the whole
+# recipe before it runs any of it. Test_GamesXML checks Config/Games.xml, a path
+# relative to the top directory, where make runs.
+#
+.PHONY: tests
+tests: $(TEST_THREAD_BINARY) $(TEST_CONFIG_BINARY) $(TEST_GAMESXML_BINARY)
+	@echo --------------------------------------------------------------------------------
+	@echo Running unit test: $(TEST_THREAD_BINARY)
+	$(SILENT)$(TEST_THREAD_BINARY)
+	@echo --------------------------------------------------------------------------------
+	@echo Running unit test: $(TEST_CONFIG_BINARY)
+	$(SILENT)$(TEST_CONFIG_BINARY)
+	@echo --------------------------------------------------------------------------------
+	@echo Running unit test: $(TEST_GAMESXML_BINARY)
+	$(SILENT)$(TEST_GAMESXML_BINARY) Config/Games.xml
+	@echo --------------------------------------------------------------------------------
+
+$(TEST_THREAD_BINARY): $(TEST_THREAD_OBJ_FILES) | $(BIN_DIR)
+	$(info Linking unit test      : $@)
+	$(SILENT)$(LD) $(TEST_THREAD_OBJ_FILES) -o $@ $(PLATFORM_TEST_LDFLAGS) $(LDOPT)
+
+$(TEST_CONFIG_BINARY): $(TEST_CONFIG_OBJ_FILES) | $(BIN_DIR)
+	$(info Linking unit test      : $@)
+	$(SILENT)$(LD) $(TEST_CONFIG_OBJ_FILES) -o $@ $(PLATFORM_TEST_LDFLAGS) $(LDOPT)
+
+$(TEST_GAMESXML_BINARY): $(TEST_GAMESXML_OBJ_FILES) | $(BIN_DIR)
+	$(info Linking unit test      : $@)
+	$(SILENT)$(LD) $(TEST_GAMESXML_OBJ_FILES) -o $@ $(PLATFORM_TEST_LDFLAGS) $(LDOPT)
+
+
+###############################################################################
 # Rules
 ###############################################################################
 
@@ -421,14 +472,15 @@ $(OBJ_DIR): | $(PLATFORM_DIRS)
 # Create list of auto-generated dependency files (which contain rules that make
 # understands) and include them all.
 #
-AUTODEPS := $(patsubst %.o,%.d,$(OBJ_FILES))
+AUTODEPS := $(patsubst %.o,%.d,$(sort $(OBJ_FILES) $(TEST_OBJ_FILES)))
 -include $(AUTODEPS)
 
 #
 # VPATH is the search path for files. This trick allows a single %.cpp rule to
-# be matched against files in sub-directories of Src/.
+# be matched against files in sub-directories of Src/. The unit tests in
+# Src/Tests/ aren't in $(SRC_FILES), so their directory is added here.
 #
-VPATH = $(INCLUDE_DIRS)
+VPATH = $(INCLUDE_DIRS) Src/Tests/
 
 #
 # Compilation rules that both auto-generate the dependency files and compile

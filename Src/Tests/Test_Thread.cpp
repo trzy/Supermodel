@@ -23,10 +23,11 @@
  * Test_Thread.cpp
  *
  * Tests for Thread.h, and for the way CModel3 and CPro1000 synchronize their
- * threads. Not part of the emulator. To build and run on a UNIX or macOS system,
- * from the top directory:
+ * threads. Not part of the emulator. "make tests" builds and runs it with the
+ * other unit tests. To build and run it alone on a UNIX or macOS system, from the
+ * top directory:
  *
- *   c++ -std=c++17 -O2 -pthread -ISrc Src/OSD/Test_Thread.cpp Src/OSD/Thread.cpp -o Test_Thread && ./Test_Thread
+ *   c++ -std=c++17 -O2 -pthread -ISrc Src/Tests/Test_Thread.cpp Src/OSD/Thread.cpp -o Test_Thread && ./Test_Thread
  *
  * Adding -fsanitize=thread (or address,undefined) checks the patterns too. The
  * program exits with 0 if all tests pass. A test that does not finish in time is

@@ -23,12 +23,19 @@
 #include "Util/ConfigBuilders.h"
 #include <iostream>
 
-static void PrintTestResults(std::vector<std::pair<std::string, bool>> results)
+// Returns the number of failed tests
+static int PrintTestResults(std::vector<std::pair<std::string, bool>> results)
 {
+  int failed = 0;
   std::cout << "TEST RESULTS" << std::endl;
   std::cout << "------------" << std::endl;
   for (auto v: results)
+  {
     std::cout << v.first << ": " << (v.second ? "passed" : "FAILED") << std::endl;
+    failed += v.second ? 0 : 1;
+  }
+  std::cout << (failed == 0 ? "ALL PASSED" : "FAILED") << ": " << failed << " failed tests" << std::endl;
+  return failed;
 }
 
 int main()
@@ -223,7 +230,6 @@ int main()
     test_results.push_back({ "Duplicate leaf nodes", config.ToString() == expected_config });
   }
 
-  PrintTestResults(test_results);
-  return 0;
+  return PrintTestResults(test_results) == 0 ? 0 : 1;
 }
   
