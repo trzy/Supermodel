@@ -409,9 +409,15 @@ void main(void)
   if (np.x >= co.x && np.x <= co.y && np.y >= co.z && np.y <= co.w)
     discard;
 
-  // the distance into the sprite on screen, in the drawing direction
+  // the distance into the sprite on screen, in the drawing direction. The
+  // rasterizer has put this pixel inside the quad; kept inside the sprite, as
+  // a pixel centre on its edge (an edge at a pixel centre: 160 x 1013 / 320)
+  // can come out a hair outside, and two sprites side by side then leave a
+  // column of pixels that neither draws
   float ix = (R1.x & 1) != 0 ? float(R0.x + R0.z) - n.x : n.x - float(R0.x);
   float iy = (R1.x & 2) != 0 ? float(R0.y + R0.w) - n.y : n.y - float(R0.y);
+  ix = clamp(ix, 0.0, float(R0.z) - 0.001);
+  iy = clamp(iy, 0.0, float(R0.w) - 0.001);
 
   int v[4];
   vec2 f = vec2(0.0);
@@ -427,7 +433,14 @@ void main(void)
     vec2 u = vec2(ix * float(R1.z), iy * float(R1.w)) / 65536.0 - 0.5;
     ivec2 i0 = ivec2(floor(u));
     f = u - vec2(i0);
-    v = int[](Pixel(i0.x, i0.y), Pixel(i0.x + 1, i0.y), Pixel(i0.x, i0.y + 1), Pixel(i0.x + 1, i0.y + 1));
+    // the taps clamped to the sprite's source: past its edge would count as
+    // transparent and, with the alpha test at 0.5, put the edge exactly where
+    // the quad's is anyway; but a pixel centre on the edge would then come out
+    // at 0.5 (either way), and two sprites side by side could leave a column
+    // that neither draws
+    ivec2 lim = ivec2(((R1.x & 4) != 0 ? 4 : 8) * R2.x - 1, R2.y - 1);
+    ivec2 a0 = clamp(i0, ivec2(0), lim), a1 = clamp(i0 + 1, ivec2(0), lim);
+    v = int[](Pixel(a0.x, a0.y), Pixel(a1.x, a0.y), Pixel(a0.x, a1.y), Pixel(a1.x, a1.y));
     float a = mix(mix(v[0] >= 0 ? 1.0 : 0.0, v[1] >= 0 ? 1.0 : 0.0, f.x), mix(v[2] >= 0 ? 1.0 : 0.0, v[3] >= 0 ? 1.0 : 0.0, f.x), f.y);
     if (a < 0.5)
       discard;
