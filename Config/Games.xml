@@ -10274,6 +10274,68 @@
       </region>
     </roms>
   </game>
+  <game name="sonic">
+    <identity>
+      <title>SegaSonic the Hedgehog</title>
+      <version>Japan, Rev C</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Trackball board: the trackballs on the joysticks (analog: speed by deflection), jump on Punch
+           or the trigger button; player 3 has no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
+        <file offset="0x020000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
+        <file offset="0x040000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
+        <file offset="0x060000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
+        <file offset="0x080000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
+        <file offset="0x0A0000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
+        <file offset="0x0C0000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
+        <file offset="0x0E0000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-15781c.ic18" crc32="0x65B06C25" />
+        <file offset="0x000001" name="epr-15780c.ic9" crc32="0x2DB66FD2" />
+        <file offset="0x080000" name="epr-15781c.ic18" crc32="0x65B06C25" />
+        <file offset="0x080001" name="epr-15780c.ic9" crc32="0x2DB66FD2" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15785.ic36" crc32="0x0FE7422E" />
+        <file offset="0x040000" name="epr-15785.ic36" crc32="0x0FE7422E" />
+        <file offset="0x080000" name="epr-15785.ic36" crc32="0x0FE7422E" />
+        <file offset="0x0C0000" name="epr-15785.ic36" crc32="0x0FE7422E" />
+        <file offset="0x100000" name="mpr-15784.ic35" crc32="0x42F06714" />
+        <file offset="0x200000" name="mpr-15783.ic34" crc32="0xE4220EEA" />
+        <file offset="0x300000" name="mpr-15782.ic33" crc32="0xCF56B5A0" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15789.ic14" crc32="0x4378F12B" />
+        <file offset="1" name="mpr-15788.ic5" crc32="0xA6ED5D7A" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15790.ic32" crc32="0xC69D51B1" />
+        <file offset="0x000002" name="mpr-15792.ic30" crc32="0x1006BB67" />
+        <file offset="0x000004" name="mpr-15794.ic28" crc32="0x8672B480" />
+        <file offset="0x000006" name="mpr-15796.ic26" crc32="0x95B8011C" />
+        <file offset="0x800000" name="mpr-15791.ic31" crc32="0x42217066" />
+        <file offset="0x800002" name="mpr-15793.ic29" crc32="0x75BAFE55" />
+        <file offset="0x800004" name="mpr-15795.ic27" crc32="0x7F3DAD30" />
+        <file offset="0x800006" name="mpr-15797.ic25" crc32="0x013C6CAB" />
+      </region>
+    </roms>
+  </game>
   <game name="orunners">
     <identity>
       <title>OutRunners</title>

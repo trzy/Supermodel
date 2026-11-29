@@ -247,6 +247,20 @@ private:
   uint8_t  m_ppiControl = 0x9B;         // 8255 (4-player board): all ports input
   uint8_t  m_extraPorts[3] = { 0xFF, 0xFF, 0xFF };   // EXTRA1-3 (active low)
 
+  // The trackball board (SegaSonic): three uPD4701A counters at C00040-C00057
+  // in place of the A/D converter, 12 bits each. A read returns the count
+  // since the last reset, a write resets both axes
+  struct Trackball
+  {
+    int16_t x = 0, y = 0;               // counters
+    int16_t startX = 0, startY = 0;     // their values at the last reset
+  };
+  bool      m_hasTrackball = false;
+  bool      m_sonicProtection = false;  // SegaSonic rev. C: the level loading (MAME's sonic_level_load_protection)
+  Trackball m_trackball[3];
+  uint8_t   TrackballRead(unsigned offset) const;
+  void      SonicLevelLoad();
+
   // The board: System 32 or Multi 32, and its clocks
   bool     m_multi32 = false;
   double   m_v60Hz = 0.0, m_z80Hz = 0.0, m_timer0Hz = 0.0;

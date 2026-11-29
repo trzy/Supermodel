@@ -42,6 +42,7 @@
  *  800000-801003   communication board
  *  C00000-C0001F   315-5296 I/O chip (low byte of each word, mirrored to CFFFFF)
  *  C00050-C00057   MSM6253 A/D converter (analog boards)
+ *  C00040-C00057   three uPD4701A trackball counters (trackball board: SegaSonic)
  *  D00000-D0000F   interrupt controller and timers (mirrored to D7FFFF)
  *  D80000-DFFFFF   random number generator
  *  F00000-FFFFFF   ROM (the first MB, mirrored)
@@ -488,6 +489,8 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
       const unsigned port = (a - 0x60) >> 1;
       return 0xFF00 | (port < 3 ? m_extraPorts[port] : m_ppiControl);
     }
+    if (m_hasTrackball)
+      return (a >= 0x40 && a < 0x58) ? 0xFF00 | TrackballRead((a - 0x40) >> 1) : 0xFFFF;
     if (a >= 0x50 && a < 0x58)
     {
       // MSM6253: shift the next bit out on D7
@@ -524,6 +527,8 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
     const uint32_t a = addr & uint32_t(m_workRAM.size() - 1);
     if (mask & 0x00FF) m_workRAM[a] = uint8_t(data);
     if (mask & 0xFF00) m_workRAM[a + 1] = uint8_t(data >> 8);
+    if (m_sonicProtection && addr == 0x20E5C4)
+      SonicLevelLoad();
     break;
   }
   case 0x3:
@@ -586,6 +591,16 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
       if (mask & 0x00FF)
         m_ppiControl = uint8_t(data);   // (the ports stay inputs)
     }
+    else if (m_hasTrackball)
+    {
+      // a write resets both counters of one uPD4701A
+      if (a >= 0x40 && a < 0x58 && (mask & 0x00FF))
+      {
+        Trackball &t = m_trackball[(a - 0x40) >> 3];
+        t.startX = t.x;
+        t.startY = t.y;
+      }
+    }
     else if (a >= 0x50 && a < 0x58)
     {
       // MSM6253: fill the shift register from channel (offset & 3); on the
@@ -632,6 +647,43 @@ void CSystem32::Write8(UINT32 addr, UINT8 data)
 void CSystem32::Write16(UINT32 addr, UINT16 data)
 {
   WriteWord(addr, data, 0xFFFF);
+}
+
+
+/******************************************************************************
+ SegaSonic: the trackballs and the level loading protection
+******************************************************************************/
+
+// Offset (C00040-C00057 / 2): the uPD4701A in bits 2-3, then the axis (bit 1:
+// Y) and the byte (bit 0: the upper four bits, with the switches, not wired)
+uint8_t CSystem32::TrackballRead(unsigned offset) const
+{
+  if ((offset >> 2) >= 3)
+    return 0xFF;
+  const Trackball &t = m_trackball[offset >> 2];
+  const uint16_t count = uint16_t((BIT(offset, 1) ? t.y - t.startY : t.x - t.startX) & 0xFFF);
+  return uint8_t(BIT(offset, 0) ? count >> 8 : count);
+}
+
+// The protection chip (on the real board, with access to work RAM) writes the
+// next level when the game writes the levels cleared (MAME segas32_m.cpp,
+// license BSD-3-Clause, copyright holders Aaron Giles)
+void CSystem32::SonicLevelLoad()
+{
+  constexpr unsigned CLEARED_LEVELS = 0xE5C4, CURRENT_LEVEL = 0xF06E;
+  constexpr unsigned CURRENT_LEVEL_STATUS = 0xF0BC, LEVEL_ORDER_ARRAY = 0x263A;
+  auto word = [this](unsigned a) -> uint16_t { return uint16_t(m_workRAM[a] | (m_workRAM[a + 1] << 8)); };
+  auto setWord = [this](unsigned a, uint16_t v) { m_workRAM[a] = uint8_t(v); m_workRAM[a + 1] = uint8_t(v >> 8); };
+  const uint16_t cleared = word(CLEARED_LEVELS);
+  uint16_t level = 0x0007;
+  if (cleared != 0)
+  {
+    const unsigned a = LEVEL_ORDER_ARRAY + cleared * 2;
+    level = uint16_t(m_maincpu[(a - 1) & 0x1FFFFF] | (m_maincpu[(a - 2) & 0x1FFFFF] << 8));
+  }
+  setWord(CURRENT_LEVEL, level);
+  setWord(CURRENT_LEVEL_STATUS, 0);
+  setWord(CURRENT_LEVEL_STATUS + 2, 0);
 }
 
 
@@ -1003,6 +1055,28 @@ void CSystem32::UpdateInputs()
         m_analog[p * 2 + 1] = uint8_t(m_inputs->analogGunY[p]->value);
     }
   }
+  else if (m_hasTrackball)
+  {
+    // SegaSonic (MAME's sonic ports): one button each (P1_A bit 0, P2_A bit
+    // 0); the trackballs turned by the joystick, at a speed set by how far
+    // an analog stick is pushed, or a fixed one (MAME's key delta) for the
+    // digital directions. X counts down to the right (PORT_REVERSE), Y up to
+    // the bottom
+    constexpr int KEY_SPEED = 30, MAX_SPEED = 40;
+    for (int p = 0; p < 2; p++)
+    {
+      const auto &ax = p == 0 ? m_inputs->analogJoyX : m_inputs->analogJoy2X;
+      const auto &ay = p == 0 ? m_inputs->analogJoyY : m_inputs->analogJoy2Y;
+      const auto &jump = p == 0 ? m_inputs->analogJoyTrigger1 : m_inputs->analogJoy2Trigger1;
+      int dx = ax ? (int(ax->value) - 0x80) * MAX_SPEED / 0x80 : 0;
+      int dy = ay ? (int(ay->value) - 0x80) * MAX_SPEED / 0x80 : 0;
+      dx += (sw(m_inputs->right[p]) ? KEY_SPEED : 0) - (sw(m_inputs->left[p]) ? KEY_SPEED : 0);
+      dy += (sw(m_inputs->down[p]) ? KEY_SPEED : 0) - (sw(m_inputs->up[p]) ? KEY_SPEED : 0);
+      m_trackball[p].x = int16_t(m_trackball[p].x - dx);
+      m_trackball[p].y = int16_t(m_trackball[p].y + dy);
+      (p == 0 ? p1 : p2) |= (sw(m_inputs->punch[p]) || sw(jump)) ? 0x01 : 0;
+    }
+  }
   else
   {
     for (int p = 0; p < 2; p++)
@@ -1224,6 +1298,8 @@ void CSystem32::Reset(void)
   }
   m_soundResetHeld = true;
   m_analogBank = 0;
+  for (auto &t : m_trackball)
+    t = Trackball();
 
   m_spriteRenderCount = 0;
   m_videoChip.Reset();
@@ -1315,6 +1391,17 @@ void CSystem32::SaveState(CBlockFile *SaveState)
     SaveState->Write(m_ppiControl);
     m_v25.SaveState(SaveState, "System 32 V25");
   }
+  if (m_hasTrackball)
+  {
+    SaveState->NewBlock("System 32 trackball", __FILE__);
+    for (const auto &t : m_trackball)
+    {
+      SaveState->Write(t.x);
+      SaveState->Write(t.y);
+      SaveState->Write(t.startX);
+      SaveState->Write(t.startY);
+    }
+  }
 }
 
 void CSystem32::LoadState(CBlockFile *SaveState)
@@ -1377,6 +1464,16 @@ void CSystem32::LoadState(CBlockFile *SaveState)
     SaveState->Read(m_dualPortRAM);
     SaveState->Read(m_ppiControl);
     m_v25.LoadState(SaveState, "System 32 V25");
+  }
+  if (m_hasTrackball && Result::OKAY == SaveState->FindBlock("System 32 trackball"))
+  {
+    for (auto &t : m_trackball)
+    {
+      SaveState->Read(t.x);
+      SaveState->Read(t.y);
+      SaveState->Read(t.startX);
+      SaveState->Read(t.startY);
+    }
   }
   UpdateIRQState();
   UpdateSoundIRQState();
@@ -1490,6 +1587,10 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_soundBus.board = this;
   // the 4-player board (8255 at C00060) carries the V25
   m_has4Player = m_hasV25;
+  // the trackball board (MAME's sega_system32_track) and SegaSonic's protection
+  const bool sonic = game.name == "sonic" || game.parent == "sonic";
+  m_hasTrackball = sonic;
+  m_sonicProtection = game.name == "sonic";
   if (m_hasV25)
   {
     m_protectionBus.board = this;
