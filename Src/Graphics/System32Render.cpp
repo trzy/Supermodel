@@ -672,7 +672,7 @@ void CSystem32Render::SpriteCommands(SpriteState &s, const GPUFrame &f)
     }
 
     // filtered when upscaled, unless UpscaleMode is nearest (as the tilemap layers)
-    const bool filtering = f.spriteFilter && m_upscaleMode != UpscaleMode::Nearest && (s.scale[0] > 1.0f || s.scale[1] > 1.0f);
+    const bool filtering = m_upscaleMode != UpscaleMode::Nearest && (s.scale[0] > 1.0f || s.scale[1] > 1.0f);
     m_spriteShader.EnableShader();
     glUniform2f(m_spriteShader.GetUniformLocation("scale"), s.scale[0], s.scale[1]);
     glUniform2f(m_spriteShader.GetUniformLocation("extent"), float(s.w) / s.scale[0], float(s.h) / s.scale[1]);

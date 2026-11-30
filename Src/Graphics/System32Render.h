@@ -80,7 +80,6 @@ public:
     int spriteFront = 0;                  // the visible one
     const uint8_t *spriteROM = nullptr;   // big-endian 32-bit words
     size_t spriteROMSize = 0;
-    bool spriteFilter = true;             // bilinear, with pixel dilate, above the native resolution
     int order[16 * 8][4] = {};            // per sprite group from the top: slice (SPRITES for the sprites), palette base,
                                           // mixshift | coloroffs << 4 | sprblendmask << 8, blendmask
     int numEntries = 0;

@@ -2049,7 +2049,6 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_videoChip.Reset();
   m_softwareRender = m_config["System32SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_SYSTEM32_SOFTWARE") != nullptr;
   m_videoChip.RecordSpriteCommands(!m_softwareRender);
-  m_gpuFrame[0].spriteFilter = m_gpuFrame[1].spriteFilter = m_config["SpriteFilter"].ValueAsDefault<bool>(true);
 
   m_eeprom.Init();
   if (!m_eepromDefault.empty())

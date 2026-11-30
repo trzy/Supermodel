@@ -1614,9 +1614,6 @@ Util::Config::Node DefaultConfig()
   config.Set("Transparency", 0, "Video", 0, 0, { 0,1,2 });
   SetLabels("Transparency", { "Original", "Moire", "Blend" });
   config["Transparency"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
-  // CSystem32: sprites filtered (bilinear, transparent edges taking their
-  // neighbours' colour) above the native resolution
-  config.Set("SpriteFilter", true, "Video");
   config.Set<std::string>("ROMDirectory", FileSystemPath::GetPath(FileSystemPath::ROMs), "Core", "", ""); // where the GUI looks for <romset>.zip
   // 2D and 3D graphics engines
 #ifndef SUPERMODEL_OSX
@@ -1992,8 +1989,6 @@ static void Help(void)
   puts("                          background layer to screen width");
   puts("  -stretch                Fit viewport to resolution, ignoring aspect ratio");
   puts("  -upscalemode=<n>        2D layer upscaling filter mode (range 0-3)");
-  puts("  -sprite-filter          System 32: filter sprites when upscaling [Default]");
-  puts("  -no-sprite-filter       System 32: sharp sprite pixels");
   puts("  -crtcolors=<n>          CRT color emulation (range 0-5)");
   puts("  -transparency=<n>       Model 1/2 translucent polygons: 0=original (1x1 pixel");
   puts("                          checkerboard) [Default], 1=moire (native pixel");
@@ -2141,8 +2136,6 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-no-stretch",          { "Stretch",          false } },
     { "-wide-bg",             { "WideBackground",   true } },
     { "-no-wide-bg",          { "WideBackground",   false } },
-    { "-sprite-filter",       { "SpriteFilter",     true } },
-    { "-no-sprite-filter",    { "SpriteFilter",     false } },
 #ifndef SUPERMODEL_OSX
     { "-no-multi-texture",    { "MultiTexture",     false } },
     { "-multi-texture",       { "MultiTexture",     true } },
