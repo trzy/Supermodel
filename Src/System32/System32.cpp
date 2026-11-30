@@ -1209,6 +1209,27 @@ void CSystem32::UpdateInputs()
       p2 = stick(m_inputs->twinJoyDown2, m_inputs->twinJoyUp2, m_inputs->twinJoyRight2, m_inputs->twinJoyLeft2);
       service12B &= ~0x10;
     }
+    else if (m_game.inputs & Game::INPUT_JOYSTICK1)
+    {
+      // Hard Dunk (MAME's harddunk ports): players 1 and 2 on the first chip,
+      // a joystick and buttons 1-4 (Punch, Kick, Guard, Escape); start 2 on
+      // the first chip only. Players 3-6 (the second chip, the 8255) have no
+      // inputs yet
+      for (int p = 0; p < 2; p++)
+      {
+        uint8_t v = 0;
+        v |= sw(m_inputs->punch[p]) ? 0x01 : 0;
+        v |= sw(m_inputs->kick[p]) ? 0x02 : 0;
+        v |= sw(m_inputs->guard[p]) ? 0x04 : 0;
+        v |= sw(m_inputs->escape[p]) ? 0x08 : 0;
+        v |= sw(m_inputs->down[p]) ? 0x10 : 0;
+        v |= sw(m_inputs->up[p]) ? 0x20 : 0;
+        v |= sw(m_inputs->right[p]) ? 0x40 : 0;
+        v |= sw(m_inputs->left[p]) ? 0x80 : 0;
+        (p == 0 ? p1 : p2) = v;
+      }
+      service12B &= ~0x10;
+    }
     else
     {
       // OutRunners (MAME's orunners ports): P1_A shift up/down, P2_A
@@ -1729,7 +1750,9 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   // Fight) or without (MAME's sega_system32_4p: Burning Rival)
   const bool brival = game.name == "brival" || game.parent == "brival";
   const bool darkedge = game.name == "darkedge" || game.parent == "darkedge";
-  m_has4Player = m_hasV25 || brival || darkedge;
+  // (and the Multi 32's 6-player board: Hard Dunk)
+  const bool harddunk = game.name == "harddunk" || game.parent == "harddunk";
+  m_has4Player = m_hasV25 || brival || darkedge || harddunk;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;
   // the trackball board (MAME's sega_system32_track) and SegaSonic's protection

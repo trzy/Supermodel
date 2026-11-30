@@ -10648,6 +10648,56 @@
       </region>
     </roms>
   </game>
+  <game name="harddunk">
+    <identity>
+      <title>Hard Dunk</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1994</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side; 6-player board. Players 1 and 2: joystick, buttons 1-4 on Punch, Kick,
+           Guard, Escape; players 3-6 have no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice -->
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-16512.37" crc32="0x1A7DE085" />
+        <file offset="0x000002" name="epr-16513.40" crc32="0x603DEE75" />
+        <file offset="0x080000" name="epr-16512.37" crc32="0x1A7DE085" />
+        <file offset="0x080002" name="epr-16513.40" crc32="0x603DEE75" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0" name="epr-16505" crc32="0xEEB90A07" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-16503" crc32="0xAC1B6F1A" />
+        <file offset="1" name="mpr-16504" crc32="0x7C61FCD8" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-16495" crc32="0x6E5F26BE" />
+        <file offset="0x000002" name="mpr-16497" crc32="0x42AB5859" />
+        <file offset="0x000004" name="mpr-16499" crc32="0xA290EA36" />
+        <file offset="0x000006" name="mpr-16501" crc32="0xF1566620" />
+        <file offset="0x800000" name="mpr-16496" crc32="0xD9D27247" />
+        <file offset="0x800002" name="mpr-16498" crc32="0xC022A991" />
+        <file offset="0x800004" name="mpr-16500" crc32="0x452C0BE3" />
+        <file offset="0x800006" name="mpr-16502" crc32="0xFFC3147E" />
+      </region>
+      <region name="pcm" stride="1" chunk_size="1">
+        <file offset="0x000000" name="mpr-16506.1" crc32="0xE779F5ED" />
+        <file offset="0x200000" name="mpr-16507.2" crc32="0x31E068D3" />
+      </region>
+    </roms>
+  </game>
   <game name="titlef">
     <identity>
       <title>Title Fight</title>
