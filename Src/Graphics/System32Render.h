@@ -97,6 +97,7 @@ public:
     const GPUFrame       *gpu[2] = {};    // each screen drawn by the GPU, or
     std::vector<uint32_t> softwareImage;  // the complete image (System32SoftwareRender, both screens), 0xAARRGGBB
     unsigned softwareWidth = 320, softwareHeight = 224;
+    bool flipY = false;                   // the picture upside down (MAME's ORIENTATION_FLIP_Y: Holosseum)
   };
 
   void DrawFrame(const VideoFrame &frame);
@@ -128,7 +129,7 @@ private:
   };
 
   bool InitGPU();
-  void DrawGPUFrame(const GPUFrame &frame, SpriteState &s);
+  void DrawGPUFrame(const GPUFrame &frame, SpriteState &s, bool flipY);
   void DrawSoftwareImage(const VideoFrame &frame);
   void SpriteTargets(SpriteState &s, int width, int viewW, int viewH);
   void SpriteCommands(SpriteState &s, const GPUFrame &f);

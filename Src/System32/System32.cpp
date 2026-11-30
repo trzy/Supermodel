@@ -1198,6 +1198,7 @@ void CSystem32::BuildVideoFrame()
 {
   const int screens = m_multi32 ? 2 : 1;
   m_video.screens = screens;
+  m_video.flipY = m_game.name == "holo";   // seen through a mirror (MAME: ORIENTATION_FLIP_Y)
   int width = 320;
   if (m_softwareRender)
   {

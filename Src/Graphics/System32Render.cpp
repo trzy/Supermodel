@@ -39,13 +39,15 @@
 static const char s_imageVertexShader[] = R"glsl(
 #version 410 core
 
+uniform int flipY;   // the picture upside down (Holosseum); set only for the final passes
+
 out vec2 fsTexCoord;
 
 void main(void)
 {
   const vec2 corners[4] = vec2[](vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 1.0), vec2(1.0, 1.0));
   vec2 p = corners[gl_VertexID % 4];
-  gl_Position = vec4(p, 0.0, 1.0);
+  gl_Position = vec4(p.x, flipY != 0 ? -p.y : p.y, 0.0, 1.0);
   fsTexCoord = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);  // row 0 of the image is the top
 }
 )glsl";
@@ -724,7 +726,7 @@ void CSystem32Render::SpriteCommands(SpriteState &s, const GPUFrame &f)
 }
 
 // A screen, into the current viewport
-void CSystem32Render::DrawGPUFrame(const GPUFrame &f, SpriteState &s)
+void CSystem32Render::DrawGPUFrame(const GPUFrame &f, SpriteState &s, bool flipY)
 {
   if (!m_ready)
     return;
@@ -780,6 +782,7 @@ void CSystem32Render::DrawGPUFrame(const GPUFrame &f, SpriteState &s)
   glUniform2i(m_mixShader.GetUniformLocation("sprFlip"), f.spriteFlipX ? 1 : 0, f.spriteFlipY ? 1 : 0);
   glUniform3iv(m_mixShader.GetUniformLocation("rgbOffs"), 3, &f.rgbOffs[0][0]);
   glUniform1i(m_mixShader.GetUniformLocation("blendFactor"), f.blendFactor);
+  glUniform1i(m_mixShader.GetUniformLocation("flipY"), flipY ? 1 : 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -804,6 +807,7 @@ void CSystem32Render::DrawSoftwareImage(const VideoFrame &frame)
 
   m_imageShader.EnableShader();
   glUniform1i(m_imageShader.GetUniformLocation("tex"), 0);
+  glUniform1i(m_imageShader.GetUniformLocation("flipY"), frame.flipY ? 1 : 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -859,15 +863,15 @@ void CSystem32Render::DrawFrame(const VideoFrame &frame)
     if (frame.screens == 2 && frame.gpu[0] && frame.gpu[1])
     {
       glViewport(x, y, w / 2, h);
-      DrawGPUFrame(*frame.gpu[0], m_spr[0]);
+      DrawGPUFrame(*frame.gpu[0], m_spr[0], frame.flipY);
       glViewport(x + w / 2, y, w - w / 2, h);
-      DrawGPUFrame(*frame.gpu[1], m_spr[1]);
+      DrawGPUFrame(*frame.gpu[1], m_spr[1], frame.flipY);
     }
     else
     {
       glViewport(x, y, w, h);
       if (frame.screens == 1 && frame.gpu[0])
-        DrawGPUFrame(*frame.gpu[0], m_spr[0]);
+        DrawGPUFrame(*frame.gpu[0], m_spr[0], frame.flipY);
       else
         DrawSoftwareImage(frame);
     }

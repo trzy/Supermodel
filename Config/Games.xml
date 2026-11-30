@@ -10274,6 +10274,69 @@
       </region>
     </roms>
   </game>
+  <game name="holo">
+    <identity>
+      <title>Holosseum</title>
+      <version>US, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Shown upside down (the cabinet's mirror); punch and kick on buttons 1 and 2; no tile ROMs -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14977a" crc32="0xE0D7E288" />
+        <file offset="0x020000" name="epr-14977a" crc32="0xE0D7E288" />
+        <file offset="0x040000" name="epr-14977a" crc32="0xE0D7E288" />
+        <file offset="0x060000" name="epr-14977a" crc32="0xE0D7E288" />
+        <file offset="0x080000" name="epr-14976a" crc32="0xE56F13BE" />
+        <file offset="0x0A0000" name="epr-14976a" crc32="0xE56F13BE" />
+        <file offset="0x0C0000" name="epr-14976a" crc32="0xE56F13BE" />
+        <file offset="0x0E0000" name="epr-14976a" crc32="0xE56F13BE" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-15011" crc32="0xB9F59F59" />
+        <file offset="0x000001" name="epr-15010" crc32="0x0C09C57B" />
+        <file offset="0x040000" name="epr-15011" crc32="0xB9F59F59" />
+        <file offset="0x040001" name="epr-15010" crc32="0x0C09C57B" />
+        <file offset="0x080000" name="epr-15011" crc32="0xB9F59F59" />
+        <file offset="0x080001" name="epr-15010" crc32="0x0C09C57B" />
+        <file offset="0x0C0000" name="epr-15011" crc32="0xB9F59F59" />
+        <file offset="0x0C0001" name="epr-15010" crc32="0x0C09C57B" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x020000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x040000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x060000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x080000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x0A0000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x0C0000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x0E0000" name="epr-14965" crc32="0x3A918CFE" />
+        <file offset="0x100000" name="mpr-14964" crc32="0x7FF581D5" />
+        <file offset="0x200000" name="mpr-14963" crc32="0x0974A60E" />
+        <file offset="0x300000" name="mpr-14962" crc32="0x6B2E694E" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="mpr-14973" crc32="0xB3C3FF6B" />
+        <file offset="1" name="mpr-14972" crc32="0x0C161374" />
+        <file offset="2" name="mpr-14971" crc32="0xDFCF6FDF" />
+        <file offset="3" name="mpr-14970" crc32="0xCAE3A745" />
+        <file offset="4" name="mpr-14969" crc32="0xC06B7C15" />
+        <file offset="5" name="mpr-14968" crc32="0xF413894A" />
+        <file offset="6" name="mpr-14967" crc32="0x5377FCE0" />
+        <file offset="7" name="mpr-14966" crc32="0xDFFBA2E9" />
+      </region>
+    </roms>
+  </game>
   <game name="radm">
     <identity>
       <title>Rad Mobile</title>
