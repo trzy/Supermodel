@@ -10283,8 +10283,9 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Trackball board: the trackballs on the joysticks (analog: speed by deflection), jump on Punch
-           or the trigger button; player 3 has no inputs yet -->
+      <!-- Trackball board: the trackballs follow the analog axes' movement (a mouse works as a trackball)
+           or turn at a fixed speed on the joystick directions; jump on Punch or the trigger button;
+           player 3 has no inputs yet -->
       <inputs>
         <input type="common" />
         <input type="joystick1" />

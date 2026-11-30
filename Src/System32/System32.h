@@ -258,6 +258,8 @@ private:
   bool      m_hasTrackball = false;
   bool      m_sonicProtection = false;  // SegaSonic rev. C: the level loading (MAME's sonic_level_load_protection)
   Trackball m_trackball[3];
+  int       m_trackballAxis[2][2] = {};    // the analog axes' values last frame (players 1-2, X/Y)
+  bool      m_trackballAxisValid = false; // (not after a reset or a state load: no jump)
   uint8_t   TrackballRead(unsigned offset) const;
   void      SonicLevelLoad();
 

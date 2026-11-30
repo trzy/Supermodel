@@ -1058,24 +1058,33 @@ void CSystem32::UpdateInputs()
   else if (m_hasTrackball)
   {
     // SegaSonic (MAME's sonic ports): one button each (P1_A bit 0, P2_A bit
-    // 0); the trackballs turned by the joystick, at a speed set by how far
-    // an analog stick is pushed, or a fixed one (MAME's key delta) for the
-    // digital directions. X counts down to the right (PORT_REVERSE), Y up to
-    // the bottom
-    constexpr int KEY_SPEED = 30, MAX_SPEED = 40;
+    // 0). The trackballs follow the analog axes as MAME's uPD4701 follows
+    // its ports: by how much they moved since the last frame, so a mouse
+    // (an absolute position in Supermodel) turns them as a trackball; and the
+    // digital directions turn them at MAME's key delta per frame. X counts
+    // down to the right (PORT_REVERSE), Y up to the bottom
+    constexpr int KEY_SPEED = 30, AXIS_SCALE = 4;
     for (int p = 0; p < 2; p++)
     {
       const auto &ax = p == 0 ? m_inputs->analogJoyX : m_inputs->analogJoy2X;
       const auto &ay = p == 0 ? m_inputs->analogJoyY : m_inputs->analogJoy2Y;
       const auto &jump = p == 0 ? m_inputs->analogJoyTrigger1 : m_inputs->analogJoy2Trigger1;
-      int dx = ax ? (int(ax->value) - 0x80) * MAX_SPEED / 0x80 : 0;
-      int dy = ay ? (int(ay->value) - 0x80) * MAX_SPEED / 0x80 : 0;
+      const int x = ax ? int(ax->value) : 0x80, y = ay ? int(ay->value) : 0x80;
+      int dx = 0, dy = 0;
+      if (m_trackballAxisValid)
+      {
+        dx = (x - m_trackballAxis[p][0]) * AXIS_SCALE;
+        dy = (y - m_trackballAxis[p][1]) * AXIS_SCALE;
+      }
+      m_trackballAxis[p][0] = x;
+      m_trackballAxis[p][1] = y;
       dx += (sw(m_inputs->right[p]) ? KEY_SPEED : 0) - (sw(m_inputs->left[p]) ? KEY_SPEED : 0);
       dy += (sw(m_inputs->down[p]) ? KEY_SPEED : 0) - (sw(m_inputs->up[p]) ? KEY_SPEED : 0);
       m_trackball[p].x = int16_t(m_trackball[p].x - dx);
       m_trackball[p].y = int16_t(m_trackball[p].y + dy);
       (p == 0 ? p1 : p2) |= (sw(m_inputs->punch[p]) || sw(jump)) ? 0x01 : 0;
     }
+    m_trackballAxisValid = true;
   }
   else
   {
@@ -1300,6 +1309,7 @@ void CSystem32::Reset(void)
   m_analogBank = 0;
   for (auto &t : m_trackball)
     t = Trackball();
+  m_trackballAxisValid = false;
 
   m_spriteRenderCount = 0;
   m_videoChip.Reset();
@@ -1474,6 +1484,7 @@ void CSystem32::LoadState(CBlockFile *SaveState)
       SaveState->Read(t.startX);
       SaveState->Read(t.startY);
     }
+    m_trackballAxisValid = false;
   }
   UpdateIRQState();
   UpdateSoundIRQState();
