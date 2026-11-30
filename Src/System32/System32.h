@@ -28,6 +28,9 @@
  * Sega System Multi 32 (Game::Stepping::SYSTEM32_MULTI): the same board with
  * a V70, one YM3438 and a MultiPCM, and two screens: a second I/O chip,
  * palette, mixer and set of sprite frame buffers.
+ *
+ * Dual-board games (F1 Exhaust Note): two System 32 boards joined by shared
+ * RAM, one screen each. This board runs the second one (m_sub) beside it.
  */
 
 #ifndef INCLUDED_SYSTEM32_H
@@ -47,6 +50,7 @@
 #include "Util/NewConfig.h"
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 class CInputs;
@@ -147,6 +151,7 @@ private:
   void SetPCMBank(uint8_t data);
 
   // Scheduling
+  void LineEvents();
   void RunSlice(double v60Cycles);
   void RunTimers(int v60Cycles);
   void UpdateInputs();
@@ -229,6 +234,7 @@ private:
   void GenerateTo(int stream, uint64_t sampleCount);
   void UpdateStream(int stream);
   void ResetAudio();
+  void GenerateAudio(int numSamples);
   void MixAudio();
   AudioStream m_streams[NUM_STREAMS];
   std::vector<float> m_outL, m_outR, m_outRL, m_outRR;
@@ -267,6 +273,21 @@ private:
   bool      m_trackballAxisValid = false; // (not after a reset or a state load: no jump)
   uint8_t   TrackballRead(unsigned offset) const;
   void      SonicLevelLoad();
+
+  // Two boards joined by a sub-board of shared RAM under the ROM boards, one
+  // screen each (MAME's sega_system32_dual_direct: F1 Exhaust Note). This
+  // board is the main one and runs the sub board beside it, a slice at a
+  // time: its screen to the right, its sound mixed in. MAME's 4 KB of shared
+  // RAM at 810000, and at 818000 which board each is
+  std::unique_ptr<CSystem32> m_sub;
+  const CSystem32 *m_mainBoard = nullptr;   // (the sub board's: its sprite ROM is the main board's, uploaded once)
+  int        m_dualRole = -1;           // -1: one board; 0: the main board; 1: the sub board
+  std::vector<uint16_t> m_dualCommsRAM; // (the main board's; 0x800 words)
+  uint16_t  *m_dualComms = nullptr;     // both boards': the main board's
+  uint32_t  *m_randomState = &m_random; // both boards': the main board's (MAME has one machine().rand())
+  std::string m_blockPrefix;            // save states and NVRAM: the sub board's block names start "Sub "
+  std::string Block(const char *name) const { return m_blockPrefix + name; }
+  void      AddSubScreen();
 
   // The board: System 32 or Multi 32, and its clocks
   bool     m_multi32 = false;

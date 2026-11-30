@@ -10585,6 +10585,74 @@
       </region>
     </roms>
   </game>
+  <game name="f1en">
+    <identity>
+      <title>F1 Exhaust Note</title>
+      <version>World, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2: no wheel or pedals yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- the same ROMs on both boards -->
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x020000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x040000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x060000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x080000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x0A0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x0C0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x0E0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-14445.ic14" crc32="0xD06261AB" />
+        <file offset="0x000001" name="epr-14444.ic7" crc32="0x07724354" />
+        <file offset="0x080000" name="epr-14445.ic14" crc32="0xD06261AB" />
+        <file offset="0x080001" name="epr-14444.ic7" crc32="0x07724354" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x020000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x040000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x060000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x080000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x0A0000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x0C0000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x0E0000" name="epr-14449.ic35" crc32="0x2D29699C" />
+        <file offset="0x100000" name="epr-14448.ic31" crc32="0x87CA1E8D" />
+        <file offset="0x180000" name="epr-14448.ic31" crc32="0x87CA1E8D" />
+        <file offset="0x200000" name="epr-14447.ic26" crc32="0xDB1CFCBD" />
+        <file offset="0x280000" name="epr-14447.ic26" crc32="0xDB1CFCBD" />
+        <file offset="0x300000" name="epr-14446.ic22" crc32="0x646EC2CB" />
+        <file offset="0x380000" name="epr-14446.ic22" crc32="0x646EC2CB" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1">
+        <file offset="0" name="mpr-14362.ic38" crc32="0xFB1C4E79" />
+        <file offset="2" name="mpr-14361.ic34" crc32="0xE3204BDA" />
+        <file offset="1" name="mpr-14360.ic29" crc32="0xC5E8DA79" />
+        <file offset="3" name="mpr-14359.ic25" crc32="0x70305C68" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="mpr-14370.ic36" crc32="0xFDA78289" />
+        <file offset="1" name="mpr-14369.ic32" crc32="0x7765116D" />
+        <file offset="2" name="mpr-14368.ic27" crc32="0x5744A30E" />
+        <file offset="3" name="mpr-14367.ic23" crc32="0x77BB9003" />
+        <file offset="4" name="mpr-14366.ic37" crc32="0x21078E83" />
+        <file offset="5" name="mpr-14365.ic33" crc32="0x36913790" />
+        <file offset="6" name="mpr-14364.ic28" crc32="0x0FA12ECD" />
+        <file offset="7" name="mpr-14363.ic24" crc32="0xF3427A56" />
+      </region>
+    </roms>
+  </game>
   <game name="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>

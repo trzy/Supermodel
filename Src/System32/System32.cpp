@@ -40,6 +40,8 @@
  *  610000-61007F   mixer control
  *  700000-7FFFFF   RAM shared with the sound Z80 (8 KB, mirrored)
  *  800000-801003   communication board
+ *  810000-810FFF   dual-board games: RAM shared by the two boards (4 KB)
+ *  818000-818003   dual-board games: which board (0 the main board, 1 the sub board)
  *  C00000-C0001F   315-5296 I/O chip (low byte of each word, mirrored to CFFFFF)
  *  C00050-C00057   MSM6253 A/D converter (analog boards)
  *  C00040-C00057   three uPD4701A trackball counters (trackball board: SegaSonic)
@@ -112,7 +114,7 @@ namespace
   constexpr int SOUND_IRQ_YM3438 = 0;
   constexpr int SOUND_IRQ_V60    = 1;
 
-  CSystem32 *s_board = nullptr;   // for the Z80's static interrupt callback
+  CSystem32 *s_boards[2] = {};    // for the Z80's static interrupt callback (two: the dual-board games)
 
   inline bool BIT(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
 
@@ -285,7 +287,7 @@ void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
   case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
     if (!m_multi32)
       m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
-    if (chip == 0 && m_outputs && m_game.name == "radm")   // MAME's radm_sw1_output
+    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_dualRole == 0))   // MAME's radm_sw1_output (and F1 Exhaust Note's)
       m_outputs->SetValue(OutputLampStart, BIT(data, 2));
     break;
   case 6:   // G: game specific outputs (SW2)
@@ -508,6 +510,17 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     if (m_hasV25 && addr < 0xA01000)   // MB8421 dual-port RAM, low bytes
       return 0xFF00 | m_dualPortRAM[(addr & 0xFFF) >> 1];
     return 0xFFFF;
+  case 0x8:
+    // the dual-board games: the shared RAM, and which board this is (0 the
+    // main board, 1 the sub board)
+    if (m_dualComms)
+    {
+      if (addr >= 0x810000 && addr < 0x811000)
+        return m_dualComms[(addr & 0xFFF) >> 1];
+      if (addr >= 0x818000 && addr < 0x818004)
+        return uint16_t(m_dualRole);
+    }
+    return 0xFFFF;
   case 0xC:
   {
     const uint32_t a = addr & 0x7F;
@@ -542,9 +555,10 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     // random number generator: MAME's machine().rand(), the same generator
     // and seed, so the games make the same random choices as in MAME (the
     // voice after SegaSonic's player select). rand() returns the seed
-    // rotated by 16 bits; its low 16 bits are read
-    m_random = m_random * 1664525u + 1013904223u;
-    return uint16_t(m_random >> 16);
+    // rotated by 16 bits; its low 16 bits are read. (The dual-board games:
+    // one generator, the main board's, as MAME's machine().rand())
+    *m_randomState = *m_randomState * 1664525u + 1013904223u;
+    return uint16_t(*m_randomState >> 16);
   case 0xF:
     return uint16_t(m_maincpu[addr & 0xFFFFF] | (m_maincpu[(addr & 0xFFFFF) + 1] << 8));
   default:
@@ -602,6 +616,13 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
     if (mask & 0xFF00) m_sharedRAM[a + 1] = uint8_t(data >> 8);
     break;
   }
+  case 0x8:
+    if (m_dualComms && addr >= 0x810000 && addr < 0x811000)
+    {
+      uint16_t &w = m_dualComms[(addr & 0xFFF) >> 1];
+      w = combine(w);
+    }
+    break;
   case 0xA:
     if (m_hasV25 && addr < 0xA01000 && (mask & 0x00FF))
       m_dualPortRAM[(addr & 0xFFF) >> 1] = uint8_t(data);
@@ -801,8 +822,10 @@ void CSystem32::ClearSoundIRQ(int which)
 
 int CSystem32::SoundIRQCallback(CZ80 *z80)
 {
-  (void) z80;
-  return s_board ? s_board->m_soundIRQVector : 0;
+  for (CSystem32 *board : s_boards)
+    if (board && &board->m_z80 == z80)
+      return board->m_soundIRQVector;
+  return 0;
 }
 
 void CSystem32::SetSoundReset(bool held)
@@ -915,14 +938,10 @@ void CSystem32::ResetAudio()
 
 // Each stream resampled to the output rate (linear interpolation, as the
 // Model 1 sound board) and mixed with MAME's gains
-void CSystem32::MixAudio()
+void CSystem32::GenerateAudio(int numSamples)
 {
   if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
     ResetAudio();   // RefreshRate changed
-  const double samples = m_outRate / FRAME_HZ + m_sampleRemainder;
-  const int numSamples = std::min(int(samples), MAX_SAMPLES_PER_FRAME);
-  m_sampleRemainder = samples - numSamples;
-
   std::fill(m_outL.begin(), m_outL.begin() + numSamples, 0.0f);
   std::fill(m_outR.begin(), m_outR.begin() + numSamples, 0.0f);
 
@@ -958,6 +977,27 @@ void CSystem32::MixAudio()
     s.base = last;
   }
   m_outCount += numSamples;
+}
+
+void CSystem32::MixAudio()
+{
+  if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
+    ResetAudio();   // RefreshRate changed
+  const double samples = m_outRate / FRAME_HZ + m_sampleRemainder;
+  const int numSamples = std::min(int(samples), MAX_SAMPLES_PER_FRAME);
+  m_sampleRemainder = samples - numSamples;
+
+  // (the dual-board games: both boards' speakers, added as MAME's)
+  GenerateAudio(numSamples);
+  if (m_sub)
+  {
+    m_sub->GenerateAudio(numSamples);
+    for (int k = 0; k < numSamples; k++)
+    {
+      m_outL[k] += m_sub->m_outL[k];
+      m_outR[k] += m_sub->m_outR[k];
+    }
+  }
 
   const bool emulateSound = m_config["EmulateSound"].ValueAsDefault<bool>(true);
   const float volume = float(std::clamp(m_config["SoundVolume"].ValueAsDefault<int>(100), 0, 200)) / 100.0f;
@@ -1095,7 +1135,32 @@ void CSystem32::UpdateInputs()
   service12 |= sw(m_inputs->coin[1]) ? 0x08 : 0;
   service12 |= sw(m_inputs->start[0]) ? 0x10 : 0;
   service12 |= sw(m_inputs->start[1]) ? 0x20 : 0;
-  if (m_game.inputs & (Game::INPUT_ANALOG_GUN1 | Game::INPUT_ANALOG_GUN2))
+  if (m_dualRole >= 0)
+  {
+    // F1 Exhaust Note (MAME's f1en ports): each board a wheel, pedals and
+    // gear up and down (P1_A bits 0 and 1); the main board player 1's (coin
+    // 1, start 1), the sub board player 2's (coin 2, start 2, on the same
+    // bits: no wheel, pedals or gears yet)
+    service12 = 0;
+    if (m_dualRole == 0)
+    {
+      service12 |= sw(m_inputs->service[0]) ? 0x01 : 0;
+      service12 |= sw(m_inputs->test[0]) ? 0x02 : 0;
+      p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
+      p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
+      m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
+      m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
+      m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
+    }
+    else
+    {
+      m_analog[0] = 0x80;
+      m_analog[1] = m_analog[2] = 0;
+    }
+    service12 |= sw(m_inputs->coin[m_dualRole]) ? 0x04 : 0;
+    service12 |= sw(m_inputs->start[m_dualRole]) ? 0x10 : 0;
+  }
+  else if (m_game.inputs & (Game::INPUT_ANALOG_GUN1 | Game::INPUT_ANALOG_GUN2))
   {
     // Jurassic Park: the trigger on button 1, the guns on the A/D converter
     for (int p = 0; p < 2; p++)
@@ -1355,29 +1420,74 @@ void CSystem32::BuildVideoFrame()
   m_video.valid = true;
 }
 
+// The interrupts and the video at the start of line m_line
+void CSystem32::LineEvents()
+{
+  if (m_line == 0)
+    SignalV60IRQ(MAIN_IRQ_VBSTOP);   // end of vblank
+  else if (m_line == 1)
+    UpdateSprites();                 // 50 us after the end of vblank
+  else if (m_line == VBLANK_LINE)
+  {
+    BuildVideoFrame();
+    SignalV60IRQ(MAIN_IRQ_VBSTART);  // start of vblank
+    if (m_darkedgeProtection)
+      DarkEdgeVblank();
+  }
+}
+
+// The dual-board games: the sub board's screen to the right of this one's
+void CSystem32::AddSubScreen()
+{
+  const CSystem32Render::VideoFrame &sub = m_sub->m_video;
+  if (!sub.valid)
+    return;
+  m_video.screens = 2;
+  if (m_softwareRender)
+  {
+    const unsigned w0 = m_video.softwareWidth, w1 = sub.softwareWidth, h = CSystem32Video::HEIGHT;
+    std::vector<uint32_t> image(size_t(w0 + w1) * h);
+    for (unsigned y = 0; y < h; y++)
+    {
+      std::copy_n(&m_video.softwareImage[size_t(y) * w0], w0, &image[size_t(y) * (w0 + w1)]);
+      std::copy_n(&sub.softwareImage[size_t(y) * w1], w1, &image[size_t(y) * (w0 + w1) + w0]);
+    }
+    m_video.softwareImage.swap(image);
+    m_video.softwareWidth = w0 + w1;
+  }
+  else
+    m_video.gpu[1] = sub.gpu[0];
+}
+
 void CSystem32::RunFrame(void)
 {
   UpdateInputs();
+  if (m_sub)
+    m_sub->UpdateInputs();
 
+  const double slice = m_v60Hz / (FRAME_HZ * TOTAL_LINES * SLICES_PER_LINE);
   for (m_line = 0; m_line < TOTAL_LINES; m_line++)
   {
-    if (m_line == 0)
-      SignalV60IRQ(MAIN_IRQ_VBSTOP);   // end of vblank
-    else if (m_line == 1)
-      UpdateSprites();                 // 50 us after the end of vblank
-    else if (m_line == VBLANK_LINE)
+    LineEvents();
+    if (m_sub)
     {
-      BuildVideoFrame();
-      SignalV60IRQ(MAIN_IRQ_VBSTART);  // start of vblank
-      if (m_darkedgeProtection)
-        DarkEdgeVblank();
+      m_sub->m_line = m_line;
+      m_sub->LineEvents();
     }
-
     for (int s = 0; s < SLICES_PER_LINE; s++)
-      RunSlice(m_v60Hz / (FRAME_HZ * TOTAL_LINES * SLICES_PER_LINE));
+    {
+      RunSlice(slice);
+      if (m_sub)
+        m_sub->RunSlice(slice);
+    }
   }
 
   m_frameNumber++;
+  if (m_sub)
+  {
+    m_sub->m_frameNumber++;
+    AddSubScreen();
+  }
 
   // Debugging aid: "n:prefix" writes every n-th frame to prefix_<frame>.bmp
   if (const char *every = getenv("SUPERMODEL_SYSTEM32_DUMP_EVERY"))
@@ -1482,6 +1592,8 @@ void CSystem32::Reset(void)
   }
   ResetAudio();
   m_eeprom.Reset();
+  if (m_sub)
+    m_sub->Reset();
 
   DebugLog("System 32 reset\n");
 }
@@ -1493,7 +1605,7 @@ void CSystem32::Reset(void)
 
 void CSystem32::SaveState(CBlockFile *SaveState)
 {
-  SaveState->NewBlock("System 32", __FILE__);
+  SaveState->NewBlock(Block("System 32").c_str(), __FILE__);
   SaveState->Write(m_workRAM.data(), (uint32_t) m_workRAM.size());
   SaveState->Write(m_videoRAM.data(), (uint32_t) (m_videoRAM.size() * 2));
   SaveState->Write(m_spriteRAM.data(), (uint32_t) (m_spriteRAM.size() * 2));
@@ -1520,17 +1632,17 @@ void CSystem32::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_adcShift);
   SaveState->Write(m_random);
   SaveState->Write(m_frameNumber);
-  m_v60.SaveState(SaveState, "System 32 V60");
-  m_z80.SaveState(SaveState, "System 32 Z80");
-  m_ym[0]->SaveState(SaveState, "System 32 YM3438 1");
+  m_v60.SaveState(SaveState, Block("System 32 V60").c_str());
+  m_z80.SaveState(SaveState, Block("System 32 Z80").c_str());
+  m_ym[0]->SaveState(SaveState, Block("System 32 YM3438 1").c_str());
   if (m_ym[1])
-    m_ym[1]->SaveState(SaveState, "System 32 YM3438 2");
-  m_rf5c68.SaveState(SaveState, "System 32 RF5C68");
-  m_videoChip.SaveState(SaveState);
-  m_eeprom.SaveState(SaveState);
+    m_ym[1]->SaveState(SaveState, Block("System 32 YM3438 2").c_str());
+  m_rf5c68.SaveState(SaveState, Block("System 32 RF5C68").c_str());
+  m_videoChip.SaveState(SaveState, m_blockPrefix);
+  m_eeprom.SaveState(SaveState, Block("93C46").c_str());
   if (m_multi32)
   {
-    SaveState->NewBlock("System Multi 32", __FILE__);
+    SaveState->NewBlock(Block("System Multi 32").c_str(), __FILE__);
     SaveState->Write(m_paletteRAM[1].data(), (uint32_t) (m_paletteRAM[1].size() * 2));
     SaveState->Write(m_mixerControl[1]);
     SaveState->Write(m_io[1].outputLatch);
@@ -1539,18 +1651,18 @@ void CSystem32::SaveState(CBlockFile *SaveState)
     SaveState->Write(m_displayEnable[1]);
     SaveState->Write(m_analogBank);
     SaveState->Write(m_pcmBank);
-    m_multiPCM->SaveState(SaveState, "System Multi 32 MultiPCM");
+    m_multiPCM->SaveState(SaveState, Block("System Multi 32 MultiPCM").c_str());
   }
   if (m_hasV25)
   {
-    SaveState->NewBlock("System 32 protection", __FILE__);
+    SaveState->NewBlock(Block("System 32 protection").c_str(), __FILE__);
     SaveState->Write(m_dualPortRAM);
     SaveState->Write(m_ppiControl);
-    m_v25.SaveState(SaveState, "System 32 V25");
+    m_v25.SaveState(SaveState, Block("System 32 V25").c_str());
   }
   if (m_hasTrackball)
   {
-    SaveState->NewBlock("System 32 trackball", __FILE__);
+    SaveState->NewBlock(Block("System 32 trackball").c_str(), __FILE__);
     for (const auto &t : m_trackball)
     {
       SaveState->Write(t.x);
@@ -1559,11 +1671,17 @@ void CSystem32::SaveState(CBlockFile *SaveState)
       SaveState->Write(t.startY);
     }
   }
+  if (m_sub)
+  {
+    SaveState->NewBlock("System 32 dual", __FILE__);
+    SaveState->Write(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
+    m_sub->SaveState(SaveState);
+  }
 }
 
 void CSystem32::LoadState(CBlockFile *SaveState)
 {
-  if (Result::OKAY != SaveState->FindBlock("System 32"))
+  if (Result::OKAY != SaveState->FindBlock(Block("System 32").c_str()))
   {
     ErrorLog("Unable to load System 32 state. Save state file is corrupt.");
     return;
@@ -1594,15 +1712,15 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_adcShift);
   SaveState->Read(m_random);
   SaveState->Read(m_frameNumber);
-  m_v60.LoadState(SaveState, "System 32 V60");
-  m_z80.LoadState(SaveState, "System 32 Z80");
-  m_ym[0]->LoadState(SaveState, "System 32 YM3438 1");
+  m_v60.LoadState(SaveState, Block("System 32 V60").c_str());
+  m_z80.LoadState(SaveState, Block("System 32 Z80").c_str());
+  m_ym[0]->LoadState(SaveState, Block("System 32 YM3438 1").c_str());
   if (m_ym[1])
-    m_ym[1]->LoadState(SaveState, "System 32 YM3438 2");
-  m_rf5c68.LoadState(SaveState, "System 32 RF5C68");
-  m_videoChip.LoadState(SaveState);
-  m_eeprom.LoadState(SaveState);
-  if (m_multi32 && Result::OKAY == SaveState->FindBlock("System Multi 32"))
+    m_ym[1]->LoadState(SaveState, Block("System 32 YM3438 2").c_str());
+  m_rf5c68.LoadState(SaveState, Block("System 32 RF5C68").c_str());
+  m_videoChip.LoadState(SaveState, m_blockPrefix);
+  m_eeprom.LoadState(SaveState, Block("93C46").c_str());
+  if (m_multi32 && Result::OKAY == SaveState->FindBlock(Block("System Multi 32").c_str()))
   {
     SaveState->Read(m_paletteRAM[1].data(), (uint32_t) (m_paletteRAM[1].size() * 2));
     SaveState->Read(m_mixerControl[1]);
@@ -1614,15 +1732,15 @@ void CSystem32::LoadState(CBlockFile *SaveState)
     uint8_t pcmBank = 0;
     SaveState->Read(pcmBank);
     SetPCMBank(pcmBank);
-    m_multiPCM->LoadState(SaveState, "System Multi 32 MultiPCM");
+    m_multiPCM->LoadState(SaveState, Block("System Multi 32 MultiPCM").c_str());
   }
-  if (m_hasV25 && Result::OKAY == SaveState->FindBlock("System 32 protection"))
+  if (m_hasV25 && Result::OKAY == SaveState->FindBlock(Block("System 32 protection").c_str()))
   {
     SaveState->Read(m_dualPortRAM);
     SaveState->Read(m_ppiControl);
-    m_v25.LoadState(SaveState, "System 32 V25");
+    m_v25.LoadState(SaveState, Block("System 32 V25").c_str());
   }
-  if (m_hasTrackball && Result::OKAY == SaveState->FindBlock("System 32 trackball"))
+  if (m_hasTrackball && Result::OKAY == SaveState->FindBlock(Block("System 32 trackball").c_str()))
   {
     for (auto &t : m_trackball)
     {
@@ -1633,6 +1751,11 @@ void CSystem32::LoadState(CBlockFile *SaveState)
     }
     m_trackballAxisValid = false;
   }
+  if (m_sub && Result::OKAY == SaveState->FindBlock("System 32 dual"))
+  {
+    SaveState->Read(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
+    m_sub->LoadState(SaveState);
+  }
   UpdateIRQState();
   UpdateSoundIRQState();
   ResetAudio();
@@ -1640,12 +1763,16 @@ void CSystem32::LoadState(CBlockFile *SaveState)
 
 void CSystem32::SaveNVRAM(CBlockFile *NVRAM)
 {
-  m_eeprom.SaveState(NVRAM);
+  m_eeprom.SaveState(NVRAM, Block("93C46").c_str());
+  if (m_sub)
+    m_sub->SaveNVRAM(NVRAM);
 }
 
 void CSystem32::LoadNVRAM(CBlockFile *NVRAM)
 {
-  m_eeprom.LoadState(NVRAM);
+  m_eeprom.LoadState(NVRAM, Block("93C46").c_str());
+  if (m_sub)
+    m_sub->LoadNVRAM(NVRAM);
 }
 
 void CSystem32::ClearNVRAM(void)
@@ -1653,6 +1780,8 @@ void CSystem32::ClearNVRAM(void)
   m_eeprom.Clear();
   if (!m_eepromDefault.empty())
     m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
+  if (m_sub)
+    m_sub->ClearNVRAM();
 }
 
 
@@ -1737,7 +1866,13 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
 Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
-  s_board = this;
+  if (std::find(std::begin(s_boards), std::end(s_boards), this) == std::end(s_boards))
+    for (CSystem32 *&board : s_boards)
+      if (!board)
+      {
+        board = this;
+        break;
+      }
   m_multi32 = game.stepping == Game::Stepping::SYSTEM32_MULTI;
   m_v60Hz = m_multi32 ? MULTI32_CLOCK / 2 : MAIN_CLOCK / 2;
   m_z80Hz = m_multi32 ? MULTI32_MAIN_CLOCK / 4 : MAIN_CLOCK / 4;
@@ -1831,8 +1966,20 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   memory.spriteControlLatched = m_spriteControlLatched;
   memory.tileROM = m_tileROM.data();
   memory.tileROMSize = m_tileROM.size();
-  memory.spriteROM = m_spriteROM.data();
-  memory.spriteROMSize = m_spriteROM.size();
+  if (m_mainBoard)
+  {
+    // the sub board: the main board's sprite ROM (the same), so that the
+    // renderer has one copy
+    m_spriteROM.clear();
+    m_spriteROM.shrink_to_fit();
+    memory.spriteROM = m_mainBoard->m_spriteROM.data();
+    memory.spriteROMSize = m_mainBoard->m_spriteROM.size();
+  }
+  else
+  {
+    memory.spriteROM = m_spriteROM.data();
+    memory.spriteROMSize = m_spriteROM.size();
+  }
   m_videoChip.Attach(memory);
   m_videoChip.Reset();
   m_softwareRender = m_config["System32SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_SYSTEM32_SOFTWARE") != nullptr;
@@ -1842,6 +1989,24 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_eeprom.Init();
   if (!m_eepromDefault.empty())
     m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
+
+  // the dual-board games (MAME's sega_system32_dual_direct): a second board
+  // with the same ROMs, its shared RAM filled with FF (MAME's init_f1en)
+  const bool dual = game.name == "f1en" || game.parent == "f1en";
+  if (dual && m_dualRole < 0)
+  {
+    m_dualRole = 0;
+    m_dualCommsRAM.assign(0x800, 0xFFFF);
+    m_dualComms = m_dualCommsRAM.data();
+    m_sub = std::make_unique<CSystem32>(m_config, m_inputs, nullptr);
+    m_sub->m_dualRole = 1;
+    m_sub->m_mainBoard = this;
+    m_sub->m_dualComms = m_dualComms;
+    m_sub->m_randomState = &m_random;
+    m_sub->m_blockPrefix = "Sub ";
+    if (m_sub->Init(game, rom_set) != Result::OKAY)
+      return Result::FAIL;
+  }
   return Result::OKAY;
 }
 
@@ -1854,6 +2019,7 @@ CSystem32::CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outp
 
 CSystem32::~CSystem32(void)
 {
-  if (s_board == this)
-    s_board = nullptr;
+  for (CSystem32 *&board : s_boards)
+    if (board == this)
+      board = nullptr;
 }

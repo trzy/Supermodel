@@ -41,9 +41,9 @@
  Save States
 ******************************************************************************/
 
-void C93C46::SaveState(CBlockFile *SaveState)
+void C93C46::SaveState(CBlockFile *SaveState, const char *name)
 {
-	SaveState->NewBlock("93C46", __FILE__);
+	SaveState->NewBlock(name, __FILE__);
 	SaveState->Write(regs, sizeof(regs));
 	SaveState->Write(&CS, sizeof(CS));
 	SaveState->Write(&CLK, sizeof(CLK));
@@ -58,9 +58,9 @@ void C93C46::SaveState(CBlockFile *SaveState)
 	SaveState->Write(&locked, sizeof(locked));
 }
 
-void C93C46::LoadState(CBlockFile *SaveState)
+void C93C46::LoadState(CBlockFile *SaveState, const char *name)
 {
-	if (Result::OKAY != SaveState->FindBlock("93C46"))
+	if (Result::OKAY != SaveState->FindBlock(name))
 	{
 		ErrorLog("Unable to load EEPROM state. File is corrupt.");
 		return;

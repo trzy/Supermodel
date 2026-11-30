@@ -62,8 +62,9 @@ public:
 	 *
 	 * Parameters:
 	 *		SaveState	Block file to save state information to.
+	 *		name		Its block name (a second EEPROM needs its own).
 	 */
-	void SaveState(CBlockFile *SaveState);
+	void SaveState(CBlockFile *SaveState, const char *name = "93C46");
 
 	/*
 	 * LoadState(SaveState):
@@ -73,7 +74,7 @@ public:
 	 * Parameters:
 	 *		SaveState	Block file to load state information from.
 	 */
-	void LoadState(CBlockFile *SaveState);
+	void LoadState(CBlockFile *SaveState, const char *name = "93C46");
 	
 	/*
 	 * Clear(void):

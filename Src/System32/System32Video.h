@@ -32,6 +32,7 @@
 #include "BlockFile.h"
 #include "Graphics/System32Render.h"
 #include <cstdint>
+#include <string>
 #include <vector>
 
 class CSystem32Video
@@ -77,8 +78,9 @@ public:
   // set up go there instead, for the renderer to mix (image is not touched).
   void DrawFrame(int screen, std::vector<uint32_t> &image, int &width, bool displayEnable, uint8_t tilebankExternal, System32GPUFrame *gpu = nullptr);
 
-  void SaveState(CBlockFile *StateFile);
-  void LoadState(CBlockFile *StateFile);
+  // prefix: before the block names (a second board's: "Sub ")
+  void SaveState(CBlockFile *StateFile, const std::string &prefix = "");
+  void LoadState(CBlockFile *StateFile, const std::string &prefix = "");
 
 private:
   enum Layer { TEXT = 0, NBG0, NBG1, NBG2, NBG3, BITMAP, SPRITES, BACKGROUND, NUM_LAYERS };

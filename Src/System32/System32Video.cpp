@@ -1085,23 +1085,23 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
  Save states
 ******************************************************************************/
 
-void CSystem32Video::SaveState(CBlockFile *StateFile)
+void CSystem32Video::SaveState(CBlockFile *StateFile, const std::string &prefix)
 {
-  StateFile->NewBlock("System 32 video", __FILE__);
+  StateFile->NewBlock((prefix + "System 32 video").c_str(), __FILE__);
   StateFile->Write(m_front);
   for (auto &b : m_sprites[0])
     StateFile->Write(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
   if (m_mem.multi32)
   {
-    StateFile->NewBlock("System Multi 32 video", __FILE__);
+    StateFile->NewBlock((prefix + "System Multi 32 video").c_str(), __FILE__);
     for (auto &b : m_sprites[1])
       StateFile->Write(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
   }
 }
 
-void CSystem32Video::LoadState(CBlockFile *StateFile)
+void CSystem32Video::LoadState(CBlockFile *StateFile, const std::string &prefix)
 {
-  if (Result::OKAY != StateFile->FindBlock("System 32 video"))
+  if (Result::OKAY != StateFile->FindBlock((prefix + "System 32 video").c_str()))
   {
     ErrorLog("Unable to load System 32 video state. Save state file is corrupt.");
     return;
@@ -1109,7 +1109,7 @@ void CSystem32Video::LoadState(CBlockFile *StateFile)
   StateFile->Read(m_front);
   for (auto &b : m_sprites[0])
     StateFile->Read(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
-  if (m_mem.multi32 && Result::OKAY == StateFile->FindBlock("System Multi 32 video"))
+  if (m_mem.multi32 && Result::OKAY == StateFile->FindBlock((prefix + "System Multi 32 video").c_str()))
     for (auto &b : m_sprites[1])
       StateFile->Read(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
   m_resync[0] = m_resync[1] = true;
