@@ -1296,6 +1296,22 @@ not.  All options are case sensitive.
 
     ----------------
 
+    Option:         -sprite-filter, -no-sprite-filter
+
+    Description:    Sega System 32 only. Filters the sprites when using a
+                    higher output resolution (the default), or draws them as
+                    sharp pixels.
+
+                    Each sprite is filtered on its own, so at some window
+                    sizes a thin line can show where two sprites meet (the
+                    fighters in Burning Rival, for example). If it bothers
+                    you, use -no-sprite-filter, or a window whose height is a
+                    multiple of 224.
+
+                    In the configuration file: SpriteFilter = 0 or 1.
+
+    ----------------
+
     Option:         -show-fps
 
     Description:    Shows the frame rate in the window title bar.
