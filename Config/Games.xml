@@ -10534,6 +10534,53 @@
       </region>
     </roms>
   </game>
+  <game name="titlef">
+    <identity>
+      <title>Title Fight</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Each boxer has two joysticks (one per glove): player 1's on the twin
+           joysticks; player 2 has no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="twin_joysticks" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice -->
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15388.ic37" crc32="0xDB1EEFBD" />
+        <file offset="0x000002" name="epr-15389.ic40" crc32="0xDA9F60A3" />
+        <file offset="0x080000" name="epr-15388.ic37" crc32="0xDB1EEFBD" />
+        <file offset="0x080002" name="epr-15389.ic40" crc32="0xDA9F60A3" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0" name="epr-15384.ic31" crc32="0x0F7D208D" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15381.ic3" crc32="0x162CC4D6" />
+        <file offset="1" name="mpr-15382.ic11" crc32="0xFD03A130" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15379.ic14" crc32="0xE5C74B11" />
+        <file offset="0x000002" name="mpr-15375.ic15" crc32="0x046A9B50" />
+        <file offset="0x000004" name="mpr-15371.ic10" crc32="0x999046C6" />
+        <file offset="0x000006" name="mpr-15373.ic38" crc32="0x9B3294D9" />
+        <file offset="0x800000" name="mpr-15380.ic22" crc32="0x6EA0E58D" />
+        <file offset="0x800002" name="mpr-15376.ic23" crc32="0xDE3E05C5" />
+        <file offset="0x800004" name="mpr-15372.ic18" crc32="0xC187C36A" />
+        <file offset="0x800006" name="mpr-15374.ic41" crc32="0xE026AAB0" />
+      </region>
+      <region name="pcm" stride="1" chunk_size="1">
+        <file offset="0" name="mpr-15385.ic1" crc32="0x5A9B0AA0" />
+      </region>
+    </roms>
+  </game>
   <game name="orunners">
     <identity>
       <title>OutRunners</title>

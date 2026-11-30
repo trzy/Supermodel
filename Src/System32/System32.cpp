@@ -1147,20 +1147,37 @@ void CSystem32::UpdateInputs()
   }
   if (m_multi32)
   {
-    // OutRunners (MAME's orunners ports): P1_A shift up/down, P2_A DJ/music,
-    // << and >>; the second I/O chip, player 2's (who has no inputs yet). The
-    // A/D converter: wheel, accelerator, brake of each player (player 2's
-    // pedals in the second bank)
-    p1 = p2 = 0;
-    p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
-    p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
-    p2 |= sw(m_inputs->vr[0]) ? 0x01 : 0;
-    p2 |= sw(m_inputs->vr[1]) ? 0x02 : 0;
-    p2 |= sw(m_inputs->vr[2]) ? 0x04 : 0;
     service12 &= ~0x08;   // (coin 2 is on the second chip; start 2 on both)
     uint8_t service12B = 0;
     service12B |= sw(m_inputs->coin[1]) ? 0x04 : 0;
     service12B |= sw(m_inputs->start[1]) ? 0x10 : 0;
+    p1 = p2 = 0;
+    if (m_game.inputs & Game::INPUT_TWIN_JOYSTICKS)
+    {
+      // Title Fight (MAME's titlef ports): each player's two joysticks, the
+      // left glove on P1_A, the right on P2_A (player 2's on the second chip,
+      // who has no inputs yet); start 2 on the first chip only
+      auto stick = [&](const std::shared_ptr<CSwitchInput> &down, const std::shared_ptr<CSwitchInput> &up,
+                       const std::shared_ptr<CSwitchInput> &right, const std::shared_ptr<CSwitchInput> &left) -> uint8_t
+      {
+        return uint8_t((sw(down) ? 0x10 : 0) | (sw(up) ? 0x20 : 0) | (sw(right) ? 0x40 : 0) | (sw(left) ? 0x80 : 0));
+      };
+      p1 = stick(m_inputs->twinJoyDown1, m_inputs->twinJoyUp1, m_inputs->twinJoyRight1, m_inputs->twinJoyLeft1);
+      p2 = stick(m_inputs->twinJoyDown2, m_inputs->twinJoyUp2, m_inputs->twinJoyRight2, m_inputs->twinJoyLeft2);
+      service12B &= ~0x10;
+    }
+    else
+    {
+      // OutRunners (MAME's orunners ports): P1_A shift up/down, P2_A
+      // DJ/music, << and >>; the second I/O chip, player 2's (who has no
+      // inputs yet). The A/D converter: wheel, accelerator, brake of each
+      // player (player 2's pedals in the second bank)
+      p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
+      p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
+      p2 |= sw(m_inputs->vr[0]) ? 0x01 : 0;
+      p2 |= sw(m_inputs->vr[1]) ? 0x02 : 0;
+      p2 |= sw(m_inputs->vr[2]) ? 0x04 : 0;
+    }
     m_inputPorts[1][0] = 0xFF;
     m_inputPorts[1][1] = 0xFF;
     m_inputPorts[1][2] = 0xFF;
