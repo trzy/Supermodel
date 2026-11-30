@@ -42,6 +42,7 @@
  *  800000-801003   communication board
  *  810000-810FFF   dual-board games: RAM shared by the two boards (4 KB)
  *  818000-818003   dual-board games: which board (0 the main board, 1 the sub board)
+ *  A00000-A00007   Air Rescue's DSP board (main board: simulated, as MAME)
  *  C00000-C0001F   315-5296 I/O chip (low byte of each word, mirrored to CFFFFF)
  *  C00050-C00057   MSM6253 A/D converter (analog boards)
  *  C00040-C00057   three uPD4701A trackball counters (trackball board: SegaSonic)
@@ -287,7 +288,7 @@ void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
   case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
     if (!m_multi32)
       m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
-    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_dualRole == 0))   // MAME's radm_sw1_output (and F1 Exhaust Note's)
+    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_dualRole == 0))   // MAME's radm_sw1_output (and F1 Exhaust Note's, Air Rescue's)
       m_outputs->SetValue(OutputLampStart, BIT(data, 2));
     break;
   case 6:   // G: game specific outputs (SW2)
@@ -509,6 +510,28 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
   case 0xA:
     if (m_hasV25 && addr < 0xA01000)   // MB8421 dual-port RAM, low bytes
       return 0xFF00 | m_dualPortRAM[(addr & 0xFFF) >> 1];
+    if (m_arescueDSP && addr < 0xA00008)
+    {
+      // Air Rescue's DSP (MAME's arescue_dsp_r): a read of the third word
+      // runs the command in the first
+      const unsigned o = (addr & 7) >> 1;
+      if (o == 2)
+      {
+        switch (m_arescueDSPIO[0])
+        {
+        case 3:
+          m_arescueDSPIO[0] = 0x8000;
+          m_arescueDSPIO[1] = 0x0001;
+          break;
+        case 6:
+          m_arescueDSPIO[0] = uint16_t(4 * m_arescueDSPIO[1]);
+          break;
+        default:   // (0-2: nothing; the rest unknown)
+          break;
+        }
+      }
+      return m_arescueDSPIO[o];
+    }
     return 0xFFFF;
   case 0x8:
     // the dual-board games: the shared RAM, and which board this is (0 the
@@ -626,6 +649,11 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
   case 0xA:
     if (m_hasV25 && addr < 0xA01000 && (mask & 0x00FF))
       m_dualPortRAM[(addr & 0xFFF) >> 1] = uint8_t(data);
+    else if (m_arescueDSP && addr < 0xA00008)
+    {
+      uint16_t &w = m_arescueDSPIO[(addr & 7) >> 1];
+      w = combine(w);
+    }
     break;
   case 0xC:
   {
@@ -1135,7 +1163,39 @@ void CSystem32::UpdateInputs()
   service12 |= sw(m_inputs->coin[1]) ? 0x08 : 0;
   service12 |= sw(m_inputs->start[0]) ? 0x10 : 0;
   service12 |= sw(m_inputs->start[1]) ? 0x20 : 0;
-  if (m_dualRole >= 0)
+  if (m_arescue)
+  {
+    // Air Rescue (MAME's arescue ports): each board a flight stick, X
+    // (reversed), Y and Z, and two buttons (P1_A bits 0 and 1); the main
+    // board player 1's (coin 1), the sub board player 2's (coin 2, the
+    // second analog joystick, Z centred). No start buttons
+    service12 = 0;
+    const bool p2 = m_dualRole == 1;
+    const auto &ax = p2 ? m_inputs->analogJoy2X : m_inputs->analogJoyX;
+    const auto &ay = p2 ? m_inputs->analogJoy2Y : m_inputs->analogJoyY;
+    p1 |= sw(p2 ? m_inputs->analogJoy2Trigger1 : m_inputs->analogJoyTrigger1) ? 0x01 : 0;
+    p1 |= sw(p2 ? m_inputs->analogJoy2Trigger2 : m_inputs->analogJoyTrigger2) ? 0x02 : 0;
+    m_analog[0] = uint8_t(0xFF - (ax ? int(ax->value) : 0x80));
+    m_analog[1] = ay ? uint8_t(ay->value) : 0x80;
+    if (!p2)
+    {
+      service12 |= sw(m_inputs->service[0]) ? 0x01 : 0;
+      service12 |= sw(m_inputs->test[0]) ? 0x02 : 0;
+      // Z: the lever (Throttle Up/Down), or the throttle axis when it's mapped and moved
+      if (sw(m_inputs->throttleUp))
+        m_throttleLever = std::min(0xFF, m_throttleLever + 5);
+      if (sw(m_inputs->throttleDown))
+        m_throttleLever = std::max(0, m_throttleLever - 5);
+      int z = m_throttleLever;
+      if (m_inputs->throttle && m_inputs->throttle->value)
+        z = int(m_inputs->throttle->value);
+      m_analog[2] = uint8_t(z);
+    }
+    else
+      m_analog[2] = 0x80;
+    service12 |= sw(m_inputs->coin[m_dualRole]) ? 0x04 : 0;
+  }
+  else if (m_dualRole >= 0)
   {
     // F1 Exhaust Note (MAME's f1en ports): each board a wheel, pedals and
     // gear up and down (P1_A bits 0 and 1); the main board player 1's (coin
@@ -1567,6 +1627,7 @@ void CSystem32::Reset(void)
   for (auto &t : m_trackball)
     t = Trackball();
   m_trackballAxisValid = false;
+  m_throttleLever = 0x80;
 
   m_spriteRenderCount = 0;
   m_videoChip.Reset();
@@ -1675,6 +1736,8 @@ void CSystem32::SaveState(CBlockFile *SaveState)
   {
     SaveState->NewBlock("System 32 dual", __FILE__);
     SaveState->Write(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
+    SaveState->Write(m_arescueDSPIO);
+    SaveState->Write(m_throttleLever);
     m_sub->SaveState(SaveState);
   }
 }
@@ -1754,6 +1817,8 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   if (m_sub && Result::OKAY == SaveState->FindBlock("System 32 dual"))
   {
     SaveState->Read(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
+    SaveState->Read(m_arescueDSPIO);
+    SaveState->Read(m_throttleLever);
     m_sub->LoadState(SaveState);
   }
   UpdateIRQState();
@@ -1991,12 +2056,15 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
     m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
 
   // the dual-board games (MAME's sega_system32_dual_direct): a second board
-  // with the same ROMs, its shared RAM filled with FF (MAME's init_f1en)
-  const bool dual = game.name == "f1en" || game.parent == "f1en";
-  if (dual && m_dualRole < 0)
+  // with the same ROMs; the shared RAM filled with FF (MAME's init_f1en) or
+  // 0 (init_arescue). Air Rescue's DSP board is on the main board
+  const bool f1en = game.name == "f1en" || game.parent == "f1en";
+  m_arescue = game.name.rfind("arescue", 0) == 0 || game.parent == "arescue";
+  if ((f1en || m_arescue) && m_dualRole < 0)
   {
     m_dualRole = 0;
-    m_dualCommsRAM.assign(0x800, 0xFFFF);
+    m_arescueDSP = m_arescue;
+    m_dualCommsRAM.assign(0x800, f1en ? 0xFFFF : 0x0000);
     m_dualComms = m_dualCommsRAM.data();
     m_sub = std::make_unique<CSystem32>(m_config, m_inputs, nullptr);
     m_sub->m_dualRole = 1;

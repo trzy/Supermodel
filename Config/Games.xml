@@ -10274,6 +10274,69 @@
       </region>
     </roms>
   </game>
+  <game name="arescueu">
+    <identity>
+      <title>Air Rescue</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, throttle for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+        <input type="throttle" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- the same ROMs on both boards; the DSP's ROM (d7725.01) isn't used: its commands are simulated, as MAME -->
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
+        <file offset="0x020000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
+        <file offset="0x040000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
+        <file offset="0x060000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
+        <file offset="0x080000" name="epr-14539.ic6" crc32="0x1A1B5532" />
+        <file offset="0x0A0000" name="epr-14539.ic6" crc32="0x1A1B5532" />
+        <file offset="0x0C0000" name="epr-14539.ic6" crc32="0x1A1B5532" />
+        <file offset="0x0E0000" name="epr-14539.ic6" crc32="0x1A1B5532" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-14509.ic14" crc32="0xDAA5A356" />
+        <file offset="1" name="epr-14508.ic7" crc32="0x6702C14D" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14513.ic35" crc32="0xF9A884CD" />
+        <file offset="0x040000" name="epr-14513.ic35" crc32="0xF9A884CD" />
+        <file offset="0x080000" name="epr-14513.ic35" crc32="0xF9A884CD" />
+        <file offset="0x0C0000" name="epr-14513.ic35" crc32="0xF9A884CD" />
+        <file offset="0x100000" name="mpr-14512.ic31" crc32="0x9DA48051" />
+        <file offset="0x180000" name="mpr-14512.ic31" crc32="0x9DA48051" />
+        <file offset="0x200000" name="mpr-14511.ic26" crc32="0x074C53CC" />
+        <file offset="0x280000" name="mpr-14511.ic26" crc32="0x074C53CC" />
+        <file offset="0x300000" name="mpr-14510.ic22" crc32="0x5EA6D52D" />
+        <file offset="0x380000" name="mpr-14510.ic22" crc32="0x5EA6D52D" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1">
+        <file offset="0" name="mpr-14499.ic38" crc32="0xFADC4B2B" />
+        <file offset="1" name="mpr-14497.ic29" crc32="0xEBD7ED17" />
+        <file offset="2" name="mpr-14498.ic34" crc32="0xD4A764BD" />
+        <file offset="3" name="mpr-14496.ic25" crc32="0x737DA16C" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="mpr-14507.ic36" crc32="0xDB3F59EC" />
+        <file offset="1" name="mpr-14506.ic32" crc32="0x5DD8FB6B" />
+        <file offset="2" name="mpr-14505.ic27" crc32="0xBE142C1F" />
+        <file offset="3" name="mpr-14504.ic23" crc32="0x46DD038D" />
+        <file offset="4" name="mpr-14503.ic37" crc32="0x90556ACA" />
+        <file offset="5" name="mpr-14502.ic33" crc32="0x988555A9" />
+        <file offset="6" name="mpr-14501.ic28" crc32="0x4662BB41" />
+        <file offset="7" name="mpr-14500.ic24" crc32="0x0A064E9B" />
+      </region>
+    </roms>
+  </game>
   <game name="arabfgt">
     <identity>
       <title>Arabian Fight</title>

@@ -289,6 +289,14 @@ private:
   std::string Block(const char *name) const { return m_blockPrefix + name; }
   void      AddSubScreen();
 
+  // Air Rescue: the main board's 837-8341 DSP board at A00000, as MAME's
+  // simulation of it (arescue_dsp_r/w: four words, two commands), and the
+  // flight stick's third axis (Z) as a lever moved by Throttle Up/Down
+  bool      m_arescue = false;
+  bool      m_arescueDSP = false;
+  uint16_t  m_arescueDSPIO[4] = {};
+  int       m_throttleLever = 0x80;
+
   // The board: System 32 or Multi 32, and its clocks
   bool     m_multi32 = false;
   double   m_v60Hz = 0.0, m_z80Hz = 0.0, m_timer0Hz = 0.0;
