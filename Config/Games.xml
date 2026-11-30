@@ -10097,35 +10097,35 @@
         <patch region="maincpu" bits="8" offset="0xC15AB" value="0xD8" />
       </patches>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-16402a.ic8" crc32="0xC70DB239" />
-        <file offset="0x080000" name="epr-16402a.ic8" crc32="0xC70DB239" />
+        <file offset="0x000000" name="epr-16402a.ic8" crc32="0xC70DB239" size="0x80000" />
+        <file offset="0x080000" name="epr-16402a.ic8" crc32="0xC70DB239" size="0x80000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0" name="epr-16395.ic18" crc32="0xAC5A01D6" />
-        <file offset="1" name="epr-16394.ic9" crc32="0xC08C3A8A" />
+        <file offset="0" name="epr-16395.ic18" crc32="0xAC5A01D6" size="0x80000" />
+        <file offset="1" name="epr-16394.ic9" crc32="0xC08C3A8A" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
-        <file offset="0x040000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
-        <file offset="0x080000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
-        <file offset="0x0C0000" name="epr-16399.ic36" crc32="0xB09B2FE3" />
-        <file offset="0x100000" name="mpr-16398.ic35" crc32="0xFA710CA6" />
-        <file offset="0x200000" name="mpr-16397.ic34" crc32="0x6E96E0BE" />
-        <file offset="0x300000" name="mpr-16396.ic24" crc32="0xF69A2DC4" />
+        <file offset="0x000000" name="epr-16399.ic36" crc32="0xB09B2FE3" size="0x40000" />
+        <file offset="0x040000" name="epr-16399.ic36" crc32="0xB09B2FE3" size="0x40000" />
+        <file offset="0x080000" name="epr-16399.ic36" crc32="0xB09B2FE3" size="0x40000" />
+        <file offset="0x0C0000" name="epr-16399.ic36" crc32="0xB09B2FE3" size="0x40000" />
+        <file offset="0x100000" name="mpr-16398.ic35" crc32="0xFA710CA6" size="0x100000" />
+        <file offset="0x200000" name="mpr-16397.ic34" crc32="0x6E96E0BE" size="0x100000" />
+        <file offset="0x300000" name="mpr-16396.ic24" crc32="0xF69A2DC4" size="0x100000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-16404.ic14" crc32="0x11283807" />
-        <file offset="1" name="mpr-16403.ic5" crc32="0x02530A9B" />
+        <file offset="0" name="mpr-16404.ic14" crc32="0x11283807" size="0x200000" />
+        <file offset="1" name="mpr-16403.ic5" crc32="0x02530A9B" size="0x200000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-16405.ic32" crc32="0xB425F182" />
-        <file offset="0x000002" name="mpr-16407.ic30" crc32="0xBC49FFD9" />
-        <file offset="0x000004" name="mpr-16409.ic28" crc32="0xFE73660D" />
-        <file offset="0x000006" name="mpr-16411.ic26" crc32="0x71CABBC5" />
-        <file offset="0x800000" name="mpr-16406.ic31" crc32="0xB9ED73D6" />
-        <file offset="0x800002" name="mpr-16408.ic29" crc32="0x7B2F476B" />
-        <file offset="0x800004" name="mpr-16410.ic27" crc32="0x49C8F952" />
-        <file offset="0x800006" name="mpr-16412.ic25" crc32="0x105DC26E" />
+        <file offset="0x000000" name="mpr-16405.ic32" crc32="0xB425F182" size="0x200000" />
+        <file offset="0x000002" name="mpr-16407.ic30" crc32="0xBC49FFD9" size="0x200000" />
+        <file offset="0x000004" name="mpr-16409.ic28" crc32="0xFE73660D" size="0x200000" />
+        <file offset="0x000006" name="mpr-16411.ic26" crc32="0x71CABBC5" size="0x200000" />
+        <file offset="0x800000" name="mpr-16406.ic31" crc32="0xB9ED73D6" size="0x200000" />
+        <file offset="0x800002" name="mpr-16408.ic29" crc32="0x7B2F476B" size="0x200000" />
+        <file offset="0x800004" name="mpr-16410.ic27" crc32="0x49C8F952" size="0x200000" />
+        <file offset="0x800006" name="mpr-16412.ic25" crc32="0x105DC26E" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10148,59 +10148,59 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
-        <file offset="0x020000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
-        <file offset="0x040000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
-        <file offset="0x060000" name="epr-14961b.ic17" crc32="0xD9CD8885" />
-        <file offset="0x080000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
-        <file offset="0x0A0000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
-        <file offset="0x0C0000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
-        <file offset="0x0E0000" name="epr-14958b.ic8" crc32="0x0BE324A3" />
+        <file offset="0x000000" name="epr-14961b.ic17" crc32="0xD9CD8885" size="0x20000" />
+        <file offset="0x020000" name="epr-14961b.ic17" crc32="0xD9CD8885" size="0x20000" />
+        <file offset="0x040000" name="epr-14961b.ic17" crc32="0xD9CD8885" size="0x20000" />
+        <file offset="0x060000" name="epr-14961b.ic17" crc32="0xD9CD8885" size="0x20000" />
+        <file offset="0x080000" name="epr-14958b.ic8" crc32="0x0BE324A3" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14958b.ic8" crc32="0x0BE324A3" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14958b.ic8" crc32="0x0BE324A3" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14958b.ic8" crc32="0x0BE324A3" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-15148b.ic18" crc32="0xC477A9FD" />
-        <file offset="0x000001" name="epr-15147b.ic9" crc32="0x1BB676EA" />
-        <file offset="0x080000" name="epr-15148b.ic18" crc32="0xC477A9FD" />
-        <file offset="0x080001" name="epr-15147b.ic9" crc32="0x1BB676EA" />
+        <file offset="0x000000" name="epr-15148b.ic18" crc32="0xC477A9FD" size="0x40000" />
+        <file offset="0x000001" name="epr-15147b.ic9" crc32="0x1BB676EA" size="0x40000" />
+        <file offset="0x080000" name="epr-15148b.ic18" crc32="0xC477A9FD" size="0x40000" />
+        <file offset="0x080001" name="epr-15147b.ic9" crc32="0x1BB676EA" size="0x40000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x010000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x020000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x030000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x040000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x050000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x060000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x070000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x080000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x090000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x0A0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x0B0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x0C0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x0D0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x0E0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x0F0000" name="epr-14945.ic36" crc32="0x4781D4CB" />
-        <file offset="0x100000" name="mpr-14944.ic35" crc32="0xFD4D4B86" />
-        <file offset="0x200000" name="mpr-14943.ic34" crc32="0x24D40333" />
-        <file offset="0x300000" name="mpr-14942.ic24" crc32="0xA89B0E90" />
+        <file offset="0x000000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x010000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x020000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x030000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x040000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x050000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x060000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x070000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x080000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x090000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x0A0000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x0B0000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x0C0000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x0D0000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x0E0000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x0F0000" name="epr-14945.ic36" crc32="0x4781D4CB" size="0x10000" />
+        <file offset="0x100000" name="mpr-14944.ic35" crc32="0xFD4D4B86" size="0x100000" />
+        <file offset="0x200000" name="mpr-14943.ic34" crc32="0x24D40333" size="0x100000" />
+        <file offset="0x300000" name="mpr-14942.ic24" crc32="0xA89B0E90" size="0x100000" />
       </region>
       <!-- V25 protection CPU (on a sub board), encrypted -->
       <region name="mcu" stride="1" chunk_size="1">
-        <file offset="0" name="epr-14468-02.u3" crc32="0x77634DAA" />
+        <file offset="0" name="epr-14468-02.u3" crc32="0x77634DAA" size="0x10000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-14948.ic14" crc32="0x75050D4A" />
-        <file offset="1" name="mpr-14947.ic5" crc32="0xB53E62F4" />
+        <file offset="0" name="mpr-14948.ic14" crc32="0x75050D4A" size="0x200000" />
+        <file offset="1" name="mpr-14947.ic5" crc32="0xB53E62F4" size="0x200000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-14949.ic32" crc32="0x152C716C" />
-        <file offset="0x000002" name="mpr-14951.ic30" crc32="0xFDB1A534" />
-        <file offset="0x000004" name="mpr-14953.ic28" crc32="0x33BD1C15" />
-        <file offset="0x000006" name="mpr-14955.ic26" crc32="0xE42684AA" />
-        <file offset="0x800000" name="mpr-14950.ic31" crc32="0x15FD0026" />
-        <file offset="0x800002" name="mpr-14952.ic29" crc32="0x96F96613" />
-        <file offset="0x800004" name="mpr-14954.ic27" crc32="0x39B2AC9E" />
-        <file offset="0x800006" name="mpr-14956.ic25" crc32="0x298FCA50" />
+        <file offset="0x000000" name="mpr-14949.ic32" crc32="0x152C716C" size="0x200000" />
+        <file offset="0x000002" name="mpr-14951.ic30" crc32="0xFDB1A534" size="0x200000" />
+        <file offset="0x000004" name="mpr-14953.ic28" crc32="0x33BD1C15" size="0x200000" />
+        <file offset="0x000006" name="mpr-14955.ic26" crc32="0xE42684AA" size="0x200000" />
+        <file offset="0x800000" name="mpr-14950.ic31" crc32="0x15FD0026" size="0x200000" />
+        <file offset="0x800002" name="mpr-14952.ic29" crc32="0x96F96613" size="0x200000" />
+        <file offset="0x800004" name="mpr-14954.ic27" crc32="0x39B2AC9E" size="0x200000" />
+        <file offset="0x800006" name="mpr-14956.ic25" crc32="0x298FCA50" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10222,20 +10222,20 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14960a.ic17" crc32="0x87182FEA" />
-        <file offset="0x020000" name="epr-14960a.ic17" crc32="0x87182FEA" />
-        <file offset="0x040000" name="epr-14960a.ic17" crc32="0x87182FEA" />
-        <file offset="0x060000" name="epr-14960a.ic17" crc32="0x87182FEA" />
-        <file offset="0x080000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
-        <file offset="0x0A0000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
-        <file offset="0x0C0000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
-        <file offset="0x0E0000" name="epr-14957a.ic8" crc32="0xAB787CF4" />
+        <file offset="0x000000" name="epr-14960a.ic17" crc32="0x87182FEA" size="0x20000" />
+        <file offset="0x020000" name="epr-14960a.ic17" crc32="0x87182FEA" size="0x20000" />
+        <file offset="0x040000" name="epr-14960a.ic17" crc32="0x87182FEA" size="0x20000" />
+        <file offset="0x060000" name="epr-14960a.ic17" crc32="0x87182FEA" size="0x20000" />
+        <file offset="0x080000" name="epr-14957a.ic8" crc32="0xAB787CF4" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14957a.ic8" crc32="0xAB787CF4" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14957a.ic8" crc32="0xAB787CF4" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14957a.ic8" crc32="0xAB787CF4" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-15146a.ic18" crc32="0x7293D5C3" />
-        <file offset="0x000001" name="epr-15145a.ic9" crc32="0x0DA61782" />
-        <file offset="0x080000" name="epr-15146a.ic18" crc32="0x7293D5C3" />
-        <file offset="0x080001" name="epr-15145a.ic9" crc32="0x0DA61782" />
+        <file offset="0x000000" name="epr-15146a.ic18" crc32="0x7293D5C3" size="0x40000" />
+        <file offset="0x000001" name="epr-15145a.ic9" crc32="0x0DA61782" size="0x40000" />
+        <file offset="0x080000" name="epr-15146a.ic18" crc32="0x7293D5C3" size="0x40000" />
+        <file offset="0x080001" name="epr-15145a.ic9" crc32="0x0DA61782" size="0x40000" />
       </region>
     </roms>
   </game>
@@ -10257,20 +10257,20 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14959.ic17" crc32="0xF1929177" />
-        <file offset="0x020000" name="epr-14959.ic17" crc32="0xF1929177" />
-        <file offset="0x040000" name="epr-14959.ic17" crc32="0xF1929177" />
-        <file offset="0x060000" name="epr-14959.ic17" crc32="0xF1929177" />
-        <file offset="0x080000" name="epr-14946.ic8" crc32="0xEACAFE94" />
-        <file offset="0x0A0000" name="epr-14946.ic8" crc32="0xEACAFE94" />
-        <file offset="0x0C0000" name="epr-14946.ic8" crc32="0xEACAFE94" />
-        <file offset="0x0E0000" name="epr-14946.ic8" crc32="0xEACAFE94" />
+        <file offset="0x000000" name="epr-14959.ic17" crc32="0xF1929177" size="0x20000" />
+        <file offset="0x020000" name="epr-14959.ic17" crc32="0xF1929177" size="0x20000" />
+        <file offset="0x040000" name="epr-14959.ic17" crc32="0xF1929177" size="0x20000" />
+        <file offset="0x060000" name="epr-14959.ic17" crc32="0xF1929177" size="0x20000" />
+        <file offset="0x080000" name="epr-14946.ic8" crc32="0xEACAFE94" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14946.ic8" crc32="0xEACAFE94" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14946.ic8" crc32="0xEACAFE94" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14946.ic8" crc32="0xEACAFE94" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-14941.ic18" crc32="0x0FFB8203" />
-        <file offset="0x000001" name="epr-14940.ic9" crc32="0x3B5B3084" />
-        <file offset="0x080000" name="epr-14941.ic18" crc32="0x0FFB8203" />
-        <file offset="0x080001" name="epr-14940.ic9" crc32="0x3B5B3084" />
+        <file offset="0x000000" name="epr-14941.ic18" crc32="0x0FFB8203" size="0x40000" />
+        <file offset="0x000001" name="epr-14940.ic9" crc32="0x3B5B3084" size="0x40000" />
+        <file offset="0x080000" name="epr-14941.ic18" crc32="0x0FFB8203" size="0x40000" />
+        <file offset="0x080001" name="epr-14940.ic9" crc32="0x3B5B3084" size="0x40000" />
       </region>
     </roms>
   </game>
@@ -10294,46 +10294,46 @@
     <roms>
       <!-- the same ROMs on both boards; the DSP's ROM (d7725.01) isn't used: its commands are simulated, as MAME -->
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
-        <file offset="0x020000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
-        <file offset="0x040000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
-        <file offset="0x060000" name="epr-14540.ic13" crc32="0xC2B4E5D0" />
-        <file offset="0x080000" name="epr-14539.ic6" crc32="0x1A1B5532" />
-        <file offset="0x0A0000" name="epr-14539.ic6" crc32="0x1A1B5532" />
-        <file offset="0x0C0000" name="epr-14539.ic6" crc32="0x1A1B5532" />
-        <file offset="0x0E0000" name="epr-14539.ic6" crc32="0x1A1B5532" />
+        <file offset="0x000000" name="epr-14540.ic13" crc32="0xC2B4E5D0" size="0x20000" />
+        <file offset="0x020000" name="epr-14540.ic13" crc32="0xC2B4E5D0" size="0x20000" />
+        <file offset="0x040000" name="epr-14540.ic13" crc32="0xC2B4E5D0" size="0x20000" />
+        <file offset="0x060000" name="epr-14540.ic13" crc32="0xC2B4E5D0" size="0x20000" />
+        <file offset="0x080000" name="epr-14539.ic6" crc32="0x1A1B5532" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14539.ic6" crc32="0x1A1B5532" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14539.ic6" crc32="0x1A1B5532" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14539.ic6" crc32="0x1A1B5532" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0" name="epr-14509.ic14" crc32="0xDAA5A356" />
-        <file offset="1" name="epr-14508.ic7" crc32="0x6702C14D" />
+        <file offset="0" name="epr-14509.ic14" crc32="0xDAA5A356" size="0x80000" />
+        <file offset="1" name="epr-14508.ic7" crc32="0x6702C14D" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14513.ic35" crc32="0xF9A884CD" />
-        <file offset="0x040000" name="epr-14513.ic35" crc32="0xF9A884CD" />
-        <file offset="0x080000" name="epr-14513.ic35" crc32="0xF9A884CD" />
-        <file offset="0x0C0000" name="epr-14513.ic35" crc32="0xF9A884CD" />
-        <file offset="0x100000" name="mpr-14512.ic31" crc32="0x9DA48051" />
-        <file offset="0x180000" name="mpr-14512.ic31" crc32="0x9DA48051" />
-        <file offset="0x200000" name="mpr-14511.ic26" crc32="0x074C53CC" />
-        <file offset="0x280000" name="mpr-14511.ic26" crc32="0x074C53CC" />
-        <file offset="0x300000" name="mpr-14510.ic22" crc32="0x5EA6D52D" />
-        <file offset="0x380000" name="mpr-14510.ic22" crc32="0x5EA6D52D" />
+        <file offset="0x000000" name="epr-14513.ic35" crc32="0xF9A884CD" size="0x40000" />
+        <file offset="0x040000" name="epr-14513.ic35" crc32="0xF9A884CD" size="0x40000" />
+        <file offset="0x080000" name="epr-14513.ic35" crc32="0xF9A884CD" size="0x40000" />
+        <file offset="0x0C0000" name="epr-14513.ic35" crc32="0xF9A884CD" size="0x40000" />
+        <file offset="0x100000" name="mpr-14512.ic31" crc32="0x9DA48051" size="0x80000" />
+        <file offset="0x180000" name="mpr-14512.ic31" crc32="0x9DA48051" size="0x80000" />
+        <file offset="0x200000" name="mpr-14511.ic26" crc32="0x074C53CC" size="0x80000" />
+        <file offset="0x280000" name="mpr-14511.ic26" crc32="0x074C53CC" size="0x80000" />
+        <file offset="0x300000" name="mpr-14510.ic22" crc32="0x5EA6D52D" size="0x80000" />
+        <file offset="0x380000" name="mpr-14510.ic22" crc32="0x5EA6D52D" size="0x80000" />
       </region>
       <region name="tiles" stride="4" chunk_size="1">
-        <file offset="0" name="mpr-14499.ic38" crc32="0xFADC4B2B" />
-        <file offset="1" name="mpr-14497.ic29" crc32="0xEBD7ED17" />
-        <file offset="2" name="mpr-14498.ic34" crc32="0xD4A764BD" />
-        <file offset="3" name="mpr-14496.ic25" crc32="0x737DA16C" />
+        <file offset="0" name="mpr-14499.ic38" crc32="0xFADC4B2B" size="0x80000" />
+        <file offset="1" name="mpr-14497.ic29" crc32="0xEBD7ED17" size="0x80000" />
+        <file offset="2" name="mpr-14498.ic34" crc32="0xD4A764BD" size="0x80000" />
+        <file offset="3" name="mpr-14496.ic25" crc32="0x737DA16C" size="0x80000" />
       </region>
       <region name="sprites" stride="8" chunk_size="1">
-        <file offset="0" name="mpr-14507.ic36" crc32="0xDB3F59EC" />
-        <file offset="1" name="mpr-14506.ic32" crc32="0x5DD8FB6B" />
-        <file offset="2" name="mpr-14505.ic27" crc32="0xBE142C1F" />
-        <file offset="3" name="mpr-14504.ic23" crc32="0x46DD038D" />
-        <file offset="4" name="mpr-14503.ic37" crc32="0x90556ACA" />
-        <file offset="5" name="mpr-14502.ic33" crc32="0x988555A9" />
-        <file offset="6" name="mpr-14501.ic28" crc32="0x4662BB41" />
-        <file offset="7" name="mpr-14500.ic24" crc32="0x0A064E9B" />
+        <file offset="0" name="mpr-14507.ic36" crc32="0xDB3F59EC" size="0x100000" />
+        <file offset="1" name="mpr-14506.ic32" crc32="0x5DD8FB6B" size="0x100000" />
+        <file offset="2" name="mpr-14505.ic27" crc32="0xBE142C1F" size="0x100000" />
+        <file offset="3" name="mpr-14504.ic23" crc32="0x46DD038D" size="0x100000" />
+        <file offset="4" name="mpr-14503.ic37" crc32="0x90556ACA" size="0x100000" />
+        <file offset="5" name="mpr-14502.ic33" crc32="0x988555A9" size="0x100000" />
+        <file offset="6" name="mpr-14501.ic28" crc32="0x4662BB41" size="0x100000" />
+        <file offset="7" name="mpr-14500.ic24" crc32="0x0A064E9B" size="0x100000" />
       </region>
     </roms>
   </game>
@@ -10356,50 +10356,50 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x020000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x040000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x060000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x080000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x0A0000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x0C0000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
-        <file offset="0x0E0000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x000000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x020000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x040000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x060000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x080000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14609.ic8" crc32="0x6A43C7FB" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-14592.ic18" crc32="0xF7DFF316" />
-        <file offset="0x000001" name="epr-14591.ic9" crc32="0xBBD940FB" />
-        <file offset="0x080000" name="epr-14592.ic18" crc32="0xF7DFF316" />
-        <file offset="0x080001" name="epr-14591.ic9" crc32="0xBBD940FB" />
+        <file offset="0x000000" name="epr-14592.ic18" crc32="0xF7DFF316" size="0x40000" />
+        <file offset="0x000001" name="epr-14591.ic9" crc32="0xBBD940FB" size="0x40000" />
+        <file offset="0x080000" name="epr-14592.ic18" crc32="0xF7DFF316" size="0x40000" />
+        <file offset="0x080001" name="epr-14591.ic9" crc32="0xBBD940FB" size="0x40000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x020000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x040000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x060000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x080000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x0A0000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x0C0000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x0E0000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
-        <file offset="0x100000" name="mpr-14595f.ic35" crc32="0x5173D1AF" />
-        <file offset="0x200000" name="mpr-14594f.ic34" crc32="0x01777645" />
-        <file offset="0x300000" name="mpr-14593f.ic24" crc32="0xAA037047" />
+        <file offset="0x000000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x020000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x040000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x060000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x080000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14596.ic36" crc32="0xBD01FAEC" size="0x20000" />
+        <file offset="0x100000" name="mpr-14595f.ic35" crc32="0x5173D1AF" size="0x100000" />
+        <file offset="0x200000" name="mpr-14594f.ic34" crc32="0x01777645" size="0x100000" />
+        <file offset="0x300000" name="mpr-14593f.ic24" crc32="0xAA037047" size="0x100000" />
       </region>
       <region name="mcu" stride="1" chunk_size="1">
-        <file offset="0" name="epr-14468-01.u3" crc32="0xC3C591E4" />
+        <file offset="0" name="epr-14468-01.u3" crc32="0xC3C591E4" size="0x10000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-14599f.ic14" crc32="0x94F1CF10" />
-        <file offset="1" name="mpr-14598f.ic5" crc32="0x010656F3" />
+        <file offset="0" name="mpr-14599f.ic14" crc32="0x94F1CF10" size="0x200000" />
+        <file offset="1" name="mpr-14598f.ic5" crc32="0x010656F3" size="0x200000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-14600f.ic32" crc32="0xE860988A" />
-        <file offset="0x000002" name="mpr-14602.ic30" crc32="0x64524E4D" />
-        <file offset="0x000004" name="mpr-14604.ic28" crc32="0x5F8D5167" />
-        <file offset="0x000006" name="mpr-14606.ic26" crc32="0x7047F437" />
-        <file offset="0x800000" name="mpr-14601f.ic31" crc32="0xA2F3BB32" />
-        <file offset="0x800002" name="mpr-14603.ic29" crc32="0xF6CE494B" />
-        <file offset="0x800004" name="mpr-14605.ic27" crc32="0xAAF52697" />
-        <file offset="0x800006" name="mpr-14607.ic25" crc32="0xB70B0735" />
+        <file offset="0x000000" name="mpr-14600f.ic32" crc32="0xE860988A" size="0x200000" />
+        <file offset="0x000002" name="mpr-14602.ic30" crc32="0x64524E4D" size="0x200000" />
+        <file offset="0x000004" name="mpr-14604.ic28" crc32="0x5F8D5167" size="0x200000" />
+        <file offset="0x000006" name="mpr-14606.ic26" crc32="0x7047F437" size="0x200000" />
+        <file offset="0x800000" name="mpr-14601f.ic31" crc32="0xA2F3BB32" size="0x200000" />
+        <file offset="0x800002" name="mpr-14603.ic29" crc32="0xF6CE494B" size="0x200000" />
+        <file offset="0x800004" name="mpr-14605.ic27" crc32="0xAAF52697" size="0x200000" />
+        <file offset="0x800006" name="mpr-14607.ic25" crc32="0xB70B0735" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10423,45 +10423,45 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x020000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x040000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x060000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x080000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x0A0000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x0C0000" name="epr-15722.ic8" crc32="0x138141C0" />
-        <file offset="0x0E0000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x000000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x020000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x040000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x060000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x080000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15722.ic8" crc32="0x138141C0" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0" name="epr-15723.ic18" crc32="0x4FF40D39" />
-        <file offset="1" name="epr-15724.ic9" crc32="0x3FF8A052" />
+        <file offset="0" name="epr-15723.ic18" crc32="0x4FF40D39" size="0x80000" />
+        <file offset="1" name="epr-15724.ic9" crc32="0x3FF8A052" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x020000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x040000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x060000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x080000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x0A0000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x0C0000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x0E0000" name="epr-15725.ic36" crc32="0xEA1407D7" />
-        <file offset="0x100000" name="mpr-15627.ic35" crc32="0x8A8388C5" />
-        <file offset="0x200000" name="mpr-15626.ic34" crc32="0x83306D1E" />
-        <file offset="0x300000" name="mpr-15625.ic24" crc32="0x3CE82932" />
+        <file offset="0x000000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x020000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x040000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x060000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x080000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15725.ic36" crc32="0xEA1407D7" size="0x20000" />
+        <file offset="0x100000" name="mpr-15627.ic35" crc32="0x8A8388C5" size="0x100000" />
+        <file offset="0x200000" name="mpr-15626.ic34" crc32="0x83306D1E" size="0x100000" />
+        <file offset="0x300000" name="mpr-15625.ic24" crc32="0x3CE82932" size="0x100000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-15629.ic14" crc32="0x2C8DD96D" />
-        <file offset="1" name="mpr-15628.ic5" crc32="0x58D4CA40" />
+        <file offset="0" name="mpr-15629.ic14" crc32="0x2C8DD96D" size="0x200000" />
+        <file offset="1" name="mpr-15628.ic5" crc32="0x58D4CA40" size="0x200000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-15637.ic32" crc32="0xB6CF2F05" />
-        <file offset="0x000002" name="mpr-15635.ic30" crc32="0x70F2EB2B" />
-        <file offset="0x000004" name="mpr-15633.ic28" crc32="0x005DFED5" />
-        <file offset="0x000006" name="mpr-15631.ic26" crc32="0xC35E2F21" />
-        <file offset="0x800000" name="mpr-15636.ic31" crc32="0xD81CA97B" />
-        <file offset="0x800002" name="mpr-15634.ic29" crc32="0xB0C6C52A" />
-        <file offset="0x800004" name="mpr-15632.ic27" crc32="0x8476E52B" />
-        <file offset="0x800006" name="mpr-15630.ic25" crc32="0xBF7DD2F6" />
+        <file offset="0x000000" name="mpr-15637.ic32" crc32="0xB6CF2F05" size="0x200000" />
+        <file offset="0x000002" name="mpr-15635.ic30" crc32="0x70F2EB2B" size="0x200000" />
+        <file offset="0x000004" name="mpr-15633.ic28" crc32="0x005DFED5" size="0x200000" />
+        <file offset="0x000006" name="mpr-15631.ic26" crc32="0xC35E2F21" size="0x200000" />
+        <file offset="0x800000" name="mpr-15636.ic31" crc32="0xD81CA97B" size="0x200000" />
+        <file offset="0x800002" name="mpr-15634.ic29" crc32="0xB0C6C52A" size="0x200000" />
+        <file offset="0x800004" name="mpr-15632.ic27" crc32="0x8476E52B" size="0x200000" />
+        <file offset="0x800006" name="mpr-15630.ic25" crc32="0xBF7DD2F6" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10485,35 +10485,35 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-15246.ic8" crc32="0xC0BDCEEB" />
-        <file offset="0x080000" name="epr-15246.ic8" crc32="0xC0BDCEEB" />
+        <file offset="0x000000" name="epr-15246.ic8" crc32="0xC0BDCEEB" size="0x80000" />
+        <file offset="0x080000" name="epr-15246.ic8" crc32="0xC0BDCEEB" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x020000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x040000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x060000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x080000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x0A0000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x0C0000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x0E0000" name="epr-15243.ic36" crc32="0x08CA5F11" />
-        <file offset="0x100000" name="mpr-15242.ic35" crc32="0xFFB7D917" />
-        <file offset="0x200000" name="mpr-15241.ic34" crc32="0x8ECCC4FE" />
-        <file offset="0x300000" name="mpr-15240.ic24" crc32="0x867D59E8" />
+        <file offset="0x000000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x020000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x040000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x060000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x080000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15243.ic36" crc32="0x08CA5F11" size="0x20000" />
+        <file offset="0x100000" name="mpr-15242.ic35" crc32="0xFFB7D917" size="0x100000" />
+        <file offset="0x200000" name="mpr-15241.ic34" crc32="0x8ECCC4FE" size="0x100000" />
+        <file offset="0x300000" name="mpr-15240.ic24" crc32="0x867D59E8" size="0x100000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-15248.ic14" crc32="0x185B308B" />
-        <file offset="1" name="mpr-15247.ic5" crc32="0xBE21548C" />
+        <file offset="0" name="mpr-15248.ic14" crc32="0x185B308B" size="0x80000" />
+        <file offset="1" name="mpr-15247.ic5" crc32="0xBE21548C" size="0x80000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-15249.ic32" crc32="0x2B4371A8" />
-        <file offset="0x000002" name="mpr-15251.ic30" crc32="0xEFE2D689" />
-        <file offset="0x000004" name="mpr-15253.ic28" crc32="0x8356ED01" />
-        <file offset="0x000006" name="mpr-15255.ic26" crc32="0xFF04A5B0" />
-        <file offset="0x800000" name="mpr-15250.ic31" crc32="0xC5CAB71A" />
-        <file offset="0x800002" name="mpr-15252.ic29" crc32="0xF8885FEA" />
-        <file offset="0x800004" name="mpr-15254.ic27" crc32="0x7765424B" />
-        <file offset="0x800006" name="mpr-15256.ic25" crc32="0x44C36B62" />
+        <file offset="0x000000" name="mpr-15249.ic32" crc32="0x2B4371A8" size="0x200000" />
+        <file offset="0x000002" name="mpr-15251.ic30" crc32="0xEFE2D689" size="0x200000" />
+        <file offset="0x000004" name="mpr-15253.ic28" crc32="0x8356ED01" size="0x200000" />
+        <file offset="0x000006" name="mpr-15255.ic26" crc32="0xFF04A5B0" size="0x200000" />
+        <file offset="0x800000" name="mpr-15250.ic31" crc32="0xC5CAB71A" size="0x200000" />
+        <file offset="0x800002" name="mpr-15252.ic29" crc32="0xF8885FEA" size="0x200000" />
+        <file offset="0x800004" name="mpr-15254.ic27" crc32="0x7765424B" size="0x200000" />
+        <file offset="0x800006" name="mpr-15256.ic25" crc32="0x44C36B62" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10536,47 +10536,47 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14977a" crc32="0xE0D7E288" />
-        <file offset="0x020000" name="epr-14977a" crc32="0xE0D7E288" />
-        <file offset="0x040000" name="epr-14977a" crc32="0xE0D7E288" />
-        <file offset="0x060000" name="epr-14977a" crc32="0xE0D7E288" />
-        <file offset="0x080000" name="epr-14976a" crc32="0xE56F13BE" />
-        <file offset="0x0A0000" name="epr-14976a" crc32="0xE56F13BE" />
-        <file offset="0x0C0000" name="epr-14976a" crc32="0xE56F13BE" />
-        <file offset="0x0E0000" name="epr-14976a" crc32="0xE56F13BE" />
+        <file offset="0x000000" name="epr-14977a" crc32="0xE0D7E288" size="0x20000" />
+        <file offset="0x020000" name="epr-14977a" crc32="0xE0D7E288" size="0x20000" />
+        <file offset="0x040000" name="epr-14977a" crc32="0xE0D7E288" size="0x20000" />
+        <file offset="0x060000" name="epr-14977a" crc32="0xE0D7E288" size="0x20000" />
+        <file offset="0x080000" name="epr-14976a" crc32="0xE56F13BE" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14976a" crc32="0xE56F13BE" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14976a" crc32="0xE56F13BE" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14976a" crc32="0xE56F13BE" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-15011" crc32="0xB9F59F59" />
-        <file offset="0x000001" name="epr-15010" crc32="0x0C09C57B" />
-        <file offset="0x040000" name="epr-15011" crc32="0xB9F59F59" />
-        <file offset="0x040001" name="epr-15010" crc32="0x0C09C57B" />
-        <file offset="0x080000" name="epr-15011" crc32="0xB9F59F59" />
-        <file offset="0x080001" name="epr-15010" crc32="0x0C09C57B" />
-        <file offset="0x0C0000" name="epr-15011" crc32="0xB9F59F59" />
-        <file offset="0x0C0001" name="epr-15010" crc32="0x0C09C57B" />
+        <file offset="0x000000" name="epr-15011" crc32="0xB9F59F59" size="0x20000" />
+        <file offset="0x000001" name="epr-15010" crc32="0x0C09C57B" size="0x20000" />
+        <file offset="0x040000" name="epr-15011" crc32="0xB9F59F59" size="0x20000" />
+        <file offset="0x040001" name="epr-15010" crc32="0x0C09C57B" size="0x20000" />
+        <file offset="0x080000" name="epr-15011" crc32="0xB9F59F59" size="0x20000" />
+        <file offset="0x080001" name="epr-15010" crc32="0x0C09C57B" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15011" crc32="0xB9F59F59" size="0x20000" />
+        <file offset="0x0C0001" name="epr-15010" crc32="0x0C09C57B" size="0x20000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x020000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x040000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x060000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x080000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x0A0000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x0C0000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x0E0000" name="epr-14965" crc32="0x3A918CFE" />
-        <file offset="0x100000" name="mpr-14964" crc32="0x7FF581D5" />
-        <file offset="0x200000" name="mpr-14963" crc32="0x0974A60E" />
-        <file offset="0x300000" name="mpr-14962" crc32="0x6B2E694E" />
+        <file offset="0x000000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x020000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x040000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x060000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x080000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14965" crc32="0x3A918CFE" size="0x20000" />
+        <file offset="0x100000" name="mpr-14964" crc32="0x7FF581D5" size="0x100000" />
+        <file offset="0x200000" name="mpr-14963" crc32="0x0974A60E" size="0x100000" />
+        <file offset="0x300000" name="mpr-14962" crc32="0x6B2E694E" size="0x100000" />
       </region>
       <region name="sprites" stride="8" chunk_size="1">
-        <file offset="0" name="mpr-14973" crc32="0xB3C3FF6B" />
-        <file offset="1" name="mpr-14972" crc32="0x0C161374" />
-        <file offset="2" name="mpr-14971" crc32="0xDFCF6FDF" />
-        <file offset="3" name="mpr-14970" crc32="0xCAE3A745" />
-        <file offset="4" name="mpr-14969" crc32="0xC06B7C15" />
-        <file offset="5" name="mpr-14968" crc32="0xF413894A" />
-        <file offset="6" name="mpr-14967" crc32="0x5377FCE0" />
-        <file offset="7" name="mpr-14966" crc32="0xDFFBA2E9" />
+        <file offset="0" name="mpr-14973" crc32="0xB3C3FF6B" size="0x100000" />
+        <file offset="1" name="mpr-14972" crc32="0x0C161374" size="0x100000" />
+        <file offset="2" name="mpr-14971" crc32="0xDFCF6FDF" size="0x100000" />
+        <file offset="3" name="mpr-14970" crc32="0xCAE3A745" size="0x100000" />
+        <file offset="4" name="mpr-14969" crc32="0xC06B7C15" size="0x100000" />
+        <file offset="5" name="mpr-14968" crc32="0xF413894A" size="0x100000" />
+        <file offset="6" name="mpr-14967" crc32="0x5377FCE0" size="0x100000" />
+        <file offset="7" name="mpr-14966" crc32="0xDFFBA2E9" size="0x100000" />
       </region>
     </roms>
   </game>
@@ -10598,53 +10598,53 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x020000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x040000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x060000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x080000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x0A0000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x0C0000" name="epr-13693.ic21" crc32="0x3F09A211" />
-        <file offset="0x0E0000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x000000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x020000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x040000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x060000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x080000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x0A0000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x0C0000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
+        <file offset="0x0E0000" name="epr-13693.ic21" crc32="0x3F09A211" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0" name="epr-13525.ic37" crc32="0x62AD83A0" />
-        <file offset="1" name="epr-13526.ic38" crc32="0x59EA372A" />
+        <file offset="0" name="epr-13525.ic37" crc32="0x62AD83A0" size="0x80000" />
+        <file offset="1" name="epr-13526.ic38" crc32="0x59EA372A" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x020000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x040000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x060000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x080000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x0A0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x0C0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x0E0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
-        <file offset="0x100000" name="epr-13523.ic14" crc32="0xD5563697" />
-        <file offset="0x180000" name="epr-13523.ic14" crc32="0xD5563697" />
-        <file offset="0x200000" name="epr-13699.ic20" crc32="0x33FD2913" />
-        <file offset="0x280000" name="epr-13699.ic20" crc32="0x33FD2913" />
-        <file offset="0x300000" name="epr-13523.ic22" crc32="0xD5563697" />
-        <file offset="0x380000" name="epr-13523.ic22" crc32="0xD5563697" />
+        <file offset="0x000000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x020000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x040000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x060000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x080000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x0A0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x0C0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x0E0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" size="0x20000" />
+        <file offset="0x100000" name="epr-13523.ic14" crc32="0xD5563697" size="0x80000" />
+        <file offset="0x180000" name="epr-13523.ic14" crc32="0xD5563697" size="0x80000" />
+        <file offset="0x200000" name="epr-13699.ic20" crc32="0x33FD2913" size="0x80000" />
+        <file offset="0x280000" name="epr-13699.ic20" crc32="0x33FD2913" size="0x80000" />
+        <file offset="0x300000" name="epr-13523.ic22" crc32="0xD5563697" size="0x80000" />
+        <file offset="0x380000" name="epr-13523.ic22" crc32="0xD5563697" size="0x80000" />
       </region>
       <region name="tiles" stride="4" chunk_size="1">
-        <file offset="0" name="mpr-13519.ic3" crc32="0xBEDC9534" />
-        <file offset="2" name="mpr-13520.ic7" crc32="0x3532E91A" />
-        <file offset="1" name="mpr-13521.ic12" crc32="0xE9BCA903" />
-        <file offset="3" name="mpr-13522.ic18" crc32="0x25E04648" />
+        <file offset="0" name="mpr-13519.ic3" crc32="0xBEDC9534" size="0x80000" />
+        <file offset="2" name="mpr-13520.ic7" crc32="0x3532E91A" size="0x80000" />
+        <file offset="1" name="mpr-13521.ic12" crc32="0xE9BCA903" size="0x80000" />
+        <file offset="3" name="mpr-13522.ic18" crc32="0x25E04648" size="0x80000" />
       </region>
       <region name="sprites" stride="8" chunk_size="1">
-        <file offset="0" name="mpr-13511.ic1" crc32="0xF8F15B11" />
-        <file offset="1" name="mpr-13512.ic5" crc32="0xD0BE34A6" />
-        <file offset="2" name="mpr-13513.ic10" crc32="0xFEEF1982" />
-        <file offset="3" name="mpr-13514.ic16" crc32="0xD0F9EBD1" />
-        <file offset="4" name="mpr-13515.ic2" crc32="0x77BF2387" />
-        <file offset="5" name="mpr-13516.ic6" crc32="0x8C4BC62D" />
-        <file offset="6" name="mpr-13517.ic11" crc32="0x1D7D84A7" />
-        <file offset="7" name="mpr-13518.ic17" crc32="0x9EA4B15D" />
+        <file offset="0" name="mpr-13511.ic1" crc32="0xF8F15B11" size="0x100000" />
+        <file offset="1" name="mpr-13512.ic5" crc32="0xD0BE34A6" size="0x100000" />
+        <file offset="2" name="mpr-13513.ic10" crc32="0xFEEF1982" size="0x100000" />
+        <file offset="3" name="mpr-13514.ic16" crc32="0xD0F9EBD1" size="0x100000" />
+        <file offset="4" name="mpr-13515.ic2" crc32="0x77BF2387" size="0x100000" />
+        <file offset="5" name="mpr-13516.ic6" crc32="0x8C4BC62D" size="0x100000" />
+        <file offset="6" name="mpr-13517.ic11" crc32="0x1D7D84A7" size="0x100000" />
+        <file offset="7" name="mpr-13518.ic17" crc32="0x9EA4B15D" size="0x100000" />
       </region>
       <region name="eeprom" stride="1" chunk_size="1">
-        <file offset="0" name="eeprom-radm.ic76" crc32="0xB1737C06" />
+        <file offset="0" name="eeprom-radm.ic76" crc32="0xB1737C06" size="0x80" />
       </region>
     </roms>
   </game>
@@ -10667,52 +10667,52 @@
     <roms>
       <!-- the same ROMs on both boards -->
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x020000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x040000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x060000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x080000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x0A0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x0C0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
-        <file offset="0x0E0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" />
+        <file offset="0x000000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x020000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x040000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x060000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x080000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14452a.ic6" crc32="0xB5B4A9D9" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-14445.ic14" crc32="0xD06261AB" />
-        <file offset="0x000001" name="epr-14444.ic7" crc32="0x07724354" />
-        <file offset="0x080000" name="epr-14445.ic14" crc32="0xD06261AB" />
-        <file offset="0x080001" name="epr-14444.ic7" crc32="0x07724354" />
+        <file offset="0x000000" name="epr-14445.ic14" crc32="0xD06261AB" size="0x40000" />
+        <file offset="0x000001" name="epr-14444.ic7" crc32="0x07724354" size="0x40000" />
+        <file offset="0x080000" name="epr-14445.ic14" crc32="0xD06261AB" size="0x40000" />
+        <file offset="0x080001" name="epr-14444.ic7" crc32="0x07724354" size="0x40000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x020000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x040000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x060000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x080000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x0A0000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x0C0000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x0E0000" name="epr-14449.ic35" crc32="0x2D29699C" />
-        <file offset="0x100000" name="epr-14448.ic31" crc32="0x87CA1E8D" />
-        <file offset="0x180000" name="epr-14448.ic31" crc32="0x87CA1E8D" />
-        <file offset="0x200000" name="epr-14447.ic26" crc32="0xDB1CFCBD" />
-        <file offset="0x280000" name="epr-14447.ic26" crc32="0xDB1CFCBD" />
-        <file offset="0x300000" name="epr-14446.ic22" crc32="0x646EC2CB" />
-        <file offset="0x380000" name="epr-14446.ic22" crc32="0x646EC2CB" />
+        <file offset="0x000000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x020000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x040000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x060000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x080000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14449.ic35" crc32="0x2D29699C" size="0x20000" />
+        <file offset="0x100000" name="epr-14448.ic31" crc32="0x87CA1E8D" size="0x80000" />
+        <file offset="0x180000" name="epr-14448.ic31" crc32="0x87CA1E8D" size="0x80000" />
+        <file offset="0x200000" name="epr-14447.ic26" crc32="0xDB1CFCBD" size="0x80000" />
+        <file offset="0x280000" name="epr-14447.ic26" crc32="0xDB1CFCBD" size="0x80000" />
+        <file offset="0x300000" name="epr-14446.ic22" crc32="0x646EC2CB" size="0x80000" />
+        <file offset="0x380000" name="epr-14446.ic22" crc32="0x646EC2CB" size="0x80000" />
       </region>
       <region name="tiles" stride="4" chunk_size="1">
-        <file offset="0" name="mpr-14362.ic38" crc32="0xFB1C4E79" />
-        <file offset="2" name="mpr-14361.ic34" crc32="0xE3204BDA" />
-        <file offset="1" name="mpr-14360.ic29" crc32="0xC5E8DA79" />
-        <file offset="3" name="mpr-14359.ic25" crc32="0x70305C68" />
+        <file offset="0" name="mpr-14362.ic38" crc32="0xFB1C4E79" size="0x40000" />
+        <file offset="2" name="mpr-14361.ic34" crc32="0xE3204BDA" size="0x40000" />
+        <file offset="1" name="mpr-14360.ic29" crc32="0xC5E8DA79" size="0x40000" />
+        <file offset="3" name="mpr-14359.ic25" crc32="0x70305C68" size="0x40000" />
       </region>
       <region name="sprites" stride="8" chunk_size="1">
-        <file offset="0" name="mpr-14370.ic36" crc32="0xFDA78289" />
-        <file offset="1" name="mpr-14369.ic32" crc32="0x7765116D" />
-        <file offset="2" name="mpr-14368.ic27" crc32="0x5744A30E" />
-        <file offset="3" name="mpr-14367.ic23" crc32="0x77BB9003" />
-        <file offset="4" name="mpr-14366.ic37" crc32="0x21078E83" />
-        <file offset="5" name="mpr-14365.ic33" crc32="0x36913790" />
-        <file offset="6" name="mpr-14364.ic28" crc32="0x0FA12ECD" />
-        <file offset="7" name="mpr-14363.ic24" crc32="0xF3427A56" />
+        <file offset="0" name="mpr-14370.ic36" crc32="0xFDA78289" size="0x80000" />
+        <file offset="1" name="mpr-14369.ic32" crc32="0x7765116D" size="0x80000" />
+        <file offset="2" name="mpr-14368.ic27" crc32="0x5744A30E" size="0x80000" />
+        <file offset="3" name="mpr-14367.ic23" crc32="0x77BB9003" size="0x80000" />
+        <file offset="4" name="mpr-14366.ic37" crc32="0x21078E83" size="0x80000" />
+        <file offset="5" name="mpr-14365.ic33" crc32="0x36913790" size="0x80000" />
+        <file offset="6" name="mpr-14364.ic28" crc32="0x0FA12ECD" size="0x80000" />
+        <file offset="7" name="mpr-14363.ic24" crc32="0xF3427A56" size="0x80000" />
       </region>
     </roms>
   </game>
@@ -10739,43 +10739,43 @@
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
-        <file offset="0x020000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
-        <file offset="0x040000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
-        <file offset="0x060000" name="epr-15787c.ic17" crc32="0x25E3C27E" />
-        <file offset="0x080000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
-        <file offset="0x0A0000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
-        <file offset="0x0C0000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
-        <file offset="0x0E0000" name="epr-15786c.ic8" crc32="0xEFE9524C" />
+        <file offset="0x000000" name="epr-15787c.ic17" crc32="0x25E3C27E" size="0x20000" />
+        <file offset="0x020000" name="epr-15787c.ic17" crc32="0x25E3C27E" size="0x20000" />
+        <file offset="0x040000" name="epr-15787c.ic17" crc32="0x25E3C27E" size="0x20000" />
+        <file offset="0x060000" name="epr-15787c.ic17" crc32="0x25E3C27E" size="0x20000" />
+        <file offset="0x080000" name="epr-15786c.ic8" crc32="0xEFE9524C" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15786c.ic8" crc32="0xEFE9524C" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15786c.ic8" crc32="0xEFE9524C" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15786c.ic8" crc32="0xEFE9524C" size="0x20000" />
       </region>
       <region name="maincpu_data" stride="2" chunk_size="1">
-        <file offset="0x000000" name="epr-15781c.ic18" crc32="0x65B06C25" />
-        <file offset="0x000001" name="epr-15780c.ic9" crc32="0x2DB66FD2" />
-        <file offset="0x080000" name="epr-15781c.ic18" crc32="0x65B06C25" />
-        <file offset="0x080001" name="epr-15780c.ic9" crc32="0x2DB66FD2" />
+        <file offset="0x000000" name="epr-15781c.ic18" crc32="0x65B06C25" size="0x40000" />
+        <file offset="0x000001" name="epr-15780c.ic9" crc32="0x2DB66FD2" size="0x40000" />
+        <file offset="0x080000" name="epr-15781c.ic18" crc32="0x65B06C25" size="0x40000" />
+        <file offset="0x080001" name="epr-15780c.ic9" crc32="0x2DB66FD2" size="0x40000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0x000000" name="epr-15785.ic36" crc32="0x0FE7422E" />
-        <file offset="0x040000" name="epr-15785.ic36" crc32="0x0FE7422E" />
-        <file offset="0x080000" name="epr-15785.ic36" crc32="0x0FE7422E" />
-        <file offset="0x0C0000" name="epr-15785.ic36" crc32="0x0FE7422E" />
-        <file offset="0x100000" name="mpr-15784.ic35" crc32="0x42F06714" />
-        <file offset="0x200000" name="mpr-15783.ic34" crc32="0xE4220EEA" />
-        <file offset="0x300000" name="mpr-15782.ic33" crc32="0xCF56B5A0" />
+        <file offset="0x000000" name="epr-15785.ic36" crc32="0x0FE7422E" size="0x40000" />
+        <file offset="0x040000" name="epr-15785.ic36" crc32="0x0FE7422E" size="0x40000" />
+        <file offset="0x080000" name="epr-15785.ic36" crc32="0x0FE7422E" size="0x40000" />
+        <file offset="0x0C0000" name="epr-15785.ic36" crc32="0x0FE7422E" size="0x40000" />
+        <file offset="0x100000" name="mpr-15784.ic35" crc32="0x42F06714" size="0x100000" />
+        <file offset="0x200000" name="mpr-15783.ic34" crc32="0xE4220EEA" size="0x100000" />
+        <file offset="0x300000" name="mpr-15782.ic33" crc32="0xCF56B5A0" size="0x100000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-15789.ic14" crc32="0x4378F12B" />
-        <file offset="1" name="mpr-15788.ic5" crc32="0xA6ED5D7A" />
+        <file offset="0" name="mpr-15789.ic14" crc32="0x4378F12B" size="0x100000" />
+        <file offset="1" name="mpr-15788.ic5" crc32="0xA6ED5D7A" size="0x100000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-15790.ic32" crc32="0xC69D51B1" />
-        <file offset="0x000002" name="mpr-15792.ic30" crc32="0x1006BB67" />
-        <file offset="0x000004" name="mpr-15794.ic28" crc32="0x8672B480" />
-        <file offset="0x000006" name="mpr-15796.ic26" crc32="0x95B8011C" />
-        <file offset="0x800000" name="mpr-15791.ic31" crc32="0x42217066" />
-        <file offset="0x800002" name="mpr-15793.ic29" crc32="0x75BAFE55" />
-        <file offset="0x800004" name="mpr-15795.ic27" crc32="0x7F3DAD30" />
-        <file offset="0x800006" name="mpr-15797.ic25" crc32="0x013C6CAB" />
+        <file offset="0x000000" name="mpr-15790.ic32" crc32="0xC69D51B1" size="0x200000" />
+        <file offset="0x000002" name="mpr-15792.ic30" crc32="0x1006BB67" size="0x200000" />
+        <file offset="0x000004" name="mpr-15794.ic28" crc32="0x8672B480" size="0x200000" />
+        <file offset="0x000006" name="mpr-15796.ic26" crc32="0x95B8011C" size="0x200000" />
+        <file offset="0x800000" name="mpr-15791.ic31" crc32="0x42217066" size="0x100000" />
+        <file offset="0x800002" name="mpr-15793.ic29" crc32="0x75BAFE55" size="0x100000" />
+        <file offset="0x800004" name="mpr-15795.ic27" crc32="0x7F3DAD30" size="0x100000" />
+        <file offset="0x800006" name="mpr-15797.ic25" crc32="0x013C6CAB" size="0x100000" />
       </region>
     </roms>
   </game>
@@ -10801,31 +10801,31 @@
     <roms>
       <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice -->
       <region name="maincpu" stride="4" chunk_size="2">
-        <file offset="0x000000" name="epr-16512.37" crc32="0x1A7DE085" />
-        <file offset="0x000002" name="epr-16513.40" crc32="0x603DEE75" />
-        <file offset="0x080000" name="epr-16512.37" crc32="0x1A7DE085" />
-        <file offset="0x080002" name="epr-16513.40" crc32="0x603DEE75" />
+        <file offset="0x000000" name="epr-16512.37" crc32="0x1A7DE085" size="0x40000" />
+        <file offset="0x000002" name="epr-16513.40" crc32="0x603DEE75" size="0x40000" />
+        <file offset="0x080000" name="epr-16512.37" crc32="0x1A7DE085" size="0x40000" />
+        <file offset="0x080002" name="epr-16513.40" crc32="0x603DEE75" size="0x40000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0" name="epr-16505" crc32="0xEEB90A07" />
+        <file offset="0" name="epr-16505" crc32="0xEEB90A07" size="0x20000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-16503" crc32="0xAC1B6F1A" />
-        <file offset="1" name="mpr-16504" crc32="0x7C61FCD8" />
+        <file offset="0" name="mpr-16503" crc32="0xAC1B6F1A" size="0x80000" />
+        <file offset="1" name="mpr-16504" crc32="0x7C61FCD8" size="0x80000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-16495" crc32="0x6E5F26BE" />
-        <file offset="0x000002" name="mpr-16497" crc32="0x42AB5859" />
-        <file offset="0x000004" name="mpr-16499" crc32="0xA290EA36" />
-        <file offset="0x000006" name="mpr-16501" crc32="0xF1566620" />
-        <file offset="0x800000" name="mpr-16496" crc32="0xD9D27247" />
-        <file offset="0x800002" name="mpr-16498" crc32="0xC022A991" />
-        <file offset="0x800004" name="mpr-16500" crc32="0x452C0BE3" />
-        <file offset="0x800006" name="mpr-16502" crc32="0xFFC3147E" />
+        <file offset="0x000000" name="mpr-16495" crc32="0x6E5F26BE" size="0x200000" />
+        <file offset="0x000002" name="mpr-16497" crc32="0x42AB5859" size="0x200000" />
+        <file offset="0x000004" name="mpr-16499" crc32="0xA290EA36" size="0x200000" />
+        <file offset="0x000006" name="mpr-16501" crc32="0xF1566620" size="0x200000" />
+        <file offset="0x800000" name="mpr-16496" crc32="0xD9D27247" size="0x200000" />
+        <file offset="0x800002" name="mpr-16498" crc32="0xC022A991" size="0x200000" />
+        <file offset="0x800004" name="mpr-16500" crc32="0x452C0BE3" size="0x200000" />
+        <file offset="0x800006" name="mpr-16502" crc32="0xFFC3147E" size="0x200000" />
       </region>
       <region name="pcm" stride="1" chunk_size="1">
-        <file offset="0x000000" name="mpr-16506.1" crc32="0xE779F5ED" />
-        <file offset="0x200000" name="mpr-16507.2" crc32="0x31E068D3" />
+        <file offset="0x000000" name="mpr-16506.1" crc32="0xE779F5ED" size="0x200000" />
+        <file offset="0x200000" name="mpr-16507.2" crc32="0x31E068D3" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10851,33 +10851,33 @@
     <roms>
       <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice; data ROMs at 100000 -->
       <region name="maincpu" stride="4" chunk_size="2">
-        <file offset="0x000000" name="epr-15093.ic37" crc32="0x2ADC7A4B" />
-        <file offset="0x000002" name="epr-15094.ic40" crc32="0xBBB0AE73" />
-        <file offset="0x080000" name="epr-15093.ic37" crc32="0x2ADC7A4B" />
-        <file offset="0x080002" name="epr-15094.ic40" crc32="0xBBB0AE73" />
-        <file offset="0x100000" name="mpr-15018.ic36" crc32="0x3A98385E" />
-        <file offset="0x100002" name="mpr-15019.ic39" crc32="0x8BF4AC83" />
+        <file offset="0x000000" name="epr-15093.ic37" crc32="0x2ADC7A4B" size="0x40000" />
+        <file offset="0x000002" name="epr-15094.ic40" crc32="0xBBB0AE73" size="0x40000" />
+        <file offset="0x080000" name="epr-15093.ic37" crc32="0x2ADC7A4B" size="0x40000" />
+        <file offset="0x080002" name="epr-15094.ic40" crc32="0xBBB0AE73" size="0x40000" />
+        <file offset="0x100000" name="mpr-15018.ic36" crc32="0x3A98385E" size="0x80000" />
+        <file offset="0x100002" name="mpr-15019.ic39" crc32="0x8BF4AC83" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0" name="epr-15192.ic31" crc32="0x7524290B" />
+        <file offset="0" name="epr-15192.ic31" crc32="0x7524290B" size="0x20000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-15020.ic3" crc32="0xDE47006A" />
-        <file offset="1" name="mpr-15021.ic11" crc32="0x3677DB02" />
+        <file offset="0" name="mpr-15020.ic3" crc32="0xDE47006A" size="0x100000" />
+        <file offset="1" name="mpr-15021.ic11" crc32="0x3677DB02" size="0x100000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-15022.ic14" crc32="0xBAEE6FD5" />
-        <file offset="0x000002" name="mpr-15024.ic15" crc32="0xB9F339E2" />
-        <file offset="0x000004" name="mpr-15026.ic10" crc32="0xB72E8DF6" />
-        <file offset="0x000006" name="mpr-15028.ic38" crc32="0x183F6EB0" />
-        <file offset="0x800000" name="mpr-15023.ic22" crc32="0x230735ED" />
-        <file offset="0x800002" name="mpr-15025.ic23" crc32="0xDA4315CB" />
-        <file offset="0x800004" name="mpr-15027.ic18" crc32="0xB765EFB8" />
-        <file offset="0x800006" name="mpr-15029.ic41" crc32="0xCF8E3B2B" />
+        <file offset="0x000000" name="mpr-15022.ic14" crc32="0xBAEE6FD5" size="0x100000" />
+        <file offset="0x000002" name="mpr-15024.ic15" crc32="0xB9F339E2" size="0x100000" />
+        <file offset="0x000004" name="mpr-15026.ic10" crc32="0xB72E8DF6" size="0x100000" />
+        <file offset="0x000006" name="mpr-15028.ic38" crc32="0x183F6EB0" size="0x100000" />
+        <file offset="0x800000" name="mpr-15023.ic22" crc32="0x230735ED" size="0x100000" />
+        <file offset="0x800002" name="mpr-15025.ic23" crc32="0xDA4315CB" size="0x100000" />
+        <file offset="0x800004" name="mpr-15027.ic18" crc32="0xB765EFB8" size="0x100000" />
+        <file offset="0x800006" name="mpr-15029.ic41" crc32="0xCF8E3B2B" size="0x100000" />
       </region>
       <region name="pcm" stride="1" chunk_size="1">
-        <file offset="0x000000" name="mpr-15031.ic1" crc32="0x6AF139DC" />
-        <file offset="0x200000" name="mpr-15032.ic2" crc32="0x915D6096" />
+        <file offset="0x000000" name="mpr-15031.ic1" crc32="0x6AF139DC" size="0x100000" />
+        <file offset="0x200000" name="mpr-15032.ic2" crc32="0x915D6096" size="0x100000" />
       </region>
     </roms>
   </game>
@@ -10901,30 +10901,30 @@
     <roms>
       <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice -->
       <region name="maincpu" stride="4" chunk_size="2">
-        <file offset="0x000000" name="epr-15388.ic37" crc32="0xDB1EEFBD" />
-        <file offset="0x000002" name="epr-15389.ic40" crc32="0xDA9F60A3" />
-        <file offset="0x080000" name="epr-15388.ic37" crc32="0xDB1EEFBD" />
-        <file offset="0x080002" name="epr-15389.ic40" crc32="0xDA9F60A3" />
+        <file offset="0x000000" name="epr-15388.ic37" crc32="0xDB1EEFBD" size="0x40000" />
+        <file offset="0x000002" name="epr-15389.ic40" crc32="0xDA9F60A3" size="0x40000" />
+        <file offset="0x080000" name="epr-15388.ic37" crc32="0xDB1EEFBD" size="0x40000" />
+        <file offset="0x080002" name="epr-15389.ic40" crc32="0xDA9F60A3" size="0x40000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0" name="epr-15384.ic31" crc32="0x0F7D208D" />
+        <file offset="0" name="epr-15384.ic31" crc32="0x0F7D208D" size="0x20000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-15381.ic3" crc32="0x162CC4D6" />
-        <file offset="1" name="mpr-15382.ic11" crc32="0xFD03A130" />
+        <file offset="0" name="mpr-15381.ic3" crc32="0x162CC4D6" size="0x200000" />
+        <file offset="1" name="mpr-15382.ic11" crc32="0xFD03A130" size="0x200000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-15379.ic14" crc32="0xE5C74B11" />
-        <file offset="0x000002" name="mpr-15375.ic15" crc32="0x046A9B50" />
-        <file offset="0x000004" name="mpr-15371.ic10" crc32="0x999046C6" />
-        <file offset="0x000006" name="mpr-15373.ic38" crc32="0x9B3294D9" />
-        <file offset="0x800000" name="mpr-15380.ic22" crc32="0x6EA0E58D" />
-        <file offset="0x800002" name="mpr-15376.ic23" crc32="0xDE3E05C5" />
-        <file offset="0x800004" name="mpr-15372.ic18" crc32="0xC187C36A" />
-        <file offset="0x800006" name="mpr-15374.ic41" crc32="0xE026AAB0" />
+        <file offset="0x000000" name="mpr-15379.ic14" crc32="0xE5C74B11" size="0x200000" />
+        <file offset="0x000002" name="mpr-15375.ic15" crc32="0x046A9B50" size="0x200000" />
+        <file offset="0x000004" name="mpr-15371.ic10" crc32="0x999046C6" size="0x200000" />
+        <file offset="0x000006" name="mpr-15373.ic38" crc32="0x9B3294D9" size="0x200000" />
+        <file offset="0x800000" name="mpr-15380.ic22" crc32="0x6EA0E58D" size="0x200000" />
+        <file offset="0x800002" name="mpr-15376.ic23" crc32="0xDE3E05C5" size="0x200000" />
+        <file offset="0x800004" name="mpr-15372.ic18" crc32="0xC187C36A" size="0x200000" />
+        <file offset="0x800006" name="mpr-15374.ic41" crc32="0xE026AAB0" size="0x200000" />
       </region>
       <region name="pcm" stride="1" chunk_size="1">
-        <file offset="0" name="mpr-15385.ic1" crc32="0x5A9B0AA0" />
+        <file offset="0" name="mpr-15385.ic1" crc32="0x5A9B0AA0" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -10949,38 +10949,38 @@
     <roms>
       <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
       <region name="maincpu" stride="4" chunk_size="2">
-        <file offset="0x000000" name="epr-15620.ic37" crc32="0x84F5AD92" />
-        <file offset="0x000002" name="epr-15621.ic40" crc32="0xD98B765A" />
-        <file offset="0x040000" name="epr-15620.ic37" crc32="0x84F5AD92" />
-        <file offset="0x040002" name="epr-15621.ic40" crc32="0xD98B765A" />
-        <file offset="0x080000" name="epr-15620.ic37" crc32="0x84F5AD92" />
-        <file offset="0x080002" name="epr-15621.ic40" crc32="0xD98B765A" />
-        <file offset="0x0C0000" name="epr-15620.ic37" crc32="0x84F5AD92" />
-        <file offset="0x0C0002" name="epr-15621.ic40" crc32="0xD98B765A" />
-        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" />
-        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" />
+        <file offset="0x000000" name="epr-15620.ic37" crc32="0x84F5AD92" size="0x20000" />
+        <file offset="0x000002" name="epr-15621.ic40" crc32="0xD98B765A" size="0x20000" />
+        <file offset="0x040000" name="epr-15620.ic37" crc32="0x84F5AD92" size="0x20000" />
+        <file offset="0x040002" name="epr-15621.ic40" crc32="0xD98B765A" size="0x20000" />
+        <file offset="0x080000" name="epr-15620.ic37" crc32="0x84F5AD92" size="0x20000" />
+        <file offset="0x080002" name="epr-15621.ic40" crc32="0xD98B765A" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15620.ic37" crc32="0x84F5AD92" size="0x20000" />
+        <file offset="0x0C0002" name="epr-15621.ic40" crc32="0xD98B765A" size="0x20000" />
+        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" size="0x80000" />
+        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" size="0x80000" />
       </region>
       <region name="soundcpu" stride="1" chunk_size="1">
-        <file offset="0" name="epr-15550.ic31" crc32="0x0205D2ED" />
+        <file offset="0" name="epr-15550.ic31" crc32="0x0205D2ED" size="0x80000" />
       </region>
       <region name="tiles" stride="2" chunk_size="1">
-        <file offset="0" name="mpr-15548.ic3" crc32="0xB6470A66" />
-        <file offset="1" name="mpr-15549.ic11" crc32="0x81D12520" />
+        <file offset="0" name="mpr-15548.ic3" crc32="0xB6470A66" size="0x200000" />
+        <file offset="1" name="mpr-15549.ic11" crc32="0x81D12520" size="0x200000" />
       </region>
       <region name="sprites" stride="8" chunk_size="2">
-        <file offset="0x000000" name="mpr-15540.ic14" crc32="0xA10D72B4" />
-        <file offset="0x000002" name="mpr-15542.ic15" crc32="0x40952374" />
-        <file offset="0x000004" name="mpr-15544.ic10" crc32="0x39E3DF45" />
-        <file offset="0x000006" name="mpr-15546.ic38" crc32="0xE3FCC12C" />
-        <file offset="0x800000" name="mpr-15541.ic22" crc32="0xA2003C2D" />
-        <file offset="0x800002" name="mpr-15543.ic23" crc32="0x933E8E7B" />
-        <file offset="0x800004" name="mpr-15545.ic18" crc32="0x53DD0235" />
-        <file offset="0x800006" name="mpr-15547.ic41" crc32="0xEDCB2A43" />
+        <file offset="0x000000" name="mpr-15540.ic14" crc32="0xA10D72B4" size="0x200000" />
+        <file offset="0x000002" name="mpr-15542.ic15" crc32="0x40952374" size="0x200000" />
+        <file offset="0x000004" name="mpr-15544.ic10" crc32="0x39E3DF45" size="0x200000" />
+        <file offset="0x000006" name="mpr-15546.ic38" crc32="0xE3FCC12C" size="0x200000" />
+        <file offset="0x800000" name="mpr-15541.ic22" crc32="0xA2003C2D" size="0x200000" />
+        <file offset="0x800002" name="mpr-15543.ic23" crc32="0x933E8E7B" size="0x200000" />
+        <file offset="0x800004" name="mpr-15545.ic18" crc32="0x53DD0235" size="0x200000" />
+        <file offset="0x800006" name="mpr-15547.ic41" crc32="0xEDCB2A43" size="0x200000" />
       </region>
       <!-- MultiPCM samples -->
       <region name="pcm" stride="1" chunk_size="1">
-        <file offset="0x000000" name="mpr-15551.ic1" crc32="0x4894BC73" />
-        <file offset="0x200000" name="mpr-15552.ic2" crc32="0x1C4B5E73" />
+        <file offset="0x000000" name="mpr-15551.ic1" crc32="0x4894BC73" size="0x200000" />
+        <file offset="0x200000" name="mpr-15552.ic2" crc32="0x1C4B5E73" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -11005,16 +11005,16 @@
     <roms>
       <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
       <region name="maincpu" stride="4" chunk_size="2">
-        <file offset="0x000000" name="epr-15618.ic37" crc32="0x25647F76" />
-        <file offset="0x000002" name="epr-15619.ic40" crc32="0x2A558F95" />
-        <file offset="0x040000" name="epr-15618.ic37" crc32="0x25647F76" />
-        <file offset="0x040002" name="epr-15619.ic40" crc32="0x2A558F95" />
-        <file offset="0x080000" name="epr-15618.ic37" crc32="0x25647F76" />
-        <file offset="0x080002" name="epr-15619.ic40" crc32="0x2A558F95" />
-        <file offset="0x0C0000" name="epr-15618.ic37" crc32="0x25647F76" />
-        <file offset="0x0C0002" name="epr-15619.ic40" crc32="0x2A558F95" />
-        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" />
-        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" />
+        <file offset="0x000000" name="epr-15618.ic37" crc32="0x25647F76" size="0x20000" />
+        <file offset="0x000002" name="epr-15619.ic40" crc32="0x2A558F95" size="0x20000" />
+        <file offset="0x040000" name="epr-15618.ic37" crc32="0x25647F76" size="0x20000" />
+        <file offset="0x040002" name="epr-15619.ic40" crc32="0x2A558F95" size="0x20000" />
+        <file offset="0x080000" name="epr-15618.ic37" crc32="0x25647F76" size="0x20000" />
+        <file offset="0x080002" name="epr-15619.ic40" crc32="0x2A558F95" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15618.ic37" crc32="0x25647F76" size="0x20000" />
+        <file offset="0x0C0002" name="epr-15619.ic40" crc32="0x2A558F95" size="0x20000" />
+        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" size="0x80000" />
+        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" size="0x80000" />
       </region>
     </roms>
   </game>
@@ -11039,16 +11039,16 @@
     <roms>
       <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
       <region name="maincpu" stride="4" chunk_size="2">
-        <file offset="0x000000" name="epr-15616.ic37" crc32="0xFB550545" />
-        <file offset="0x000002" name="epr-15617.ic40" crc32="0x6BB741E0" />
-        <file offset="0x040000" name="epr-15616.ic37" crc32="0xFB550545" />
-        <file offset="0x040002" name="epr-15617.ic40" crc32="0x6BB741E0" />
-        <file offset="0x080000" name="epr-15616.ic37" crc32="0xFB550545" />
-        <file offset="0x080002" name="epr-15617.ic40" crc32="0x6BB741E0" />
-        <file offset="0x0C0000" name="epr-15616.ic37" crc32="0xFB550545" />
-        <file offset="0x0C0002" name="epr-15617.ic40" crc32="0x6BB741E0" />
-        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" />
-        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" />
+        <file offset="0x000000" name="epr-15616.ic37" crc32="0xFB550545" size="0x20000" />
+        <file offset="0x000002" name="epr-15617.ic40" crc32="0x6BB741E0" size="0x20000" />
+        <file offset="0x040000" name="epr-15616.ic37" crc32="0xFB550545" size="0x20000" />
+        <file offset="0x040002" name="epr-15617.ic40" crc32="0x6BB741E0" size="0x20000" />
+        <file offset="0x080000" name="epr-15616.ic37" crc32="0xFB550545" size="0x20000" />
+        <file offset="0x080002" name="epr-15617.ic40" crc32="0x6BB741E0" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15616.ic37" crc32="0xFB550545" size="0x20000" />
+        <file offset="0x0C0002" name="epr-15617.ic40" crc32="0x6BB741E0" size="0x20000" />
+        <file offset="0x100000" name="mpr-15538.ic36" crc32="0x93958820" size="0x80000" />
+        <file offset="0x100002" name="mpr-15539.ic39" crc32="0x219760FA" size="0x80000" />
       </region>
     </roms>
   </game>
