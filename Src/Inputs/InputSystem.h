@@ -989,7 +989,7 @@ public:
    */
   static std::string GetJoystickAxisCalibrationInstructions(unsigned axisNum, unsigned step);
 
-  static bool CalculateJoystickAxisCalibration(int posVal, int negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone);
+  static bool CalculateJoystickAxisCalibration(int posVal, int &negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone);
 
   void SetJoystickAxisCalibration(unsigned joyNum, unsigned axisNum, int minVal, int offVal, int maxVal, unsigned deadZone);
 

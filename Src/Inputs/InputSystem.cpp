@@ -2192,7 +2192,7 @@ std::string CInputSystem::GetJoystickAxisCalibrationInstructions(unsigned axisNu
   return s;
 }
 
-bool CInputSystem::CalculateJoystickAxisCalibration(int posVal, int negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone)
+bool CInputSystem::CalculateJoystickAxisCalibration(int posVal, int &negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone)
 {
   if (offMinVal <= 0 && offMaxVal >= 0)
     offVal = 0;
@@ -2205,6 +2205,25 @@ bool CInputSystem::CalculateJoystickAxisCalibration(int posVal, int negVal, int 
 
   unsigned posRange = abs(posVal - offVal);
   unsigned negRange = abs(negVal - offVal);
+
+  // A pedal on its own axis rests at one end, so steps 2 and 3 both record the released position and the
+  // axis has no negative side.  Use the released position (the one furthest from the pressed value) as
+  // both the min and off values, with a dead zone that just covers the jitter seen while released.
+  if (posRange > 0 && negRange * 10 < posRange)
+  {
+    int restVal = negVal;
+    if (abs(offMinVal - posVal) > abs(restVal - posVal))
+      restVal = offMinVal;
+    if (abs(offMaxVal - posVal) > abs(restVal - posVal))
+      restVal = offMaxVal;
+    negVal = restVal;
+    offVal = restVal;
+    unsigned pedalRange = abs(posVal - restVal);
+    unsigned jitter = max<unsigned>(abs(offMinVal - restVal), abs(offMaxVal - restVal));
+    deadZone = max<unsigned>(1, (unsigned)ceil(100.0 * (double)jitter / (double)pedalRange));
+    return pedalRange > 3000 && deadZone < 90;
+  }
+
   if (posRange == 0 || negRange == 0)
     return false;
   unsigned posOffRange = (unsigned)(posVal > offVal ? offMaxVal - offVal : offVal - offMinVal);
