@@ -306,7 +306,7 @@ void main(void)
 // output resolution. The quad is the sprite on screen within the inclusive
 // clip; the fragment shader maps the pixel back to the sprite's source pixels
 // as the hardware's zoom does (unfiltered: exactly, for each native pixel).
-// Records (8 x ivec4, see GPUFrame):
+// Records (10 x ivec4, see GPUFrame):
 //  0  left, top, width, height on screen
 //  1  flags (1 flip X, 2 flip Y, 4 8 bpp, 8 from sprite RAM, 16 indirect, 32 shadow), transparent value, X zoom, Y zoom (16.16)
 //  2  source width (words), height (rows), address, ROM bank
@@ -314,6 +314,7 @@ void main(void)
 //  4  exclusive clip left, right, top, bottom
 //  5  colour, indirect transparency mask, row end table offset (-1: none), sprite RAM snapshot base
 //  6, 7  the indirect palette (16 x 16 bit)
+//  8, 9  the sprites it joins edge to edge (record numbers, -1: none), filtered across
 static const char s_spriteVertexShader[] = R"glsl(
 #version 410 core
 
@@ -325,7 +326,7 @@ flat out int rec;
 
 void main(void)
 {
-  rec = (base + gl_InstanceID) * 8;
+  rec = (base + gl_InstanceID) * 10;
   ivec4 r0 = texelFetch(records, rec);
   ivec4 ci = texelFetch(records, rec + 3);
   vec2 lo = vec2(max(r0.x, ci.x), max(r0.y, ci.z));
@@ -351,7 +352,19 @@ flat in int rec;
 layout(location = 0) out uvec4 outTaps;
 layout(location = 1) out vec2  outWeights;
 
-ivec4 R0, R1, R2, R5, R6, R7;
+struct Rec { ivec4 r0, r1, r2, r5, r6, r7; };
+
+Rec Load(int at)
+{
+  Rec r;
+  r.r0 = texelFetch(records, at);
+  r.r1 = texelFetch(records, at + 1);
+  r.r2 = texelFetch(records, at + 2);
+  r.r5 = texelFetch(records, at + 5);
+  r.r6 = texelFetch(records, at + 6);
+  r.r7 = texelFetch(records, at + 7);
+  return r;
+}
 
 // i * zoom >> 16 without overflowing
 int Zoom(int i, int zoom)
@@ -359,51 +372,78 @@ int Zoom(int i, int zoom)
   return i * (zoom >> 16) + ((i * (zoom & 0xffff)) >> 16);
 }
 
-uint Word(int row, int w)
+uint Word(Rec R, int row, int w)
 {
-  int index = R2.z + row * R2.x + w;
-  if ((R1.x & 8) != 0)
-    return texelFetch(ram, R5.w + (index & 0x7fff)).r;
-  index = (R2.w << 20) | (index & 0xfffff);
+  int index = R.r2.z + row * R.r2.x + w;
+  if ((R.r1.x & 8) != 0)
+    return texelFetch(ram, R.r5.w + (index & 0x7fff)).r;
+  index = (R.r2.w << 20) | (index & 0xfffff);
   return index < romWords ? texelFetch(rom, index).r : 0u;
 }
 
-int Indirect(int i)
+int Indirect(Rec R, int i)
 {
-  ivec4 t = i < 8 ? R6 : R7;
+  ivec4 t = i < 8 ? R.r6 : R.r7;
   int v = t[(i & 7) >> 1];
   return ((i & 1) != 0) ? ((v >> 16) & 0xffff) : (v & 0xffff);
 }
 
 // The value the hardware draws for a source pixel, or -1 where nothing is
-int Pixel(int s, int row)
+int Pixel(Rec R, int s, int row)
 {
-  int flags = R1.x;
+  int flags = R.r1.x;
   bool bpp8 = (flags & 4) != 0;
   int ppw = bpp8 ? 4 : 8, bits = bpp8 ? 8 : 4, mask = bpp8 ? 0xff : 0x0f;
-  if (s < 0 || row < 0 || s >= ppw * R2.x || row >= R2.y)
+  if (s < 0 || row < 0 || s >= ppw * R.r2.x || row >= R.r2.y)
     return -1;
   int w = s / ppw, p = s - w * ppw;
-  if (R5.z >= 0 && w > int(texelFetch(rowEnds, R5.z + row).r))
+  if (R.r5.z >= 0 && w > int(texelFetch(rowEnds, R.r5.z + row).r))
     return -1;   // after the end code
-  int pix = int((Word(row, w) >> uint(32 - bits * (p + 1))) & uint(mask));
-  int trans = (p == 0 || p == ppw - 1) ? R1.y : 0;   // the first and last pixel of a word may be the end value
+  int pix = int((Word(R, row, w) >> uint(32 - bits * (p + 1))) & uint(mask));
+  int trans = (p == 0 || p == ppw - 1) ? R.r1.y : 0;   // the first and last pixel of a word may be the end value
   if (pix == trans)
     return -1;
   if ((flags & 16) == 0)
-    return pix == 0 ? -1 : (R5.x | pix);
-  int ind = bpp8 ? (Indirect(pix >> 4) | (pix & 0x0f)) : Indirect(pix);
-  return (ind & R5.y) == R5.y ? -1 : ind;
+    return pix == 0 ? -1 : (R.r5.x | pix);
+  int ind = bpp8 ? (Indirect(R, pix >> 4) | (pix & 0x0f)) : Indirect(R, pix);
+  return (ind & R.r5.y) == R.r5.y ? -1 : ind;
+}
+
+// A filter tap at source pixel a. Past the sprite's edge: the pixel of a
+// sprite it joins edge to edge (LinkSprites) at that place on screen, so that
+// the pieces of a big character filter as one; or, with none, the sprite's own
+// edge pixel (the tap clamped: past its edge would count as transparent and,
+// with the alpha test at 0.5, put the edge exactly where the quad's is anyway;
+// but a pixel centre on the edge would then come out at 0.5 (either way), and
+// two sprites side by side could leave a column that neither draws)
+int Tap(Rec R, ivec2 a, ivec2 lim)
+{
+  if (any(lessThan(a, ivec2(0))) || any(greaterThan(a, lim)))
+  {
+    // the tap's centre on screen (native pixels)
+    vec2 d = (vec2(a) + 0.5) * 65536.0 / vec2(R.r1.zw);
+    vec2 p = vec2((R.r1.x & 1) != 0 ? float(R.r0.x + R.r0.z) - d.x : float(R.r0.x) + d.x,
+                  (R.r1.x & 2) != 0 ? float(R.r0.y + R.r0.w) - d.y : float(R.r0.y) + d.y);
+    for (int k = 0; k < 8; k++)
+    {
+      int n = texelFetch(records, rec + 8 + (k >> 2))[k & 3];
+      if (n < 0)
+        break;
+      Rec N = Load(n * 10);
+      float ix = (N.r1.x & 1) != 0 ? float(N.r0.x + N.r0.z) - p.x : p.x - float(N.r0.x);
+      float iy = (N.r1.x & 2) != 0 ? float(N.r0.y + N.r0.w) - p.y : p.y - float(N.r0.y);
+      if (ix >= 0.0 && iy >= 0.0 && ix < float(N.r0.z) && iy < float(N.r0.w))
+        return Pixel(N, int(floor(ix * float(N.r1.z) / 65536.0)), int(floor(iy * float(N.r1.w) / 65536.0)));
+    }
+  }
+  ivec2 c = clamp(a, ivec2(0), lim);
+  return Pixel(R, c.x, c.y);
 }
 
 void main(void)
 {
-  R0 = texelFetch(records, rec);
-  R1 = texelFetch(records, rec + 1);
-  R2 = texelFetch(records, rec + 2);
-  R5 = texelFetch(records, rec + 5);
-  R6 = texelFetch(records, rec + 6);
-  R7 = texelFetch(records, rec + 7);
+  Rec R = Load(rec);
+  ivec4 R0 = R.r0, R1 = R.r1;
 
   vec2 n = gl_FragCoord.xy / scale;       // native pixels
   ivec2 np = ivec2(floor(n));
@@ -425,7 +465,7 @@ void main(void)
   vec2 f = vec2(0.0);
   if (!filtering)
   {
-    int pix = Pixel(Zoom(int(floor(ix)), R1.z), Zoom(int(floor(iy)), R1.w));
+    int pix = Pixel(R, Zoom(int(floor(ix)), R1.z), Zoom(int(floor(iy)), R1.w));
     if (pix < 0)
       discard;
     v = int[](pix, pix, pix, pix);
@@ -435,14 +475,8 @@ void main(void)
     vec2 u = vec2(ix * float(R1.z), iy * float(R1.w)) / 65536.0 - 0.5;
     ivec2 i0 = ivec2(floor(u));
     f = u - vec2(i0);
-    // the taps clamped to the sprite's source: past its edge would count as
-    // transparent and, with the alpha test at 0.5, put the edge exactly where
-    // the quad's is anyway; but a pixel centre on the edge would then come out
-    // at 0.5 (either way), and two sprites side by side could leave a column
-    // that neither draws
-    ivec2 lim = ivec2(((R1.x & 4) != 0 ? 4 : 8) * R2.x - 1, R2.y - 1);
-    ivec2 a0 = clamp(i0, ivec2(0), lim), a1 = clamp(i0 + 1, ivec2(0), lim);
-    v = int[](Pixel(a0.x, a0.y), Pixel(a1.x, a0.y), Pixel(a0.x, a1.y), Pixel(a1.x, a1.y));
+    ivec2 lim = ivec2(((R1.x & 4) != 0 ? 4 : 8) * R.r2.x - 1, R.r2.y - 1);
+    v = int[](Tap(R, i0, lim), Tap(R, i0 + ivec2(1, 0), lim), Tap(R, i0 + ivec2(0, 1), lim), Tap(R, i0 + ivec2(1, 1), lim));
     float a = mix(mix(v[0] >= 0 ? 1.0 : 0.0, v[1] >= 0 ? 1.0 : 0.0, f.x), mix(v[2] >= 0 ? 1.0 : 0.0, v[3] >= 0 ? 1.0 : 0.0, f.x), f.y);
     if (a < 0.5)
       discard;

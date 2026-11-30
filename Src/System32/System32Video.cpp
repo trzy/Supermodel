@@ -48,6 +48,7 @@
 #include "Supermodel.h"
 #include <algorithm>
 #include <cstring>
+#include <unordered_map>
 
 namespace
 {
@@ -443,7 +444,8 @@ void CSystem32Video::RecordSprite(int screen, const uint16_t *data, int left, in
     clipOut[0], clipOut[1], clipOut[2], clipOut[3],
     color, transmask, rowEnds, op.ramBase,
     Pair(indtable, 0), Pair(indtable, 2), Pair(indtable, 4), Pair(indtable, 6),
-    Pair(indtable, 8), Pair(indtable, 10), Pair(indtable, 12), Pair(indtable, 14)
+    Pair(indtable, 8), Pair(indtable, 10), Pair(indtable, 12), Pair(indtable, 14),
+    -1, -1, -1, -1, -1, -1, -1, -1    // the sprites it joins (LinkSprites)
   };
   m_records[screen].insert(m_records[screen].end(), rec, rec + System32GPUFrame::SPRITE_RECORD_INTS);
   op.count++;
@@ -647,6 +649,84 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
 }
 
 void CSystem32Video::RenderSpriteList()
+{
+  RunSpriteList();
+  if (m_record)
+    for (int s = 0; s < Screens(); s++)
+      LinkSprites(s);
+}
+
+// The sprites of the list just drawn that join another exactly, edge to edge
+// (a big character drawn in pieces): the same zoom, flips and shadow, one's
+// bottom edge on the other's top edge (or right on left), and overlapping
+// along it. The renderer filters across these edges, so that the pieces blend
+// as one picture, instead of each piece only within itself (a line at each
+// join when upscaled)
+void CSystem32Video::LinkSprites(int screen)
+{
+  constexpr int INTS = System32GPUFrame::SPRITE_RECORD_INTS;
+  constexpr int LINKS = 32, MAX_LINKS = System32GPUFrame::MAX_SPRITE_NEIGHBOURS;
+  if (m_ops[screen].empty() || m_ops[screen].back().type != System32GPUFrame::SpriteOp::DRAW)
+    return;
+  const System32GPUFrame::SpriteOp &op = m_ops[screen].back();
+  int32_t *rec = m_records[screen].data();
+  auto R = [&](int i) { return rec + size_t(i) * INTS; };
+  auto Key = [&](int i, int edge) { const int32_t *r = R(i); return (int64_t(edge) << 32) | uint32_t((r[4] & 0x23) | (r[6] << 8)); };
+  auto Same = [&](int a, int b) { const int32_t *x = R(a), *y = R(b); return (x[4] & 0x23) == (y[4] & 0x23) && x[6] == y[6] && x[7] == y[7] && !(x[4] & 0x20); };
+  auto Add = [&](int a, int b)
+  {
+    int32_t *l = R(a) + LINKS;
+    for (int k = 0; k < MAX_LINKS; k++)
+      if (l[k] < 0)
+      {
+        l[k] = b;
+        return;
+      }
+  };
+
+  // by the edge below (top + height) and to the right (left + width)
+  std::unordered_multimap<int64_t, int> below, right;
+  for (int i = op.first; i < op.first + op.count; i++)
+  {
+    const int32_t *r = R(i);
+    if (r[2] <= 0 || r[3] <= 0)
+      continue;
+    below.emplace(Key(i, r[1] + r[3]), i);
+    right.emplace(Key(i, r[0] + r[2]), i);
+  }
+  for (int i = op.first; i < op.first + op.count; i++)
+  {
+    const int32_t *r = R(i);
+    if (r[2] <= 0 || r[3] <= 0)
+      continue;
+    // a sprite above this one: its bottom on this one's top, overlapping in X
+    auto up = below.equal_range(Key(i, r[1]));
+    for (auto it = up.first; it != up.second; ++it)
+    {
+      const int j = it->second;
+      const int32_t *o = R(j);
+      if (j != i && Same(i, j) && o[0] < r[0] + r[2] && r[0] < o[0] + o[2])
+      {
+        Add(i, j);
+        Add(j, i);
+      }
+    }
+    // to the left: its right edge on this one's left
+    auto left = right.equal_range(Key(i, r[0]));
+    for (auto it = left.first; it != left.second; ++it)
+    {
+      const int j = it->second;
+      const int32_t *o = R(j);
+      if (j != i && Same(i, j) && o[1] < r[1] + r[3] && r[1] < o[1] + o[3])
+      {
+        Add(i, j);
+        Add(j, i);
+      }
+    }
+  }
+}
+
+void CSystem32Video::RunSpriteList()
 {
   const uint16_t *ram = m_mem.spriteRAM;
   const uint8_t *ctrl = m_mem.spriteControlLatched;

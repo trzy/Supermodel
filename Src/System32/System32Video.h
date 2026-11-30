@@ -137,6 +137,8 @@ private:
   void RecordSprite(int screen, const uint16_t *data, int left, int top, int clipIn[4], int clipOut[4], int color, int transmask,
                     const uint16_t indtable[16], unsigned bank, uint32_t addr, int hzoom, int vzoom);
   void ClearRecords();
+  void RunSpriteList();
+  void LinkSprites(int screen);
   bool m_record = false;
   bool m_resync[2] = { true, true };  // the renderer starts over from the engine's buffers
   uint32_t m_serial[2] = {};
