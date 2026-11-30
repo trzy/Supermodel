@@ -723,6 +723,22 @@ void CSystem32::SonicLevelLoad()
 }
 
 
+// Dark Edge's FD1149 protection board, which writes into work RAM: MAME's
+// darkedge_fd1149_vblank, at the start of each vblank (license BSD-3-Clause,
+// copyright holders Aaron Giles)
+void CSystem32::DarkEdgeVblank()
+{
+  Write16(0x20F072, 0);
+  Write16(0x20F082, 0);
+  if (Read8(0x20A12C) != 0)
+  {
+    Write8(0x20A12C, uint8_t(Read8(0x20A12C) - 1));
+    if (Read8(0x20A12C) == 0)
+      Write8(0x20A12E, 1);
+  }
+}
+
+
 /******************************************************************************
  Protection CPU (Golden Axe 2): V25 ROM at 00000 and F0000, the dual-port RAM
  at 10000
@@ -1148,6 +1164,20 @@ void CSystem32::UpdateInputs()
       v |= sw(m_inputs->guard[p]) ? 0x04 : 0;
       (p == 0 ? p1 : p2) = v;
     }
+    if (m_darkedgeProtection)
+    {
+      // Dark Edge (MAME's darkedge ports): buttons 1 and 2 on bits 1 and 2;
+      // 3 and 4 on the 8255's port B (Guard, Escape); 5 has no input yet
+      auto buttons = [&](int p) { return uint8_t((sw(m_inputs->punch[p]) ? 0x02 : 0) | (sw(m_inputs->kick[p]) ? 0x04 : 0)); };
+      p1 = uint8_t((p1 & 0xF0) | buttons(0));
+      p2 = uint8_t((p2 & 0xF0) | buttons(1));
+      uint8_t extra2 = 0;
+      extra2 |= sw(m_inputs->guard[0]) ? 0x20 : 0;
+      extra2 |= sw(m_inputs->escape[0]) ? 0x10 : 0;
+      extra2 |= sw(m_inputs->guard[1]) ? 0x01 : 0;
+      extra2 |= sw(m_inputs->escape[1]) ? 0x02 : 0;
+      m_extraPorts[1] = uint8_t(~extra2);
+    }
     if (m_brivalProtection)
     {
       // Burning Rival's buttons 4-6 on the 8255's port B (MAME's EXTRA2):
@@ -1299,6 +1329,8 @@ void CSystem32::RunFrame(void)
     {
       BuildVideoFrame();
       SignalV60IRQ(MAIN_IRQ_VBSTART);  // start of vblank
+      if (m_darkedgeProtection)
+        DarkEdgeVblank();
     }
 
     for (int s = 0; s < SLICES_PER_LINE; s++)
@@ -1696,8 +1728,10 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   // the 4-player board (8255 at C00060): with the V25 (Golden Axe 2, Arabian
   // Fight) or without (MAME's sega_system32_4p: Burning Rival)
   const bool brival = game.name == "brival" || game.parent == "brival";
-  m_has4Player = m_hasV25 || brival;
+  const bool darkedge = game.name == "darkedge" || game.parent == "darkedge";
+  m_has4Player = m_hasV25 || brival || darkedge;
   m_brivalProtection = brival;
+  m_darkedgeProtection = darkedge;
   // the trackball board (MAME's sega_system32_track) and SegaSonic's protection
   const bool sonic = game.name == "sonic" || game.parent == "sonic";
   m_hasTrackball = sonic;

@@ -10402,6 +10402,58 @@
       </region>
     </roms>
   </game>
+  <game name="darkedge">
+    <identity>
+      <title>Dark Edge</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without the V25, MAME's FD1149 protection simulation; buttons 1-4 on Punch, Kick,
+           Guard, Escape (button 5 has no input yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15246.ic8" crc32="0xC0BDCEEB" />
+        <file offset="0x080000" name="epr-15246.ic8" crc32="0xC0BDCEEB" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x020000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x040000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x060000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x080000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x0A0000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x0C0000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x0E0000" name="epr-15243.ic36" crc32="0x08CA5F11" />
+        <file offset="0x100000" name="mpr-15242.ic35" crc32="0xFFB7D917" />
+        <file offset="0x200000" name="mpr-15241.ic34" crc32="0x8ECCC4FE" />
+        <file offset="0x300000" name="mpr-15240.ic24" crc32="0x867D59E8" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15248.ic14" crc32="0x185B308B" />
+        <file offset="1" name="mpr-15247.ic5" crc32="0xBE21548C" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15249.ic32" crc32="0x2B4371A8" />
+        <file offset="0x000002" name="mpr-15251.ic30" crc32="0xEFE2D689" />
+        <file offset="0x000004" name="mpr-15253.ic28" crc32="0x8356ED01" />
+        <file offset="0x000006" name="mpr-15255.ic26" crc32="0xFF04A5B0" />
+        <file offset="0x800000" name="mpr-15250.ic31" crc32="0xC5CAB71A" />
+        <file offset="0x800002" name="mpr-15252.ic29" crc32="0xF8885FEA" />
+        <file offset="0x800004" name="mpr-15254.ic27" crc32="0x7765424B" />
+        <file offset="0x800006" name="mpr-15256.ic25" crc32="0x44C36B62" />
+      </region>
+    </roms>
+  </game>
   <game name="holo">
     <identity>
       <title>Holosseum</title>
