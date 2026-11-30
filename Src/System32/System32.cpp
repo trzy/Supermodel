@@ -535,8 +535,11 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
       const unsigned o = addr & 0xF;
       return uint16_t(IntControlRead(o) | (IntControlRead(o + 1) << 8));
     }
-    // random number generator (MAME: machine().rand())
-    m_random = m_random * 1103515245u + 12345u;
+    // random number generator: MAME's machine().rand(), the same generator
+    // and seed, so the games make the same random choices as in MAME (the
+    // voice after SegaSonic's player select). rand() returns the seed
+    // rotated by 16 bits; its low 16 bits are read
+    m_random = m_random * 1664525u + 1013904223u;
     return uint16_t(m_random >> 16);
   case 0xF:
     return uint16_t(m_maincpu[addr & 0xFFFFF] | (m_maincpu[(addr & 0xFFFFF) + 1] << 8));

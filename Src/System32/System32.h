@@ -244,7 +244,7 @@ private:
   uint8_t  m_inputPorts[2][8] = {};     // each I/O chip's ports A-H as read (active low)
   uint8_t  m_analog[8] = { 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80 };   // A/D inputs (Multi 32: 4-7 in the second bank)
   uint8_t  m_analogBank = 0;            // Multi 32: channels 2 and 3 from the second bank
-  uint32_t m_random = 0x12345678;
+  uint32_t m_random = 0x9D14ABD7;       // MAME's running_machine rand seed
   uint8_t  m_ppiControl = 0x9B;         // 8255 (4-player board): all ports input
   uint8_t  m_extraPorts[3] = { 0xFF, 0xFF, 0xFF };   // EXTRA1-3 (active low)
 
