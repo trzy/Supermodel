@@ -10274,6 +10274,72 @@
       </region>
     </roms>
   </game>
+  <game name="arabfgt">
+    <identity>
+      <title>Arabian Fight</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board with the V25 protection CPU (players 3 and 4 have no inputs yet); buttons 1 and 2 -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x020000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x040000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x060000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x080000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x0A0000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x0C0000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+        <file offset="0x0E0000" name="epr-14609.ic8" crc32="0x6A43C7FB" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-14592.ic18" crc32="0xF7DFF316" />
+        <file offset="0x000001" name="epr-14591.ic9" crc32="0xBBD940FB" />
+        <file offset="0x080000" name="epr-14592.ic18" crc32="0xF7DFF316" />
+        <file offset="0x080001" name="epr-14591.ic9" crc32="0xBBD940FB" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x020000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x040000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x060000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x080000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x0A0000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x0C0000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x0E0000" name="epr-14596.ic36" crc32="0xBD01FAEC" />
+        <file offset="0x100000" name="mpr-14595f.ic35" crc32="0x5173D1AF" />
+        <file offset="0x200000" name="mpr-14594f.ic34" crc32="0x01777645" />
+        <file offset="0x300000" name="mpr-14593f.ic24" crc32="0xAA037047" />
+      </region>
+      <region name="mcu" stride="1" chunk_size="1">
+        <file offset="0" name="epr-14468-01.u3" crc32="0xC3C591E4" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-14599f.ic14" crc32="0x94F1CF10" />
+        <file offset="1" name="mpr-14598f.ic5" crc32="0x010656F3" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-14600f.ic32" crc32="0xE860988A" />
+        <file offset="0x000002" name="mpr-14602.ic30" crc32="0x64524E4D" />
+        <file offset="0x000004" name="mpr-14604.ic28" crc32="0x5F8D5167" />
+        <file offset="0x000006" name="mpr-14606.ic26" crc32="0x7047F437" />
+        <file offset="0x800000" name="mpr-14601f.ic31" crc32="0xA2F3BB32" />
+        <file offset="0x800002" name="mpr-14603.ic29" crc32="0xF6CE494B" />
+        <file offset="0x800004" name="mpr-14605.ic27" crc32="0xAAF52697" />
+        <file offset="0x800006" name="mpr-14607.ic25" crc32="0xB70B0735" />
+      </region>
+    </roms>
+  </game>
   <game name="holo">
     <identity>
       <title>Holosseum</title>
