@@ -184,6 +184,7 @@ private:
   std::vector<uint8_t> m_spriteROM;     // 16 MB
   std::vector<uint8_t> m_mcuROM;        // 64 KB, V25 program (address lines unscrambled)
   std::vector<uint8_t> m_pcmROM;        // 4 MB, MultiPCM samples (Multi 32)
+  std::vector<uint16_t> m_eepromDefault;  // the EEPROM's default contents (region "eeprom"), if any
 
   // RAM
   std::vector<uint8_t>  m_workRAM;      // 64 KB (Multi 32: 128 KB)

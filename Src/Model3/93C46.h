@@ -40,6 +40,22 @@ class C93C46
 {
 public:
 	/*
+	 * SetContents(words, count):
+	 *
+	 * Sets the memory contents, e.g. to a default image (registers past
+	 * count are left unchanged).
+	 *
+	 * Parameters:
+	 *		words	16-bit register values, register 0 first.
+	 *		count	Number of registers (at most 64).
+	 */
+	void SetContents(const UINT16 *words, unsigned count)
+	{
+		for (unsigned i = 0; i < count && i < 64; i++)
+			regs[i] = words[i];
+	}
+
+	/*
 	 * SaveState(SaveState):
 	 *
 	 * Saves an image of the current device state.

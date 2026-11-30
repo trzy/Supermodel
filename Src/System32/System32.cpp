@@ -87,6 +87,7 @@
 #include "Graphics/SuperAA.h"
 #include "OSD/Video.h"
 #include "OSD/Audio.h"
+#include "OSD/Outputs.h"
 #include "Sound/MultiPCM.h"
 #include <algorithm>
 #include <cstring>
@@ -263,8 +264,15 @@ void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
   case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
     if (!m_multi32)
       m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
+    if (chip == 0 && m_outputs && m_game.name == "radm")   // MAME's radm_sw1_output
+      m_outputs->SetValue(OutputLampStart, BIT(data, 2));
     break;
   case 6:   // G: game specific outputs (SW2)
+    if (chip == 0 && m_outputs && m_game.name == "radm")   // MAME's radm_sw2_output: the lights and the wiper
+    {
+      m_outputs->SetValue(OutputLampView1, BIT(data, 0));
+      m_outputs->SetValue(OutputLampView2, BIT(data, 1));
+    }
     break;
   case 7:   // H: external tile bank; on the Multi 32's second chip, the EEPROM
     if (chip == 0)
@@ -1055,6 +1063,18 @@ void CSystem32::UpdateInputs()
         m_analog[p * 2 + 1] = uint8_t(m_inputs->analogGunY[p]->value);
     }
   }
+  else if (!m_multi32 && (m_game.inputs & Game::INPUT_VEHICLE))
+  {
+    // Rad Mobile (MAME's radm ports): P1_A bit 1 the lights, bit 2 the
+    // wiper (on VR1 and VR2); no start 2. The A/D converter: the wheel, the
+    // accelerator and the brake
+    p1 |= sw(m_inputs->vr[0]) ? 0x02 : 0;
+    p1 |= sw(m_inputs->vr[1]) ? 0x04 : 0;
+    service12 &= ~0x20;
+    m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
+    m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
+    m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
+  }
   else if (m_hasTrackball)
   {
     // SegaSonic (MAME's sonic ports): one button each (P1_A bit 0, P2_A bit
@@ -1504,6 +1524,8 @@ void CSystem32::LoadNVRAM(CBlockFile *NVRAM)
 void CSystem32::ClearNVRAM(void)
 {
   m_eeprom.Clear();
+  if (!m_eepromDefault.empty())
+    m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
 }
 
 
@@ -1522,7 +1544,7 @@ void CSystem32::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, 
 
 bool CSystem32::LoadROMs(const ROMSet &rom_set)
 {
-  auto load = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required) -> bool
+  auto load = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required, bool mirror = false) -> bool
   {
     dest.assign(size, 0xFF);
     ROM rom = rom_set.get_rom(region);
@@ -1533,6 +1555,15 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
       return !required;
     }
     rom.CopyTo(dest.data(), std::min(rom.size, size));
+    if (!mirror)
+      return true;
+    // a smaller graphics region repeats, as MAME masks the addresses with
+    // its size (Rad Mobile's 8 MB of sprites)
+    size_t regionSize = 1;
+    while (regionSize < rom.size)
+      regionSize <<= 1;
+    for (size_t at = regionSize; at < size; at += regionSize)
+      std::copy_n(dest.data(), std::min(regionSize, size - at), dest.data() + at);
     return true;
   };
   if (!load("maincpu", m_maincpu, 0x200000, true))
@@ -1552,6 +1583,17 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
     for (unsigned i = 0; i < 0x10000; i++)
       m_mcuROM[i] = raw[UnscrambleV25Address(i)];
   }
+  // a default EEPROM image (MAME's ROM_REGION16_BE "eeprom": big-endian
+  // words), used when there is no NVRAM file
+  ROM eeprom = rom_set.get_rom("eeprom");
+  m_eepromDefault.clear();
+  if (eeprom.size >= 2)
+  {
+    std::vector<uint8_t> raw(eeprom.size);
+    eeprom.CopyTo(raw.data(), raw.size());
+    for (size_t i = 0; i + 1 < raw.size() && m_eepromDefault.size() < 64; i += 2)
+      m_eepromDefault.push_back(uint16_t((raw[i] << 8) | raw[i + 1]));
+  }
   // the Z80's ROM: its size (a power of 2) is where the banks wrap
   ROM sound = rom_set.get_rom("soundcpu");
   size_t soundSize = 0x2000;
@@ -1561,8 +1603,8 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
   if (m_multi32 && !load("pcm", m_pcmROM, 0x400000, true))
     return false;
   return load("soundcpu", m_soundROM, std::max<size_t>(soundSize, 0xA000), true)
-      && load("tiles", m_tileROM, 0x400000, false)
-      && load("sprites", m_spriteROM, 0x1000000, false);
+      && load("tiles", m_tileROM, 0x400000, false, true)
+      && load("sprites", m_spriteROM, 0x1000000, false, true);
 }
 
 Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
@@ -1661,6 +1703,8 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_gpuFrame[0].spriteFilter = m_gpuFrame[1].spriteFilter = m_config["SpriteFilter"].ValueAsDefault<bool>(true);
 
   m_eeprom.Init();
+  if (!m_eepromDefault.empty())
+    m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
   return Result::OKAY;
 }
 

@@ -10274,6 +10274,74 @@
       </region>
     </roms>
   </game>
+  <game name="radm">
+    <identity>
+      <title>Rad Mobile</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1990</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; lights on VR1, wiper on VR2 -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x020000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x040000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x060000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x080000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x0A0000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x0C0000" name="epr-13693.ic21" crc32="0x3F09A211" />
+        <file offset="0x0E0000" name="epr-13693.ic21" crc32="0x3F09A211" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-13525.ic37" crc32="0x62AD83A0" />
+        <file offset="1" name="epr-13526.ic38" crc32="0x59EA372A" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x020000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x040000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x060000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x080000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x0A0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x0C0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x0E0000" name="epr-13527.ic9" crc32="0xA2E3FBBE" />
+        <file offset="0x100000" name="epr-13523.ic14" crc32="0xD5563697" />
+        <file offset="0x180000" name="epr-13523.ic14" crc32="0xD5563697" />
+        <file offset="0x200000" name="epr-13699.ic20" crc32="0x33FD2913" />
+        <file offset="0x280000" name="epr-13699.ic20" crc32="0x33FD2913" />
+        <file offset="0x300000" name="epr-13523.ic22" crc32="0xD5563697" />
+        <file offset="0x380000" name="epr-13523.ic22" crc32="0xD5563697" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1">
+        <file offset="0" name="mpr-13519.ic3" crc32="0xBEDC9534" />
+        <file offset="2" name="mpr-13520.ic7" crc32="0x3532E91A" />
+        <file offset="1" name="mpr-13521.ic12" crc32="0xE9BCA903" />
+        <file offset="3" name="mpr-13522.ic18" crc32="0x25E04648" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="mpr-13511.ic1" crc32="0xF8F15B11" />
+        <file offset="1" name="mpr-13512.ic5" crc32="0xD0BE34A6" />
+        <file offset="2" name="mpr-13513.ic10" crc32="0xFEEF1982" />
+        <file offset="3" name="mpr-13514.ic16" crc32="0xD0F9EBD1" />
+        <file offset="4" name="mpr-13515.ic2" crc32="0x77BF2387" />
+        <file offset="5" name="mpr-13516.ic6" crc32="0x8C4BC62D" />
+        <file offset="6" name="mpr-13517.ic11" crc32="0x1D7D84A7" />
+        <file offset="7" name="mpr-13518.ic17" crc32="0x9EA4B15D" />
+      </region>
+      <region name="eeprom" stride="1" chunk_size="1">
+        <file offset="0" name="eeprom-radm.ic76" crc32="0xB1737C06" />
+      </region>
+    </roms>
+  </game>
   <game name="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>
