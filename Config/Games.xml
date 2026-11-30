@@ -10340,6 +10340,68 @@
       </region>
     </roms>
   </game>
+  <game name="brival">
+    <identity>
+      <title>Burning Rival</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without the V25, MAME's protection simulation; buttons 1-4 on Punch, Kick, Guard,
+           Escape (buttons 5 and 6 have no inputs yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x020000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x040000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x060000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x080000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x0A0000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x0C0000" name="epr-15722.ic8" crc32="0x138141C0" />
+        <file offset="0x0E0000" name="epr-15722.ic8" crc32="0x138141C0" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-15723.ic18" crc32="0x4FF40D39" />
+        <file offset="1" name="epr-15724.ic9" crc32="0x3FF8A052" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x020000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x040000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x060000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x080000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x0A0000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x0C0000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x0E0000" name="epr-15725.ic36" crc32="0xEA1407D7" />
+        <file offset="0x100000" name="mpr-15627.ic35" crc32="0x8A8388C5" />
+        <file offset="0x200000" name="mpr-15626.ic34" crc32="0x83306D1E" />
+        <file offset="0x300000" name="mpr-15625.ic24" crc32="0x3CE82932" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15629.ic14" crc32="0x2C8DD96D" />
+        <file offset="1" name="mpr-15628.ic5" crc32="0x58D4CA40" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15637.ic32" crc32="0xB6CF2F05" />
+        <file offset="0x000002" name="mpr-15635.ic30" crc32="0x70F2EB2B" />
+        <file offset="0x000004" name="mpr-15633.ic28" crc32="0x005DFED5" />
+        <file offset="0x000006" name="mpr-15631.ic26" crc32="0xC35E2F21" />
+        <file offset="0x800000" name="mpr-15636.ic31" crc32="0xD81CA97B" />
+        <file offset="0x800002" name="mpr-15634.ic29" crc32="0xB0C6C52A" />
+        <file offset="0x800004" name="mpr-15632.ic27" crc32="0x8476E52B" />
+        <file offset="0x800006" name="mpr-15630.ic25" crc32="0xBF7DD2F6" />
+      </region>
+    </roms>
+  </game>
   <game name="holo">
     <identity>
       <title>Holosseum</title>

@@ -479,6 +479,10 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     return uint16_t(m_maincpu[addr] | (m_maincpu[addr + 1] << 8));
   case 0x2:
   {
+    // Burning Rival's protection board writes into work RAM: MAME's
+    // brival_protection_r gives 0 for 20BA00, 20BA04 and 20BA06 (word reads)
+    if (m_brivalProtection && mask == 0xFFFF && (addr == 0x20BA00 || addr == 0x20BA04 || addr == 0x20BA06))
+      return 0;
     const uint32_t a = addr & uint32_t(m_workRAM.size() - 1);
     return uint16_t(m_workRAM[a] | (m_workRAM[a + 1] << 8));
   }
@@ -1144,6 +1148,15 @@ void CSystem32::UpdateInputs()
       v |= sw(m_inputs->guard[p]) ? 0x04 : 0;
       (p == 0 ? p1 : p2) = v;
     }
+    if (m_brivalProtection)
+    {
+      // Burning Rival's buttons 4-6 on the 8255's port B (MAME's EXTRA2):
+      // button 4 on Escape; Supermodel has no inputs for 5 and 6 yet
+      uint8_t extra2 = 0;
+      extra2 |= sw(m_inputs->escape[0]) ? 0x20 : 0;
+      extra2 |= sw(m_inputs->escape[1]) ? 0x01 : 0;
+      m_extraPorts[1] = uint8_t(~extra2);
+    }
   }
   if (m_multi32)
   {
@@ -1680,8 +1693,11 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_v60.SetFetchRegion(0xF00000, 0x100000, &m_maincpu[0]);
 
   m_soundBus.board = this;
-  // the 4-player board (8255 at C00060) carries the V25
-  m_has4Player = m_hasV25;
+  // the 4-player board (8255 at C00060): with the V25 (Golden Axe 2, Arabian
+  // Fight) or without (MAME's sega_system32_4p: Burning Rival)
+  const bool brival = game.name == "brival" || game.parent == "brival";
+  m_has4Player = m_hasV25 || brival;
+  m_brivalProtection = brival;
   // the trackball board (MAME's sega_system32_track) and SegaSonic's protection
   const bool sonic = game.name == "sonic" || game.parent == "sonic";
   m_hasTrackball = sonic;
