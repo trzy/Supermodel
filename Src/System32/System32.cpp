@@ -1050,7 +1050,8 @@ void CSystem32::CSoundBus::IOWrite8(UINT32 addr, UINT8 data)
     if (b.m_multiPCM)
     {
       b.UpdateStream(STREAM_PCM);
-      b.SetPCMBank(data);
+      // Stadium Cross sets both banks from bits 0-2 (MAME's scross_bank_w)
+      b.SetPCMBank(b.m_scross ? uint8_t((data & 7) | ((data & 7) << 3)) : data);
     }
     else
       b.m_soundBank = (b.m_soundBank & 0x3F) | ((data & 0x04) << 4) | ((data & 0x03) << 7);
@@ -1230,6 +1231,16 @@ void CSystem32::UpdateInputs()
       }
       service12B &= ~0x10;
     }
+    else if (m_scross)
+    {
+      // Stadium Cross (MAME's scross ports): P1_A attack, wheelie (active
+      // high: set when not pressed, as the port is inverted below) and brake,
+      // on VR1, VR2 and the brake pedal; player 2's on the second chip (no
+      // inputs yet: its wheelie released too). The A/D converter below
+      p1 |= sw(m_inputs->vr[0]) ? 0x01 : 0;
+      p1 |= sw(m_inputs->vr[1]) ? 0 : 0x02;
+      p1 |= (m_inputs->brake && m_inputs->brake->value >= 0x40) ? 0x04 : 0;
+    }
     else
     {
       // OutRunners (MAME's orunners ports): P1_A shift up/down, P2_A
@@ -1252,6 +1263,14 @@ void CSystem32::UpdateInputs()
     m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
     m_analog[3] = 0x80;
     m_analog[6] = m_analog[7] = 0;
+    if (m_scross)
+    {
+      // each player's handlebar (reversed) and throttle; player 2's centred
+      m_inputPorts[1][0] = uint8_t(~0x02);
+      m_analog[0] = uint8_t(0xFF - m_analog[0]);
+      m_analog[2] = 0x80;
+      m_analog[3] = 0;
+    }
   }
   m_inputPorts[0][0] = uint8_t(~p1);
   m_inputPorts[0][1] = uint8_t(~p2);
@@ -1752,6 +1771,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   const bool darkedge = game.name == "darkedge" || game.parent == "darkedge";
   // (and the Multi 32's 6-player board: Hard Dunk)
   const bool harddunk = game.name == "harddunk" || game.parent == "harddunk";
+  m_scross = game.name == "scross" || game.parent == "scross";
   m_has4Player = m_hasV25 || brival || darkedge || harddunk;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;

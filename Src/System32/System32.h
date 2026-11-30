@@ -260,6 +260,7 @@ private:
   bool      m_sonicProtection = false;  // SegaSonic rev. C: the level loading (MAME's sonic_level_load_protection)
   bool      m_brivalProtection = false; // Burning Rival: MAME's brival_protection_r
   bool      m_darkedgeProtection = false; // Dark Edge: MAME's darkedge_fd1149_vblank
+  bool      m_scross = false;           // Stadium Cross: its MultiPCM bank register and controls
   void      DarkEdgeVblank();
   Trackball m_trackball[3];
   int       m_trackballAxis[2][2] = {};    // the analog axes' values last frame (players 1-2, X/Y)

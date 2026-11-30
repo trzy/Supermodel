@@ -10698,6 +10698,58 @@
       </region>
     </roms>
   </game>
+  <game name="scross">
+    <identity>
+      <title>Stadium Cross</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Handlebar on the steering, throttle on the accelerator, attack on VR1,
+           wheelie on VR2, brake on the brake pedal; player 2 has no inputs yet. The link board ROM
+           (epr-15033.ic17) isn't needed -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice; data ROMs at 100000 -->
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15093.ic37" crc32="0x2ADC7A4B" />
+        <file offset="0x000002" name="epr-15094.ic40" crc32="0xBBB0AE73" />
+        <file offset="0x080000" name="epr-15093.ic37" crc32="0x2ADC7A4B" />
+        <file offset="0x080002" name="epr-15094.ic40" crc32="0xBBB0AE73" />
+        <file offset="0x100000" name="mpr-15018.ic36" crc32="0x3A98385E" />
+        <file offset="0x100002" name="mpr-15019.ic39" crc32="0x8BF4AC83" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0" name="epr-15192.ic31" crc32="0x7524290B" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15020.ic3" crc32="0xDE47006A" />
+        <file offset="1" name="mpr-15021.ic11" crc32="0x3677DB02" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15022.ic14" crc32="0xBAEE6FD5" />
+        <file offset="0x000002" name="mpr-15024.ic15" crc32="0xB9F339E2" />
+        <file offset="0x000004" name="mpr-15026.ic10" crc32="0xB72E8DF6" />
+        <file offset="0x000006" name="mpr-15028.ic38" crc32="0x183F6EB0" />
+        <file offset="0x800000" name="mpr-15023.ic22" crc32="0x230735ED" />
+        <file offset="0x800002" name="mpr-15025.ic23" crc32="0xDA4315CB" />
+        <file offset="0x800004" name="mpr-15027.ic18" crc32="0xB765EFB8" />
+        <file offset="0x800006" name="mpr-15029.ic41" crc32="0xCF8E3B2B" />
+      </region>
+      <region name="pcm" stride="1" chunk_size="1">
+        <file offset="0x000000" name="mpr-15031.ic1" crc32="0x6AF139DC" />
+        <file offset="0x200000" name="mpr-15032.ic2" crc32="0x915D6096" />
+      </region>
+    </roms>
+  </game>
   <game name="titlef">
     <identity>
       <title>Title Fight</title>
