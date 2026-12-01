@@ -266,11 +266,14 @@ private:
   bool      m_sonicProtection = false;  // SegaSonic rev. C: the level loading (MAME's sonic_level_load_protection)
   bool      m_brivalProtection = false; // Burning Rival: MAME's brival_protection_r
   bool      m_darkedgeProtection = false; // Dark Edge: MAME's darkedge_fd1149_vblank
+  bool      m_f1lap = false;            // F1 Super Lap: its controls and lamps
+  bool      m_f1lapProtection = false;  // F1 Super Lap (not the unprotected set): MAME's f1lap_fd1149_vblank
   bool      m_scross = false;           // Stadium Cross: its MultiPCM bank register and controls
   bool      m_alien3 = false;           // Alien3: its guns' two buttons and its coin inputs
   bool      m_radr = false;             // Rad Rally: its gear change (a toggle) and lamps
   bool      m_highGear = false;         // Rad Rally's gear: Shift Up selects high, Shift Down low
   void      DarkEdgeVblank();
+  void      F1LapVblank();
   Trackball m_trackball[3];
   int       m_trackballAxis[2][2] = {};    // the analog axes' values last frame (players 1-2, X/Y)
   bool      m_trackballAxisValid = false; // (not after a reset or a state load: no jump)

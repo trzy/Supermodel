@@ -10129,6 +10129,70 @@
       </region>
     </roms>
   </game>
+  <game name="f1lap">
+    <identity>
+      <title>F1 Super Lap</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; gear up/down; overtake on VR1. The FD1149 protection board is simulated, as MAME -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- 15612 (the cabinet link board) isn't used -->
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15598.ic17" crc32="0x9FEAB7CD" size="0x20000" />
+        <file offset="0x020000" name="epr-15598.ic17" crc32="0x9FEAB7CD" size="0x20000" />
+        <file offset="0x040000" name="epr-15598.ic17" crc32="0x9FEAB7CD" size="0x20000" />
+        <file offset="0x060000" name="epr-15598.ic17" crc32="0x9FEAB7CD" size="0x20000" />
+        <file offset="0x080000" name="epr-15611.ic8" crc32="0x0D8C97C2" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15611.ic8" crc32="0x0D8C97C2" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15611.ic8" crc32="0x0D8C97C2" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15611.ic8" crc32="0x0D8C97C2" size="0x20000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-15596.ic18" crc32="0x20E92909" size="0x40000" />
+        <file offset="0x000001" name="epr-15597.ic9" crc32="0xCD1CCDDB" size="0x40000" />
+        <file offset="0x080000" name="epr-15596.ic18" crc32="0x20E92909" size="0x40000" />
+        <file offset="0x080001" name="epr-15597.ic9" crc32="0xCD1CCDDB" size="0x40000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x020000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x040000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x060000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x080000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15592.ic36" crc32="0x7C055CC8" size="0x20000" />
+        <file offset="0x100000" name="mpr-15593.ic35" crc32="0xE7300441" size="0x100000" />
+        <file offset="0x200000" name="mpr-15594.ic34" crc32="0x7F4CA3BB" size="0x100000" />
+        <file offset="0x300000" name="mpr-15595.ic24" crc32="0x3FBDAD9A" size="0x100000" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15608.ic14" crc32="0x64462C69" size="0x200000" />
+        <file offset="1" name="mpr-15609.ic5" crc32="0xD586E455" size="0x200000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15600.ic32" crc32="0xD2698D23" size="0x200000" />
+        <file offset="0x000002" name="mpr-15602.ic30" crc32="0x1674764D" size="0x200000" />
+        <file offset="0x000004" name="mpr-15604.ic28" crc32="0x1552BBB9" size="0x200000" />
+        <file offset="0x000006" name="mpr-15606.ic26" crc32="0x2B4F5265" size="0x200000" />
+        <file offset="0x800000" name="mpr-15601.ic31" crc32="0x31A8F40A" size="0x200000" />
+        <file offset="0x800002" name="mpr-15603.ic29" crc32="0x3805ECBC" size="0x200000" />
+        <file offset="0x800004" name="mpr-15605.ic27" crc32="0xCBDBF35E" size="0x200000" />
+        <file offset="0x800006" name="mpr-15607.ic25" crc32="0x6C8817C9" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="ga2">
     <identity>
       <title>Golden Axe: The Revenge of Death Adder</title>

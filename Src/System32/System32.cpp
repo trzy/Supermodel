@@ -288,7 +288,7 @@ void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
   case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
     if (!m_multi32)
       m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
-    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_radr || m_dualRole == 0))   // MAME's radm_sw1_output (and Rad Rally's, F1 Exhaust Note's, Air Rescue's)
+    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_radr || m_f1lap || m_dualRole == 0))   // MAME's radm_sw1_output (and Rad Rally's, F1 Exhaust Note's, Air Rescue's; F1 Super Lap's lamp 0)
       m_outputs->SetValue(OutputLampStart, BIT(data, 2));
     break;
   case 6:   // G: game specific outputs (SW2)
@@ -790,6 +790,16 @@ void CSystem32::DarkEdgeVblank()
 }
 
 
+// F1 Super Lap's FD1149 protection board: MAME's f1lap_fd1149_vblank, at the
+// start of each vblank (license BSD-3-Clause, copyright holders Aaron Giles)
+void CSystem32::F1LapVblank()
+{
+  Write8(0x20F7C6, 0);
+  if (Read8(0x20EE81) == 0xFF)   // needed to start a game
+    Write8(0x20EE81, 0);
+}
+
+
 /******************************************************************************
  Protection CPU (Golden Axe 2): V25 ROM at 00000 and F0000, the dual-port RAM
  at 10000
@@ -1252,6 +1262,19 @@ void CSystem32::UpdateInputs()
       service12 |= sw(m_inputs->coin[1]) ? 0x04 : 0;
     }
   }
+  else if (m_f1lap)
+  {
+    // F1 Super Lap (MAME's f1lap ports): P1_A gear up, gear down and
+    // overtake (bits 0-2; overtake on VR1); no start 2. The A/D converter:
+    // the wheel, the accelerator and the brake
+    p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
+    p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
+    p1 |= sw(m_inputs->vr[0]) ? 0x04 : 0;
+    service12 &= ~0x20;
+    m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
+    m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
+    m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
+  }
   else if (m_radr)
   {
     // Rad Rally (MAME's radr ports): P1_A bit 0 the gear change, a toggle
@@ -1527,6 +1550,8 @@ void CSystem32::LineEvents()
     SignalV60IRQ(MAIN_IRQ_VBSTART);  // start of vblank
     if (m_darkedgeProtection)
       DarkEdgeVblank();
+    if (m_f1lapProtection)
+      F1LapVblank();
   }
 }
 
@@ -2009,6 +2034,8 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_scross = game.name == "scross" || game.parent == "scross";
   m_alien3 = game.name == "alien3" || game.parent == "alien3";
   m_radr = game.name == "radr" || game.parent == "radr";
+  m_f1lap = game.name == "f1lap" || game.parent == "f1lap";
+  m_f1lapProtection = m_f1lap && game.name != "f1lapt";   // (MAME's init_f1lapt: none)
   m_has4Player = m_hasV25 || brival || darkedge || harddunk;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;
