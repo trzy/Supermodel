@@ -11017,6 +11017,74 @@
       </region>
     </roms>
   </game>
+  <game name="spidman">
+    <identity>
+      <title>Spider-Man: The Videogame</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without protection; buttons 1 and 2 on Punch and Kick; players 3 and 4 have no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14307.ic13" crc32="0xD900219C" size="0x20000" />
+        <file offset="0x020000" name="epr-14307.ic13" crc32="0xD900219C" size="0x20000" />
+        <file offset="0x040000" name="epr-14307.ic13" crc32="0xD900219C" size="0x20000" />
+        <file offset="0x060000" name="epr-14307.ic13" crc32="0xD900219C" size="0x20000" />
+        <file offset="0x080000" name="epr-14306.ic7" crc32="0x64379DC6" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14306.ic7" crc32="0x64379DC6" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14306.ic7" crc32="0x64379DC6" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14306.ic7" crc32="0x64379DC6" size="0x20000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="epr-14281.ic14" crc32="0x8A746C42" size="0x20000" />
+        <file offset="0x000001" name="epr-14280.ic6" crc32="0x3C8148F7" size="0x20000" />
+        <file offset="0x040000" name="epr-14281.ic14" crc32="0x8A746C42" size="0x20000" />
+        <file offset="0x040001" name="epr-14280.ic6" crc32="0x3C8148F7" size="0x20000" />
+        <file offset="0x080000" name="epr-14281.ic14" crc32="0x8A746C42" size="0x20000" />
+        <file offset="0x080001" name="epr-14280.ic6" crc32="0x3C8148F7" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14281.ic14" crc32="0x8A746C42" size="0x20000" />
+        <file offset="0x0C0001" name="epr-14280.ic6" crc32="0x3C8148F7" size="0x20000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14285.ic35" crc32="0x25AEFAD6" size="0x40000" />
+        <file offset="0x040000" name="epr-14285.ic35" crc32="0x25AEFAD6" size="0x40000" />
+        <file offset="0x080000" name="epr-14285.ic35" crc32="0x25AEFAD6" size="0x40000" />
+        <file offset="0x0C0000" name="epr-14285.ic35" crc32="0x25AEFAD6" size="0x40000" />
+        <file offset="0x100000" name="mpr-14284.ic31" crc32="0x760542D4" size="0x80000" />
+        <file offset="0x180000" name="mpr-14284.ic31" crc32="0x760542D4" size="0x80000" />
+        <file offset="0x200000" name="mpr-14283.ic26" crc32="0xC863A91C" size="0x80000" />
+        <file offset="0x280000" name="mpr-14283.ic26" crc32="0xC863A91C" size="0x80000" />
+        <file offset="0x300000" name="mpr-14282.ic22" crc32="0xEA20979E" size="0x80000" />
+        <file offset="0x380000" name="mpr-14282.ic22" crc32="0xEA20979E" size="0x80000" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1">
+        <file offset="0" name="mpr-14291-s.ic38" crc32="0x490F95A1" size="0x100000" />
+        <file offset="2" name="mpr-14290-s.ic34" crc32="0xA144162D" size="0x100000" />
+        <file offset="1" name="mpr-14289-s.ic29" crc32="0x38570582" size="0x100000" />
+        <file offset="3" name="mpr-14288-s.ic25" crc32="0x3188B636" size="0x100000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="mpr-14299-h.ic36" crc32="0xCE59231B" size="0x100000" />
+        <file offset="1" name="mpr-14298-h.ic32" crc32="0x2745C84C" size="0x100000" />
+        <file offset="2" name="mpr-14297-h.ic27" crc32="0x29CB9450" size="0x100000" />
+        <file offset="3" name="mpr-14296-h.ic23" crc32="0x9D8CBD31" size="0x100000" />
+        <file offset="4" name="mpr-14295-h.ic37" crc32="0x29591F50" size="0x100000" />
+        <file offset="5" name="mpr-14294-h.ic33" crc32="0xFA86B794" size="0x100000" />
+        <file offset="6" name="mpr-14293-s.ic28" crc32="0x52899269" size="0x100000" />
+        <file offset="7" name="mpr-14292-s.ic24" crc32="0x41F71443" size="0x100000" />
+      </region>
+    </roms>
+  </game>
   <game name="scross">
     <identity>
       <title>Stadium Cross</title>

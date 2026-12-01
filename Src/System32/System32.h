@@ -266,6 +266,7 @@ private:
   bool      m_sonicProtection = false;  // SegaSonic rev. C: the level loading (MAME's sonic_level_load_protection)
   bool      m_brivalProtection = false; // Burning Rival: MAME's brival_protection_r
   bool      m_darkedgeProtection = false; // Dark Edge: MAME's darkedge_fd1149_vblank
+  bool      m_spidman = false;          // Spider-Man: its controls
   bool      m_f1lap = false;            // F1 Super Lap: its controls and lamps
   bool      m_f1lapProtection = false;  // F1 Super Lap (not the unprotected set): MAME's f1lap_fd1149_vblank
   bool      m_scross = false;           // Stadium Cross: its MultiPCM bank register and controls

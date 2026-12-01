@@ -1361,6 +1361,12 @@ void CSystem32::UpdateInputs()
       extra2 |= sw(m_inputs->escape[1]) ? 0x02 : 0;
       m_extraPorts[1] = uint8_t(~extra2);
     }
+    if (m_spidman)
+    {
+      // Spider-Man (MAME's spidman ports): buttons 1 and 2 only
+      p1 &= ~0x0C;
+      p2 &= ~0x0C;
+    }
     if (m_brivalProtection)
     {
       // Burning Rival's buttons 4-6 on the 8255's port B (MAME's EXTRA2):
@@ -2026,7 +2032,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
 
   m_soundBus.board = this;
   // the 4-player board (8255 at C00060): with the V25 (Golden Axe 2, Arabian
-  // Fight) or without (MAME's sega_system32_4p: Burning Rival)
+  // Fight) or without (MAME's sega_system32_4p: Burning Rival, Spider-Man)
   const bool brival = game.name == "brival" || game.parent == "brival";
   const bool darkedge = game.name == "darkedge" || game.parent == "darkedge";
   // (and the Multi 32's 6-player board: Hard Dunk)
@@ -2036,7 +2042,8 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_radr = game.name == "radr" || game.parent == "radr";
   m_f1lap = game.name == "f1lap" || game.parent == "f1lap";
   m_f1lapProtection = m_f1lap && game.name != "f1lapt";   // (MAME's init_f1lapt: none)
-  m_has4Player = m_hasV25 || brival || darkedge || harddunk;
+  m_spidman = game.name == "spidman" || game.parent == "spidman";
+  m_has4Player = m_hasV25 || brival || darkedge || harddunk || m_spidman;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;
   // the trackball board (MAME's sega_system32_track) and SegaSonic's protection
