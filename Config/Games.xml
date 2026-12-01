@@ -10274,6 +10274,61 @@
       </region>
     </roms>
   </game>
+  <game name="alien3">
+    <identity>
+      <title>Alien3: The Gun</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: two guns on the A/D converter; each gun's trigger on its left trigger, its second button on its right trigger. No start buttons: pull the trigger -->
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15943.ic17" crc32="0xAC4591AA" size="0x40000" />
+        <file offset="0x040000" name="epr-15943.ic17" crc32="0xAC4591AA" size="0x40000" />
+        <file offset="0x080000" name="epr-15942.ic8" crc32="0xA1E1D0EC" size="0x40000" />
+        <file offset="0x0C0000" name="epr-15942.ic8" crc32="0xA1E1D0EC" size="0x40000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15855.ic18" crc32="0xA6FADABE" size="0x80000" />
+        <file offset="1" name="mpr-15854.ic9" crc32="0xD1AEC392" size="0x80000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15859a.ic36" crc32="0x91B55BD0" size="0x40000" />
+        <file offset="0x040000" name="epr-15859a.ic36" crc32="0x91B55BD0" size="0x40000" />
+        <file offset="0x080000" name="epr-15859a.ic36" crc32="0x91B55BD0" size="0x40000" />
+        <file offset="0x0C0000" name="epr-15859a.ic36" crc32="0x91B55BD0" size="0x40000" />
+        <file offset="0x100000" name="mpr-15858.ic35" crc32="0x2EB64C10" size="0x100000" />
+        <file offset="0x200000" name="mpr-15857.ic34" crc32="0x915C56DF" size="0x100000" />
+        <file offset="0x300000" name="mpr-15856.ic24" crc32="0xA5EF4F1F" size="0x100000" />
+      </region>
+      <region name="tiles" stride="2" chunk_size="1">
+        <file offset="0" name="mpr-15863.ic14" crc32="0x9D36B645" size="0x200000" />
+        <file offset="1" name="mpr-15862.ic5" crc32="0x9E277D25" size="0x200000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x000000" name="mpr-15864.ic32" crc32="0x58207157" size="0x200000" />
+        <file offset="0x000002" name="mpr-15866.ic30" crc32="0x9C53732C" size="0x200000" />
+        <file offset="0x000004" name="mpr-15868.ic28" crc32="0x62D556E8" size="0x200000" />
+        <file offset="0x000006" name="mpr-15870.ic26" crc32="0xD31C0400" size="0x200000" />
+        <file offset="0x800000" name="mpr-15865.ic31" crc32="0xDD64F87B" size="0x200000" />
+        <file offset="0x800002" name="mpr-15867.ic29" crc32="0x8CF9CB11" size="0x200000" />
+        <file offset="0x800004" name="mpr-15869.ic27" crc32="0xDD4B137F" size="0x200000" />
+        <file offset="0x800006" name="mpr-15871.ic25" crc32="0x58EB10AE" size="0x200000" />
+      </region>
+      <region name="eeprom" stride="1" chunk_size="1">
+        <file offset="0" name="93c45_eeprom.ic76" crc32="0x6E1D9DF3" size="0x80" />
+      </region>
+    </roms>
+  </game>
   <game name="arescueu">
     <identity>
       <title>Air Rescue</title>

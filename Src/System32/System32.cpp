@@ -1222,15 +1222,32 @@ void CSystem32::UpdateInputs()
   }
   else if (m_game.inputs & (Game::INPUT_ANALOG_GUN1 | Game::INPUT_ANALOG_GUN2))
   {
-    // Jurassic Park: the trigger on button 1, the guns on the A/D converter
+    // Jurassic Park: the trigger on button 1 (either), the guns on the A/D
+    // converter. Alien3 (MAME's alien3 ports): the trigger (left) on button 1
+    // and the second button (right) on button 2; coin 1 on bit 3 and coin 2
+    // on bit 2, no start buttons (bit 4: service 2); Y 01-FF
     for (int p = 0; p < 2; p++)
     {
-      bool trigger = sw(m_inputs->analogTriggerLeft[p]) || sw(m_inputs->analogTriggerRight[p]);
-      (p == 0 ? p1 : p2) |= trigger ? 0x01 : 0;
+      uint8_t &v = p == 0 ? p1 : p2;
+      if (m_alien3)
+      {
+        v |= sw(m_inputs->analogTriggerLeft[p]) ? 0x01 : 0;
+        v |= sw(m_inputs->analogTriggerRight[p]) ? 0x02 : 0;
+      }
+      else
+        v |= (sw(m_inputs->analogTriggerLeft[p]) || sw(m_inputs->analogTriggerRight[p])) ? 0x01 : 0;
       if (m_inputs->analogGunX[p])
         m_analog[p * 2 + 0] = uint8_t(m_inputs->analogGunX[p]->value);
       if (m_inputs->analogGunY[p])
         m_analog[p * 2 + 1] = uint8_t(m_inputs->analogGunY[p]->value);
+      if (m_alien3)
+        m_analog[p * 2 + 1] = std::max<uint8_t>(m_analog[p * 2 + 1], 0x01);
+    }
+    if (m_alien3)
+    {
+      service12 &= 0x03;
+      service12 |= sw(m_inputs->coin[0]) ? 0x08 : 0;
+      service12 |= sw(m_inputs->coin[1]) ? 0x04 : 0;
     }
   }
   else if (!m_multi32 && (m_game.inputs & Game::INPUT_VEHICLE))
@@ -1972,6 +1989,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   // (and the Multi 32's 6-player board: Hard Dunk)
   const bool harddunk = game.name == "harddunk" || game.parent == "harddunk";
   m_scross = game.name == "scross" || game.parent == "scross";
+  m_alien3 = game.name == "alien3" || game.parent == "alien3";
   m_has4Player = m_hasV25 || brival || darkedge || harddunk;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;

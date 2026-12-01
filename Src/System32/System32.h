@@ -267,6 +267,7 @@ private:
   bool      m_brivalProtection = false; // Burning Rival: MAME's brival_protection_r
   bool      m_darkedgeProtection = false; // Dark Edge: MAME's darkedge_fd1149_vblank
   bool      m_scross = false;           // Stadium Cross: its MultiPCM bank register and controls
+  bool      m_alien3 = false;           // Alien3: its guns' two buttons and its coin inputs
   void      DarkEdgeVblank();
   Trackball m_trackball[3];
   int       m_trackballAxis[2][2] = {};    // the analog axes' values last frame (players 1-2, X/Y)
