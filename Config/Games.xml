@@ -10771,6 +10771,75 @@
       </region>
     </roms>
   </game>
+  <game name="radr">
+    <identity>
+      <title>Rad Rally</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; the gear change (a toggle) on Shift Up (high) and Shift Down (low) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <!-- epr-14084.17 (the cabinet link) isn't used -->
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x020000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x040000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x060000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x080000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-14106.ic37" crc32="0xE73C63BF" size="0x80000" />
+        <file offset="1" name="epr-14107.ic38" crc32="0x832F797A" size="0x80000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x020000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x040000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x060000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x080000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14108.ic9" crc32="0x38A99B4D" size="0x20000" />
+        <file offset="0x100000" name="epr-14109.ic14" crc32="0xD5563697" size="0x80000" />
+        <file offset="0x180000" name="epr-14109.ic14" crc32="0xD5563697" size="0x80000" />
+        <file offset="0x200000" name="epr-14110.ic20" crc32="0x33FD2913" size="0x80000" />
+        <file offset="0x280000" name="epr-14110.ic20" crc32="0x33FD2913" size="0x80000" />
+        <file offset="0x300000" name="epr-14237.ic22" crc32="0x0A4B4B29" size="0x80000" />
+        <file offset="0x380000" name="epr-14237.ic22" crc32="0x0A4B4B29" size="0x80000" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1">
+        <file offset="0" name="epr-14102.ic3" crc32="0x5626E80F" size="0x40000" />
+        <file offset="2" name="epr-14103.ic7" crc32="0x08C7E804" size="0x40000" />
+        <file offset="1" name="epr-14104.ic12" crc32="0xB0173646" size="0x40000" />
+        <file offset="3" name="epr-14105.ic18" crc32="0x614843B6" size="0x40000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="mpr-13511.ic1" crc32="0xF8F15B11" size="0x100000" />
+        <file offset="1" name="mpr-13512.ic5" crc32="0xD0BE34A6" size="0x100000" />
+        <file offset="2" name="mpr-13513.ic10" crc32="0xFEEF1982" size="0x100000" />
+        <file offset="3" name="mpr-13514.ic16" crc32="0xD0F9EBD1" size="0x100000" />
+        <file offset="4" name="mpr-13515.ic2" crc32="0x77BF2387" size="0x100000" />
+        <file offset="5" name="mpr-13516.ic6" crc32="0x8C4BC62D" size="0x100000" />
+        <file offset="6" name="mpr-13517.ic11" crc32="0x1D7D84A7" size="0x100000" />
+        <file offset="7" name="mpr-13518.ic17" crc32="0x9EA4B15D" size="0x100000" />
+      </region>
+      <region name="eeprom" stride="1" chunk_size="1">
+        <file offset="0" name="eeprom-radr.ic76" crc32="0x602032C6" size="0x80" />
+      </region>
+    </roms>
+  </game>
   <game name="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>

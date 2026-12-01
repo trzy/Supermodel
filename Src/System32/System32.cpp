@@ -288,11 +288,13 @@ void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
   case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
     if (!m_multi32)
       m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
-    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_dualRole == 0))   // MAME's radm_sw1_output (and F1 Exhaust Note's, Air Rescue's)
+    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_radr || m_dualRole == 0))   // MAME's radm_sw1_output (and Rad Rally's, F1 Exhaust Note's, Air Rescue's)
       m_outputs->SetValue(OutputLampStart, BIT(data, 2));
     break;
   case 6:   // G: game specific outputs (SW2)
-    if (chip == 0 && m_outputs && m_game.name == "radm")   // MAME's radm_sw2_output: the lights and the wiper
+    if (chip == 0 && m_outputs && m_radr)   // MAME's radr_sw2_output: the link's entry and winner lamps (the winner lamp as the leader lamp)
+      m_outputs->SetValue(OutputLampLeader, BIT(data, 1));
+    else if (chip == 0 && m_outputs && m_game.name == "radm")   // MAME's radm_sw2_output: the lights and the wiper
     {
       m_outputs->SetValue(OutputLampView1, BIT(data, 0));
       m_outputs->SetValue(OutputLampView2, BIT(data, 1));
@@ -1250,6 +1252,21 @@ void CSystem32::UpdateInputs()
       service12 |= sw(m_inputs->coin[1]) ? 0x04 : 0;
     }
   }
+  else if (m_radr)
+  {
+    // Rad Rally (MAME's radr ports): P1_A bit 0 the gear change, a toggle
+    // (on: high gear); no start 2. The A/D converter: the wheel, the
+    // accelerator and the brake
+    if (sw(m_inputs->gearShiftUp))
+      m_highGear = true;
+    if (sw(m_inputs->gearShiftDown))
+      m_highGear = false;
+    p1 |= m_highGear ? 0x01 : 0;
+    service12 &= ~0x20;
+    m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
+    m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
+    m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
+  }
   else if (!m_multi32 && (m_game.inputs & Game::INPUT_VEHICLE))
   {
     // Rad Mobile (MAME's radm ports): P1_A bit 1 the lights, bit 2 the
@@ -1645,6 +1662,7 @@ void CSystem32::Reset(void)
     t = Trackball();
   m_trackballAxisValid = false;
   m_throttleLever = 0x80;
+  m_highGear = false;
 
   m_spriteRenderCount = 0;
   m_videoChip.Reset();
@@ -1990,6 +2008,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   const bool harddunk = game.name == "harddunk" || game.parent == "harddunk";
   m_scross = game.name == "scross" || game.parent == "scross";
   m_alien3 = game.name == "alien3" || game.parent == "alien3";
+  m_radr = game.name == "radr" || game.parent == "radr";
   m_has4Player = m_hasV25 || brival || darkedge || harddunk;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;
