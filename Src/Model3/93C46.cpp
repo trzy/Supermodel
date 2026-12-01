@@ -157,7 +157,10 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 			else if ((bitBufferIn&0xFFC00000) == 0x01400000)	// WRITE
 			{
 				if (!locked)
+				{
 					regs[(bitBufferIn>>16)&0x3F] = bitBufferIn&0xFFFF;
+					StartProgramming(writeTime);
+				}
 				DO = 1;	// ready (write completed)
 				DebugLog("93C46: WRITE %X=%04X (lock=%d)\n", (bitBufferIn>>16)&0x3F, bitBufferIn&0xFFFF, locked);
 			}
@@ -167,6 +170,7 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 				{
 					for (int i = 0; i < 64; i++)
 						regs[i] = bitBufferIn&0xFFFF;
+					StartProgramming(writeAllTime);
 				}
 				DO = 1;
 				DebugLog("93C46: WRALL %04X (lock=%d)\n", bitBufferIn&0xFFFF, locked);
@@ -174,7 +178,10 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 			else if ((bitBufferIn&0xFFFFFFC0) == 0x1C0)			// ERASE
 			{
 				if (!locked)
+				{
 					regs[bitBufferIn&0x3F] = 0xFFFF;
+					StartProgramming(eraseTime);
+				}
 				DO = 1;
 				DebugLog("93C46: ERASE %X (lock=%d)\n", bitBufferIn&0x3F, locked);
 			}
@@ -184,6 +191,7 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 				{
 					for (int i = 0; i < 64; i++)
 						regs[i] = 0xFFFF;
+					StartProgramming(eraseAllTime);
 					DebugLog("93C46: ERALL (lock=%d)\n", locked);
 				}
 				DO = 1;
@@ -214,6 +222,8 @@ unsigned C93C46::Read(void)
 	// When not transmitting, DO indicates whether busy or not
 	if (receiving)
 	{
+		if (clock)			// busy until the write or erase completes
+			return clock() >= readyTime ? 1 : 0;
 		if (busyCycles > 0)	// simulate programming delay
 		{
 			--busyCycles;
@@ -225,6 +235,23 @@ unsigned C93C46::Read(void)
 
 	// Transmit data
 	return DO;
+}
+
+void C93C46::StartProgramming(uint64_t duration)
+{
+	if (clock)
+		readyTime = clock() + duration;
+}
+
+void C93C46::SetProgrammingTimes(std::function<uint64_t()> clockFn, uint64_t write, uint64_t writeAll,
+                                 uint64_t erase, uint64_t eraseAll)
+{
+	clock = std::move(clockFn);
+	writeTime = write;
+	writeAllTime = writeAll;
+	eraseTime = erase;
+	eraseAllTime = eraseAll;
+	readyTime = 0;
 }
 
 void C93C46::Clear(void)
@@ -240,6 +267,7 @@ void C93C46::Reset(void)
 	bitBufferOut = 0;
 	addr = 0;
 	busyCycles = 0;
+	readyTime = 0;
 	CS = 0;
 }
 

@@ -1787,6 +1787,8 @@ void CSystem32::SaveState(CBlockFile *SaveState)
     SaveState->Write(m_ppiControl);
     m_v25.SaveState(SaveState, Block("System 32 V25").c_str());
   }
+  SaveState->NewBlock(Block("System 32 EEPROM timing").c_str(), __FILE__);
+  SaveState->Write(m_eeprom.GetReadyTime());
   if (m_hasTrackball)
   {
     SaveState->NewBlock(Block("System 32 trackball").c_str(), __FILE__);
@@ -1869,6 +1871,10 @@ void CSystem32::LoadState(CBlockFile *SaveState)
     SaveState->Read(m_ppiControl);
     m_v25.LoadState(SaveState, Block("System 32 V25").c_str());
   }
+  uint64_t eepromReady = 0;   // (states saved before it had this block: not busy)
+  if (Result::OKAY == SaveState->FindBlock(Block("System 32 EEPROM timing").c_str()))
+    SaveState->Read(eepromReady);
+  m_eeprom.SetReadyTime(eepromReady);
   if (m_hasTrackball && Result::OKAY == SaveState->FindBlock(Block("System 32 trackball").c_str()))
   {
     for (auto &t : m_trackball)
@@ -2122,6 +2128,11 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_videoChip.RecordSpriteCommands(!m_softwareRender);
 
   m_eeprom.Init();
+  // busy after each write or erase for MAME's times (eeprom_base_device), on
+  // the Z80 cycle count: Spider-Man writes all 64 words when it first boots,
+  // which takes ~7 frames
+  auto us = [this](double t) { return uint64_t(m_z80Hz * t / 1e6 + 0.5); };
+  m_eeprom.SetProgrammingTimes([this]() { return m_z80Cycles; }, us(1750), us(8000), us(1000), us(8000));
   if (!m_eepromDefault.empty())
     m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
 

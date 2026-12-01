@@ -30,6 +30,8 @@
 
 #include "BlockFile.h"
 #include "Types.h"
+#include <cstdint>
+#include <functional>
 
 /*
  * C93C46:
@@ -54,6 +56,34 @@ public:
 		for (unsigned i = 0; i < count && i < 64; i++)
 			regs[i] = words[i];
 	}
+
+	/*
+	 * SetProgrammingTimes(clock, writeTime, writeAllTime, eraseTime,
+	 *                     eraseAllTime):
+	 *
+	 * Makes the chip busy for a time after each write or erase, as a real
+	 * 93C46 is (by default it is busy for only a few reads after CS goes
+	 * low). The times are in the clock's units.
+	 *
+	 * Parameters:
+	 *		clock			Returns the current time.
+	 *		writeTime		WRITE.
+	 *		writeAllTime	WRALL.
+	 *		eraseTime		ERASE.
+	 *		eraseAllTime	ERAL.
+	 */
+	void SetProgrammingTimes(std::function<uint64_t()> clock, uint64_t writeTime, uint64_t writeAllTime,
+	                         uint64_t eraseTime, uint64_t eraseAllTime);
+
+	/*
+	 * GetReadyTime(void):
+	 * SetReadyTime(time):
+	 *
+	 * When the write or erase in progress completes (in the clock's units;
+	 * only with SetProgrammingTimes()), for saving and restoring it.
+	 */
+	uint64_t GetReadyTime(void) const { return readyTime; }
+	void SetReadyTime(uint64_t time) { readyTime = time; }
 
 	/*
 	 * SaveState(SaveState):
@@ -140,6 +170,13 @@ private:
 	unsigned	addr;			// latched address
 	int			busyCycles;		// when > 0, counts down delay cycles and indicates busy
 	bool		locked;			// whether the EEPROM is in a locked state
+
+	// time-based busy period (SetProgrammingTimes())
+	std::function<uint64_t()>	clock;
+	uint64_t	writeTime = 0, writeAllTime = 0, eraseTime = 0, eraseAllTime = 0;
+	uint64_t	readyTime = 0;	// when the write or erase in progress completes
+
+	void		StartProgramming(uint64_t duration);
 };
 
 
