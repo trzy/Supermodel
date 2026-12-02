@@ -44,6 +44,7 @@
 #include "CPU/Z80/Z80.h"
 #include "CPU/V25/V25.h"
 #include "System32/RF5C68.h"
+#include "System32/System32Comm.h"
 #include "System32/System32Video.h"
 #include "Graphics/System32Render.h"
 #include "Game.h"
@@ -83,7 +84,7 @@ public:
   void Write8(UINT32 addr, UINT8 data) override;
   void Write16(UINT32 addr, UINT16 data) override;
 
-  CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outputs);
+  CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
   ~CSystem32(void);
 
 private:
@@ -163,11 +164,13 @@ private:
   Util::Config::Node &m_config;
   CInputs   *m_inputs;
   COutputs  *m_outputs;
+  std::shared_ptr<CNetServer> m_server;   // (the network: the communication board's link)
   Game      m_game;
 
   // Devices
   CV60          m_v60;
   CZ80          m_z80;
+  CSystem32Comm m_comm;           // the communication board (on every board, as MAME; linked in a few games)
   CSoundBus     m_soundBus;
   CV25          m_v25;
   CProtectionBus m_protectionBus;

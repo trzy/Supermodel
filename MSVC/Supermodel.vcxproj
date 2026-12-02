@@ -380,6 +380,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\System32\System32.cpp" />
     <ClCompile Include="..\Src\System32\RF5C68.cpp" />
     <ClCompile Include="..\Src\System32\System32Video.cpp" />
+    <ClCompile Include="..\Src\System32\System32Comm.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60Disasm.cpp" />
     <ClCompile Include="..\Src\CPU\V25\V25.cpp" />
@@ -591,6 +592,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\System32\System32.h" />
     <ClInclude Include="..\Src\System32\RF5C68.h" />
     <ClInclude Include="..\Src\System32\System32Video.h" />
+    <ClInclude Include="..\Src\System32\System32Comm.h" />
     <ClInclude Include="..\Src\CPU\V60\V60.h" />
     <ClInclude Include="..\Src\CPU\V60\V60Disasm.h" />
     <ClInclude Include="..\Src\CPU\V25\V25.h" />

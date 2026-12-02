@@ -10217,9 +10217,10 @@
         <input type="shiftupdown" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
-      <!-- 15612 (the cabinet link board) isn't used -->
+      <!-- 15612 (the cabinet link board's EPROM) isn't used: the board is simulated, as MAME -->
       <region name="maincpu" stride="1" chunk_size="1">
         <file offset="0x000000" name="epr-15598.ic17" crc32="0x9FEAB7CD" size="0x20000" />
         <file offset="0x020000" name="epr-15598.ic17" crc32="0x9FEAB7CD" size="0x20000" />
@@ -10281,6 +10282,7 @@
         <input type="shiftupdown" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
@@ -10307,6 +10309,7 @@
         <input type="shiftupdown" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
@@ -11293,9 +11296,10 @@
         <input type="vehicle" />
         <input type="shiftupdown" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
-      <!-- epr-14084.17 (the cabinet link) isn't used -->
+      <!-- epr-14084.17 (the cabinet link board's EPROM) isn't used: the board is simulated, as MAME -->
       <region name="maincpu" stride="1" chunk_size="1">
         <file offset="0x000000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
         <file offset="0x020000" name="epr-14241.ic21" crc32="0x59A5F63D" size="0x20000" />
@@ -11362,6 +11366,7 @@
         <input type="vehicle" />
         <input type="shiftupdown" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
@@ -11391,6 +11396,7 @@
         <input type="vehicle" />
         <input type="shiftupdown" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">
@@ -12108,6 +12114,7 @@
         <input type="vehicle" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <!-- 256 KB program EPROMs interleaved as 32-bit words, mirrored twice; data ROMs at 100000 -->
@@ -12160,6 +12167,7 @@
         <input type="vehicle" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="2">
@@ -12188,6 +12196,7 @@
         <input type="vehicle" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="2">
@@ -12322,6 +12331,7 @@
         <input type="shiftupdown" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
@@ -12378,6 +12388,7 @@
         <input type="shiftupdown" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->
@@ -12412,6 +12423,7 @@
         <input type="shiftupdown" />
         <input type="vr4" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <!-- 128 KB program EPROMs interleaved as 32-bit words, mirrored 4 times; data ROMs at 100000 -->

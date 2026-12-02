@@ -275,6 +275,9 @@
     <ClCompile Include="..\Src\System32\System32Video.cpp">
       <Filter>Source Files\System32</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\System32\System32Comm.cpp">
+      <Filter>Source Files\System32</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\Model1\YM3438.cpp">
       <Filter>Source Files\Model1</Filter>
     </ClCompile>
@@ -788,6 +791,9 @@
       <Filter>Header Files\System32</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\System32\System32Video.h">
+      <Filter>Header Files\System32</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\System32\System32Comm.h">
       <Filter>Header Files\System32</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Model1\YM3438.h">

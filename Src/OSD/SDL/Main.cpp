@@ -2690,7 +2690,7 @@ int main(int argc, char **argv)
   else if (game.platform == Game::PLATFORM_MODEL2)
     Emu = new CModel2(s_runtime_config, Inputs, Outputs, netServer);
   else if (game.platform == Game::PLATFORM_SYSTEM32)
-    Emu = new CSystem32(s_runtime_config, Inputs, Outputs);
+    Emu = new CSystem32(s_runtime_config, Inputs, Outputs, netServer);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 

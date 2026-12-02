@@ -132,6 +132,7 @@ SRC_FILES = \
 	Src/System32/System32.cpp \
 	Src/System32/RF5C68.cpp \
 	Src/System32/System32Video.cpp \
+	Src/System32/System32Comm.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \
 	Src/CPU/V25/V25.cpp \

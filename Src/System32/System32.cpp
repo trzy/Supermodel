@@ -538,6 +538,13 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     }
     return 0xFFFF;
   case 0x8:
+    // the communication board: its shared memory (low bytes), CN and FG
+    if (addr < 0x801000)
+      return 0xFF00 | m_comm.ReadShared((addr & 0xFFF) >> 1);
+    if (addr == 0x801000)
+      return 0xFF00 | m_comm.ReadCN();
+    if (addr == 0x801002)
+      return 0xFF00 | m_comm.ReadFG();
     // the dual-board games: the shared RAM, and which board this is (0 the
     // main board, 1 the sub board)
     if (m_dualComms)
@@ -655,6 +662,15 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
     break;
   }
   case 0x8:
+    if (mask & 0x00FF)
+    {
+      if (addr < 0x801000)
+        m_comm.WriteShared((addr & 0xFFF) >> 1, uint8_t(data));
+      else if (addr == 0x801000)
+        m_comm.WriteCN(uint8_t(data));
+      else if (addr == 0x801002)
+        m_comm.WriteFG(uint8_t(data));
+    }
     if (m_dualComms && addr >= 0x810000 && addr < 0x811000)
     {
       uint16_t &w = m_dualComms[(addr & 0xFFF) >> 1];
@@ -1650,6 +1666,7 @@ void CSystem32::LineEvents()
       DarkEdgeVblank();
     if (m_f1lapProtection)
       F1LapVblank();
+    m_comm.Tick();                   // the communication board (MAME's check_vint_irq)
   }
 }
 
@@ -1848,6 +1865,7 @@ void CSystem32::Reset(void)
   }
   ResetAudio();
   m_eeprom.Reset();
+  m_comm.Reset();
   if (m_sub)
     m_sub->Reset();
 
@@ -1936,6 +1954,7 @@ void CSystem32::SaveState(CBlockFile *SaveState)
       SaveState->Write(t.startY);
     }
   }
+  m_comm.SaveState(SaveState, Block("System 32 comm"));
   if (m_sub)
   {
     SaveState->NewBlock("System 32 dual", __FILE__);
@@ -2032,6 +2051,7 @@ void CSystem32::LoadState(CBlockFile *SaveState)
     }
     m_trackballAxisValid = false;
   }
+  m_comm.LoadState(SaveState, Block("System 32 comm"));
   if (m_sub && Result::OKAY == SaveState->FindBlock("System 32 dual"))
   {
     SaveState->Read(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
@@ -2198,6 +2218,20 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_spidman = game.name == "spidman" || game.parent == "spidman";
   m_dbzvrvsProtection = game.name == "dbzvrvs" || game.parent == "dbzvrvs";
   m_jleagueProtection = game.name == "jleague" || game.name == "jleagueo";   // (MAME's init_jleague)
+  // the communication board's EPROM (MAME's set_linktype); linked to the next
+  // machine with the network on (the Network options, as the Model 1 and 2
+  // boards), else to itself. The sub board of the dual-board games has none
+  const bool orunners = game.name == "orunners" || game.parent == "orunners";
+  CSystem32Comm::Link link = CSystem32Comm::Link::NONE;
+  if (m_radr)
+    link = CSystem32Comm::Link::EPR14084;
+  else if (m_scross || orunners)
+    link = CSystem32Comm::Link::EPR15033;
+  else if (m_f1lap)
+    link = CSystem32Comm::Link::EPR15612;
+  m_comm.Init(link, link != CSystem32Comm::Link::NONE ? m_server : nullptr,
+              m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
+              m_config["System32CommFrameSync"].ValueAsDefault<bool>(false));
   m_usCoins = game.name == "ga2u" || game.name == "arabfgtu" || game.name == "spidmanu";
   m_radm = game.name == "radm" || game.parent == "radm";
   if (m_dbzvrvsProtection)   // the analog board, nothing on the A/D converter (MAME: FF)
@@ -2313,10 +2347,11 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   return Result::OKAY;
 }
 
-CSystem32::CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outputs)
+CSystem32::CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
   : m_config(config),
     m_inputs(inputs),
-    m_outputs(outputs)
+    m_outputs(outputs),
+    m_server(server)
 {
 }
 
