@@ -2333,7 +2333,11 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   {
     m_dualRole = 0;
     m_arescueDSP = m_arescue;
-    m_dualCommsRAM.assign(0x800, f1en ? 0xFFFF : 0x0000);
+    // MAME's init_f1en fills only the first 2 KB with FF (memset's size is
+    // in bytes), the rest 0; init_arescue leaves it all 0
+    m_dualCommsRAM.assign(0x800, 0x0000);
+    if (f1en)
+      std::fill_n(m_dualCommsRAM.begin(), 0x400, uint16_t(0xFFFF));
     m_dualComms = m_dualCommsRAM.data();
     m_sub = std::make_unique<CSystem32>(m_config, m_inputs, nullptr);
     m_sub->m_dualRole = 1;
