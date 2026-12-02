@@ -976,6 +976,9 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
     int firstpix = 0, shadow = 0;
     const MixerLayer *first = findPixel(&m.order[sprgroup][0], x, sprpix, firstpix, shadow);
 
+    // an opaque pen 0 replaces the background colour but keeps the background's
+    // colour offset and blending (none); the blend below uses the same under[x],
+    // the highest priority opaque pen 0 even when it is above the first layer
     firstpix = (first->index == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[m_screen][under[x]] : LayerColor(*first, firstpix);
     const int *rgbdelta = m.rgboffs[first->coloroffs];
     int r = ((firstpix >> 0) & 0x1F) + rgbdelta[0];
