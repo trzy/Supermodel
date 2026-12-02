@@ -11405,6 +11405,84 @@
       </region>
     </roms>
   </game>
+  <game name="slipstrm">
+    <identity>
+      <title>Slip Stream</title>
+      <version>Brazil 950515</version>
+      <manufacturer>Capcom</manufacturer>
+      <year>1995</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; the gear change (a toggle) on Shift Up (high) and Shift Down (low) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="s32b_prg01.ic6" crc32="0x7D066307" size="0x80000" />
+        <file offset="0x080000" name="s32b_prg01.ic6" crc32="0x7D066307" size="0x80000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="s32_dat00.ic14" crc32="0xC3FF6309" size="0x80000" />
+        <file offset="1" name="s32_dat01.ic7" crc32="0x0E605C81" size="0x80000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x020000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x040000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x060000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x080000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x0A0000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x0C0000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x0E0000" name="s32_snd00.ic35" crc32="0x0FEE2278" size="0x20000" />
+        <file offset="0x100000" name="s32_snd01.ic31" crc32="0xAE7BE5F2" size="0x80000" />
+        <file offset="0x180000" name="s32_snd01.ic31" crc32="0xAE7BE5F2" size="0x80000" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1">
+        <file offset="0" name="s32_scr00.ic38" crc32="0x3CBB2D0B" size="0x80000" />
+        <file offset="2" name="s32_scr01.ic34" crc32="0x4167BE55" size="0x80000" />
+        <file offset="1" name="s32_scr02.ic29" crc32="0x52C4BB85" size="0x80000" />
+        <file offset="3" name="s32_scr03.ic25" crc32="0x4948604A" size="0x80000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1">
+        <file offset="0" name="s32_obj00.ic36" crc32="0xCFFE9E0D" size="0x80000" />
+        <file offset="1" name="s32_obj01.ic32" crc32="0x4EBD1383" size="0x80000" />
+        <file offset="2" name="s32_obj02.ic27" crc32="0xB3CF4FE2" size="0x80000" />
+        <file offset="3" name="s32_obj03.ic23" crc32="0xC6345391" size="0x80000" />
+        <file offset="4" name="s32_obj04.ic37" crc32="0x2DE4288E" size="0x80000" />
+        <file offset="5" name="s32_obj05.ic33" crc32="0x6CFB74FB" size="0x80000" />
+        <file offset="6" name="s32_obj06.ic28" crc32="0x53234BF4" size="0x80000" />
+        <file offset="7" name="s32_obj07.ic24" crc32="0x22C129CF" size="0x80000" />
+      </region>
+    </roms>
+  </game>
+  <game name="slipstrmh" parent="slipstrm">
+    <identity>
+      <title>Slip Stream</title>
+      <version>Hispanic 950515</version>
+      <manufacturer>Capcom</manufacturer>
+      <year>1995</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; the gear change (a toggle) on Shift Up (high) and Shift Down (low) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="s32h_prg01.ic6" crc32="0xAB778297" size="0x80000" />
+        <file offset="0x080000" name="s32h_prg01.ic6" crc32="0xAB778297" size="0x80000" />
+      </region>
+    </roms>
+  </game>
   <game name="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>

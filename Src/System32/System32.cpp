@@ -1336,11 +1336,11 @@ void CSystem32::UpdateInputs()
     m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
     m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
   }
-  else if (m_radr)
+  else if (m_radr || m_slipstrm)
   {
-    // Rad Rally (MAME's radr ports): P1_A bit 0 the gear change, a toggle
-    // (on: high gear); no start 2. The A/D converter: the wheel, the
-    // accelerator and the brake
+    // Rad Rally and Slip Stream (MAME's radr and slipstrm ports): P1_A bit 0
+    // the gear change, a toggle (on: high gear); no start 2. The A/D
+    // converter: the wheel, the accelerator and the brake
     if (sw(m_inputs->gearShiftUp))
       m_highGear = true;
     if (sw(m_inputs->gearShiftDown))
@@ -2192,6 +2192,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_scross = game.name == "scross" || game.parent == "scross";
   m_alien3 = game.name == "alien3" || game.parent == "alien3";
   m_radr = game.name == "radr" || game.parent == "radr";
+  m_slipstrm = game.name == "slipstrm" || game.parent == "slipstrm";
   m_f1lap = game.name == "f1lap" || game.parent == "f1lap";
   m_f1lapProtection = m_f1lap && game.name != "f1lapt";   // (MAME's init_f1lapt: none)
   m_spidman = game.name == "spidman" || game.parent == "spidman";
