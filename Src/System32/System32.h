@@ -302,7 +302,6 @@ private:
   int        m_dualRole = -1;           // -1: one board; 0: the main board; 1: the sub board
   std::vector<uint16_t> m_dualCommsRAM; // (the main board's; 0x800 words)
   uint16_t  *m_dualComms = nullptr;     // both boards': the main board's
-  uint32_t  *m_randomState = &m_random; // both boards': the main board's (MAME has one machine().rand())
   std::string m_blockPrefix;            // save states and NVRAM: the sub board's block names start "Sub "
   std::string Block(const char *name) const { return m_blockPrefix + name; }
   void      AddSubScreen();

@@ -589,9 +589,9 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     // and seed, so the games make the same random choices as in MAME (the
     // voice after SegaSonic's player select). rand() returns the seed
     // rotated by 16 bits; its low 16 bits are read. (The dual-board games:
-    // one generator, the main board's, as MAME's machine().rand())
-    *m_randomState = *m_randomState * 1664525u + 1013904223u;
-    return uint16_t(*m_randomState >> 16);
+    // each board has its own generator, unlike MAME's one machine().rand())
+    m_random = m_random * 1664525u + 1013904223u;
+    return uint16_t(m_random >> 16);
   case 0xF:
     return uint16_t(m_maincpu[addr & 0xFFFFF] | (m_maincpu[(addr & 0xFFFFF) + 1] << 8));
   default:
@@ -2325,25 +2325,25 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
     m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
 
   // the dual-board games (MAME's sega_system32_dual_direct): a second board
-  // with the same ROMs; the shared RAM filled with FF (MAME's init_f1en) or
-  // 0 (init_arescue). Air Rescue's DSP board is on the main board
+  // with the same ROMs and 4 KB of RAM shared by the two. Air Rescue's DSP
+  // board is on the main board
   const bool f1en = game.name == "f1en" || game.parent == "f1en";
   m_arescue = game.name.rfind("arescue", 0) == 0 || game.parent == "arescue";
   if ((f1en || m_arescue) && m_dualRole < 0)
   {
     m_dualRole = 0;
     m_arescueDSP = m_arescue;
-    // MAME's init_f1en fills only the first 2 KB with FF (memset's size is
-    // in bytes), the rest 0; init_arescue leaves it all 0
+    // the shared RAM: its power-on contents are undefined (the games clear
+    // what they use), zeros here
     m_dualCommsRAM.assign(0x800, 0x0000);
-    if (f1en)
-      std::fill_n(m_dualCommsRAM.begin(), 0x400, uint16_t(0xFFFF));
     m_dualComms = m_dualCommsRAM.data();
     m_sub = std::make_unique<CSystem32>(m_config, m_inputs, nullptr);
     m_sub->m_dualRole = 1;
     m_sub->m_mainBoard = this;
     m_sub->m_dualComms = m_dualComms;
-    m_sub->m_randomState = &m_random;
+    // its own generator, not in step with the main board's (the seed is
+    // arbitrary: the real boards' generators start wherever power-on leaves them)
+    m_sub->m_random = ~m_random;
     m_sub->m_blockPrefix = "Sub ";
     if (m_sub->Init(game, rom_set) != Result::OKAY)
       return Result::FAIL;
