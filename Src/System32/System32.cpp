@@ -93,6 +93,7 @@
 #include "OSD/Outputs.h"
 #include "Sound/MultiPCM.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace
