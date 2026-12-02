@@ -656,6 +656,13 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
       uint16_t &w = m_arescueDSPIO[(addr & 7) >> 1];
       w = combine(w);
     }
+    else if (m_dbzvrvsProtection && addr < 0xA80000)
+    {
+      // Dragon Ball Z V.R.V.S.'s protection (MAME's dbzvrvs_protection_w; its
+      // reads return FFFF): a write copies the word at 200044 to 2080C8
+      // (license BSD-3-Clause, copyright holders Aaron Giles)
+      Write16(0x2080C8, Read16(0x200044));
+    }
     break;
   case 0xC:
   {
@@ -2049,6 +2056,9 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_f1lap = game.name == "f1lap" || game.parent == "f1lap";
   m_f1lapProtection = m_f1lap && game.name != "f1lapt";   // (MAME's init_f1lapt: none)
   m_spidman = game.name == "spidman" || game.parent == "spidman";
+  m_dbzvrvsProtection = game.name == "dbzvrvs" || game.parent == "dbzvrvs";
+  if (m_dbzvrvsProtection)   // the analog board, nothing on the A/D converter (MAME: FF)
+    std::fill(std::begin(m_analog), std::end(m_analog), uint8_t(0xFF));
   m_has4Player = m_hasV25 || brival || darkedge || harddunk || m_spidman;
   m_brivalProtection = brival;
   m_darkedgeProtection = darkedge;

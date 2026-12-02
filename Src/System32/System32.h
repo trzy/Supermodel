@@ -267,6 +267,7 @@ private:
   bool      m_brivalProtection = false; // Burning Rival: MAME's brival_protection_r
   bool      m_darkedgeProtection = false; // Dark Edge: MAME's darkedge_fd1149_vblank
   bool      m_spidman = false;          // Spider-Man: its controls
+  bool      m_dbzvrvsProtection = false; // Dragon Ball Z V.R.V.S.: MAME's dbzvrvs_protection_w
   bool      m_f1lap = false;            // F1 Super Lap: its controls and lamps
   bool      m_f1lapProtection = false;  // F1 Super Lap (not the unprotected set): MAME's f1lap_fd1149_vblank
   bool      m_scross = false;           // Stadium Cross: its MultiPCM bank register and controls
