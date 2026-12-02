@@ -347,7 +347,7 @@ void CSystem32Video::DrawBitmapLine(int y, int width, uint16_t *dst) const
 
   const int xscroll = VRAM(0x1FF88) & 0x1FF;
   const int yscroll = VRAM(0x1FF8A) & 0x1FF;
-  const int color = (VRAM(0x1FF8C) << 4) & 0x1FFF0 & ~((1 << bpp) - 1);
+  const int color = (VRAM(0x1FF8C) << 4) & 0x1FF0 & ~((1 << bpp) - 1);   // (a 9-bit palette select)
   for (int x = 0; x < width; x++)
   {
     if (!draw[x])
