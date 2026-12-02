@@ -10129,6 +10129,78 @@
       </region>
     </roms>
   </game>
+  <game name="jparkj" parent="jpark">
+    <identity>
+      <title>Jurassic Park</title>
+      <version>Japan, Rev A, Deluxe</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16400a.ic8" crc32="0x1E03DBFE" size="0x80000" />
+        <file offset="0x080000" name="epr-16400a.ic8" crc32="0x1E03DBFE" size="0x80000" />
+      </region>
+    </roms>
+  </game>
+  <game name="jparkja" parent="jpark">
+    <identity>
+      <title>Jurassic Park</title>
+      <version>Japan, Deluxe</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16400.ic8" crc32="0x321C3411" size="0x80000" />
+        <file offset="0x080000" name="epr-16400.ic8" crc32="0x321C3411" size="0x80000" />
+      </region>
+    </roms>
+  </game>
+  <game name="jparkjc" parent="jpark">
+    <identity>
+      <title>Jurassic Park</title>
+      <version>Japan, Rev A, Conversion</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16400a.ic8" crc32="0x1E03DBFE" size="0x80000" />
+        <file offset="0x080000" name="epr-16400a.ic8" crc32="0x1E03DBFE" size="0x80000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16630.ic36" crc32="0x955855EB" size="0x40000" />
+        <file offset="0x040000" name="epr-16630.ic36" crc32="0x955855EB" size="0x40000" />
+        <file offset="0x080000" name="epr-16630.ic36" crc32="0x955855EB" size="0x40000" />
+        <file offset="0x0C0000" name="epr-16630.ic36" crc32="0x955855EB" size="0x40000" />
+      </region>
+    </roms>
+  </game>
   <game name="f1lap">
     <identity>
       <title>F1 Super Lap</title>
@@ -10190,6 +10262,58 @@
         <file offset="0x800002" name="mpr-15603.ic29" crc32="0x3805ECBC" size="0x200000" />
         <file offset="0x800004" name="mpr-15605.ic27" crc32="0xCBDBF35E" size="0x200000" />
         <file offset="0x800006" name="mpr-15607.ic25" crc32="0x6C8817C9" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="f1lapt" parent="f1lap">
+    <identity>
+      <title>F1 Super Lap</title>
+      <version>World, Unprotected</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; gear up/down; overtake on VR1. The FD1149 protection board is simulated, as MAME -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x080000" name="epr-15611t.ic8" crc32="0x7A57B792" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15611t.ic8" crc32="0x7A57B792" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15611t.ic8" crc32="0x7A57B792" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15611t.ic8" crc32="0x7A57B792" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="f1lapj" parent="f1lap">
+    <identity>
+      <title>F1 Super Lap</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; gear up/down; overtake on VR1. The FD1149 protection board is simulated, as MAME -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x080000" name="epr-15599.ic8" crc32="0x5C5AC112" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15599.ic8" crc32="0x5C5AC112" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15599.ic8" crc32="0x5C5AC112" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15599.ic8" crc32="0x5C5AC112" size="0x20000" />
       </region>
     </roms>
   </game>
@@ -10393,6 +10517,62 @@
       </region>
     </roms>
   </game>
+  <game name="alien3u" parent="alien3">
+    <identity>
+      <title>Alien3: The Gun</title>
+      <version>US, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: two guns on the A/D converter; each gun's trigger on its left trigger, its second button on its right trigger. No start buttons: pull the trigger -->
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15941.ic17" crc32="0xBF8C257F" size="0x40000" />
+        <file offset="0x040000" name="epr-15941.ic17" crc32="0xBF8C257F" size="0x40000" />
+        <file offset="0x080000" name="epr-15940a.ic8" crc32="0x8840B51E" size="0x40000" />
+        <file offset="0x0C0000" name="epr-15940a.ic8" crc32="0x8840B51E" size="0x40000" />
+      </region>
+    </roms>
+  </game>
+  <game name="alien3j" parent="alien3">
+    <identity>
+      <title>Alien3: The Gun</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: two guns on the A/D converter; each gun's trigger on its left trigger, its second button on its right trigger. No start buttons: pull the trigger -->
+      <inputs>
+        <input type="common" />
+        <input type="analog_gun1" />
+        <input type="analog_gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15861.ic17" crc32="0xE970603F" size="0x40000" />
+        <file offset="0x040000" name="epr-15861.ic17" crc32="0xE970603F" size="0x40000" />
+        <file offset="0x080000" name="epr-15860.ic8" crc32="0x9AF0D996" size="0x40000" />
+        <file offset="0x0C0000" name="epr-15860.ic8" crc32="0x9AF0D996" size="0x40000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15859.ic36" crc32="0x7EEDA800" size="0x40000" />
+        <file offset="0x040000" name="epr-15859.ic36" crc32="0x7EEDA800" size="0x40000" />
+        <file offset="0x080000" name="epr-15859.ic36" crc32="0x7EEDA800" size="0x40000" />
+        <file offset="0x0C0000" name="epr-15859.ic36" crc32="0x7EEDA800" size="0x40000" />
+      </region>
+    </roms>
+  </game>
   <game name="arescueu">
     <identity>
       <title>Air Rescue</title>
@@ -10453,6 +10633,66 @@
         <file offset="5" name="mpr-14502.ic33" crc32="0x988555A9" size="0x100000" />
         <file offset="6" name="mpr-14501.ic28" crc32="0x4662BB41" size="0x100000" />
         <file offset="7" name="mpr-14500.ic24" crc32="0x0A064E9B" size="0x100000" />
+      </region>
+    </roms>
+  </game>
+  <game name="arescue" parent="arescueu">
+    <identity>
+      <title>Air Rescue</title>
+      <version>World</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, throttle for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+        <input type="throttle" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14542.ic13" crc32="0x6D39FC18" size="0x20000" />
+        <file offset="0x020000" name="epr-14542.ic13" crc32="0x6D39FC18" size="0x20000" />
+        <file offset="0x040000" name="epr-14542.ic13" crc32="0x6D39FC18" size="0x20000" />
+        <file offset="0x060000" name="epr-14542.ic13" crc32="0x6D39FC18" size="0x20000" />
+        <file offset="0x080000" name="epr-14541.ic6" crc32="0x5C3F2EC5" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14541.ic6" crc32="0x5C3F2EC5" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14541.ic6" crc32="0x5C3F2EC5" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14541.ic6" crc32="0x5C3F2EC5" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="arescuej" parent="arescueu">
+    <identity>
+      <title>Air Rescue</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, throttle for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+        <input type="throttle" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14515.ic13" crc32="0xFB5EEFBD" size="0x20000" />
+        <file offset="0x020000" name="epr-14515.ic13" crc32="0xFB5EEFBD" size="0x20000" />
+        <file offset="0x040000" name="epr-14515.ic13" crc32="0xFB5EEFBD" size="0x20000" />
+        <file offset="0x060000" name="epr-14515.ic13" crc32="0xFB5EEFBD" size="0x20000" />
+        <file offset="0x080000" name="epr-14514.ic6" crc32="0xEBF6DFC5" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14514.ic6" crc32="0xEBF6DFC5" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14514.ic6" crc32="0xEBF6DFC5" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14514.ic6" crc32="0xEBF6DFC5" size="0x20000" />
       </region>
     </roms>
   </game>
@@ -10522,6 +10762,66 @@
       </region>
     </roms>
   </game>
+  <game name="arabfgtu" parent="arabfgt">
+    <identity>
+      <title>Arabian Fight</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board with the V25 protection CPU (players 3 and 4 have no inputs yet); buttons 1 and 2 -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x020000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x040000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x060000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x080000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14608.ic8" crc32="0xCD5EFBA9" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="arabfgtj" parent="arabfgt">
+    <identity>
+      <title>Arabian Fight</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board with the V25 protection CPU (players 3 and 4 have no inputs yet); buttons 1 and 2 -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x020000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x040000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x060000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x080000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14597.ic8" crc32="0x7A6FE222" size="0x20000" />
+      </region>
+    </roms>
+  </game>
   <game name="brival">
     <identity>
       <title>Burning Rival</title>
@@ -10584,6 +10884,37 @@
       </region>
     </roms>
   </game>
+  <game name="brivalj" parent="brival">
+    <identity>
+      <title>Burning Rival</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without the V25, MAME's protection simulation; buttons 1-4 on Punch, Kick, Guard,
+           Escape (buttons 5 and 6 have no inputs yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x020000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x040000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x060000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x080000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x0A0000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x0C0000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+        <file offset="0x0E0000" name="epr-15720.ic8" crc32="0x0D182D78" size="0x20000" />
+      </region>
+    </roms>
+  </game>
   <game name="darkedge">
     <identity>
       <title>Dark Edge</title>
@@ -10633,6 +10964,31 @@
         <file offset="0x800002" name="mpr-15252.ic29" crc32="0xF8885FEA" size="0x200000" />
         <file offset="0x800004" name="mpr-15254.ic27" crc32="0x7765424B" size="0x200000" />
         <file offset="0x800006" name="mpr-15256.ic25" crc32="0x44C36B62" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="darkedgej" parent="darkedge">
+    <identity>
+      <title>Dark Edge</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without the V25, MAME's FD1149 protection simulation; buttons 1-4 on Punch, Kick,
+           Guard, Escape (button 5 has no input yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-15244.ic8" crc32="0x0DB138CB" size="0x80000" />
+        <file offset="0x080000" name="epr-15244.ic8" crc32="0x0DB138CB" size="0x80000" />
       </region>
     </roms>
   </game>
@@ -10767,6 +11123,35 @@
       </region>
     </roms>
   </game>
+  <game name="radmu" parent="radm">
+    <identity>
+      <title>Rad Mobile</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1990</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; lights on VR1, wiper on VR2 -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x020000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x040000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x060000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x080000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x0A0000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x0C0000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+        <file offset="0x0E0000" name="epr-13690.ic21" crc32="0x21637DEC" size="0x20000" />
+      </region>
+    </roms>
+  </game>
   <game name="f1en">
     <identity>
       <title>F1 Exhaust Note</title>
@@ -10832,6 +11217,64 @@
         <file offset="5" name="mpr-14365.ic33" crc32="0x36913790" size="0x80000" />
         <file offset="6" name="mpr-14364.ic28" crc32="0x0FA12ECD" size="0x80000" />
         <file offset="7" name="mpr-14363.ic24" crc32="0xF3427A56" size="0x80000" />
+      </region>
+    </roms>
+  </game>
+  <game name="f1enu" parent="f1en">
+    <identity>
+      <title>F1 Exhaust Note</title>
+      <version>US, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2: no wheel or pedals yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x020000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x040000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x060000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x080000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14451a.ic6" crc32="0xE17259C9" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="f1enj" parent="f1en">
+    <identity>
+      <title>F1 Exhaust Note</title>
+      <version>Japan, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2: no wheel or pedals yet) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x020000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x040000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x060000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x080000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14450a.ic6" crc32="0x10F62723" size="0x20000" />
       </region>
     </roms>
   </game>
@@ -10904,6 +11347,64 @@
       </region>
     </roms>
   </game>
+  <game name="radru" parent="radr">
+    <identity>
+      <title>Rad Rally</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; the gear change (a toggle) on Shift Up (high) and Shift Down (low) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x020000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x040000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x060000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x080000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14240.ic21" crc32="0x8473E7AB" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="radrj" parent="radr">
+    <identity>
+      <title>Rad Rally</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Analog board: the wheel and pedals on the A/D converter; the gear change (a toggle) on Shift Up (high) and Shift Down (low) -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x020000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x040000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x060000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x080000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14111.ic21" crc32="0x7ADC6D17" size="0x20000" />
+      </region>
+    </roms>
+  </game>
   <game name="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>
@@ -10967,6 +11468,70 @@
       </region>
     </roms>
   </game>
+  <game name="sonicp" parent="sonic">
+    <identity>
+      <title>SegaSonic the Hedgehog</title>
+      <version>Japan, prototype</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Trackball board: the trackballs follow the analog axes' movement (a mouse works as a trackball)
+           or turn at a fixed speed on the joystick directions; jump on Punch or the trigger button;
+           player 3 has no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="sonpg0.bin" crc32="0xDA05DCBB" size="0x20000" />
+        <file offset="0x020000" name="sonpg0.bin" crc32="0xDA05DCBB" size="0x20000" />
+        <file offset="0x040000" name="sonpg0.bin" crc32="0xDA05DCBB" size="0x20000" />
+        <file offset="0x060000" name="sonpg0.bin" crc32="0xDA05DCBB" size="0x20000" />
+        <file offset="0x080000" name="sonpg1.bin" crc32="0xC57DC5C5" size="0x20000" />
+        <file offset="0x0A0000" name="sonpg1.bin" crc32="0xC57DC5C5" size="0x20000" />
+        <file offset="0x0C0000" name="sonpg1.bin" crc32="0xC57DC5C5" size="0x20000" />
+        <file offset="0x0E0000" name="sonpg1.bin" crc32="0xC57DC5C5" size="0x20000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0x000000" name="sonpd0.bin" crc32="0xA7DA7546" size="0x40000" />
+        <file offset="0x000001" name="sonpd1.bin" crc32="0xC30E4C70" size="0x40000" />
+        <file offset="0x080000" name="sonpd0.bin" crc32="0xA7DA7546" size="0x40000" />
+        <file offset="0x080001" name="sonpd1.bin" crc32="0xC30E4C70" size="0x40000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="sonsnd0.bin" crc32="0x569C8D4B" size="0x40000" />
+        <file offset="0x040000" name="sonsnd0.bin" crc32="0x569C8D4B" size="0x40000" />
+        <file offset="0x080000" name="sonsnd0.bin" crc32="0x569C8D4B" size="0x40000" />
+        <file offset="0x0C0000" name="sonsnd0.bin" crc32="0x569C8D4B" size="0x40000" />
+        <file offset="0x100000" name="sonsnd1.bin" crc32="0xF4FA5A21" size="0x100000" />
+        <file offset="0x200000" name="sonsnd2.bin" crc32="0xE1BD45A5" size="0x100000" />
+      </region>
+      <region name="tiles" stride="4" chunk_size="1" merge="false">
+        <file offset="0" name="sonscl0.bin" crc32="0x445E31B9" size="0x80000" />
+        <file offset="2" name="sonscl1.bin" crc32="0x3D234181" size="0x80000" />
+        <file offset="1" name="sonscl2.bin" crc32="0xA5DE28B2" size="0x80000" />
+        <file offset="3" name="sonscl3.bin" crc32="0x7CE7554B" size="0x80000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="1" merge="false">
+        <file offset="0" name="sonobj0.bin" crc32="0xCEEA18E3" size="0x100000" />
+        <file offset="1" name="sonobj1.bin" crc32="0x6BBC226B" size="0x100000" />
+        <file offset="2" name="sonobj2.bin" crc32="0xFCD5EF0E" size="0x100000" />
+        <file offset="3" name="sonobj3.bin" crc32="0xB99B42AB" size="0x100000" />
+        <file offset="4" name="sonobj4.bin" crc32="0xC7EC1456" size="0x100000" />
+        <file offset="5" name="sonobj5.bin" crc32="0xBD5DA27F" size="0x100000" />
+        <file offset="6" name="sonobj6.bin" crc32="0x313C92D1" size="0x100000" />
+        <file offset="7" name="sonobj7.bin" crc32="0x3784C507" size="0x100000" />
+      </region>
+    </roms>
+  </game>
   <game name="harddunk">
     <identity>
       <title>Hard Dunk</title>
@@ -11014,6 +11579,32 @@
       <region name="pcm" stride="1" chunk_size="1">
         <file offset="0x000000" name="mpr-16506.1" crc32="0xE779F5ED" size="0x200000" />
         <file offset="0x200000" name="mpr-16507.2" crc32="0x31E068D3" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="harddunkj" parent="harddunk">
+    <identity>
+      <title>Hard Dunk</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1994</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side; 6-player board. Players 1 and 2: joystick, buttons 1-4 on Punch, Kick,
+           Guard, Escape; players 3-6 have no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-16508.ic37" crc32="0xB3713BE5" size="0x40000" />
+        <file offset="0x080000" name="epr-16508.ic37" crc32="0xB3713BE5" size="0x40000" />
       </region>
     </roms>
   </game>
@@ -11085,6 +11676,66 @@
       </region>
     </roms>
   </game>
+  <game name="spidmanu" parent="spidman">
+    <identity>
+      <title>Spider-Man: The Videogame</title>
+      <version>US, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without protection; buttons 1 and 2 on Punch and Kick; players 3 and 4 have no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14303a.ic13" crc32="0x7F1BD28F" size="0x20000" />
+        <file offset="0x020000" name="epr-14303a.ic13" crc32="0x7F1BD28F" size="0x20000" />
+        <file offset="0x040000" name="epr-14303a.ic13" crc32="0x7F1BD28F" size="0x20000" />
+        <file offset="0x060000" name="epr-14303a.ic13" crc32="0x7F1BD28F" size="0x20000" />
+        <file offset="0x080000" name="epr-14302a.ic7" crc32="0xD954C40A" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14302a.ic7" crc32="0xD954C40A" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14302a.ic7" crc32="0xD954C40A" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14302a.ic7" crc32="0xD954C40A" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="spidmanj" parent="spidman">
+    <identity>
+      <title>Spider-Man: The Videogame</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- 4-player board without protection; buttons 1 and 2 on Punch and Kick; players 3 and 4 have no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-14287.ic13" crc32="0x403CCDC9" size="0x20000" />
+        <file offset="0x020000" name="epr-14287.ic13" crc32="0x403CCDC9" size="0x20000" />
+        <file offset="0x040000" name="epr-14287.ic13" crc32="0x403CCDC9" size="0x20000" />
+        <file offset="0x060000" name="epr-14287.ic13" crc32="0x403CCDC9" size="0x20000" />
+        <file offset="0x080000" name="epr-14286.ic7" crc32="0x5C2B4E2C" size="0x20000" />
+        <file offset="0x0A0000" name="epr-14286.ic7" crc32="0x5C2B4E2C" size="0x20000" />
+        <file offset="0x0C0000" name="epr-14286.ic7" crc32="0x5C2B4E2C" size="0x20000" />
+        <file offset="0x0E0000" name="epr-14286.ic7" crc32="0x5C2B4E2C" size="0x20000" />
+      </region>
+    </roms>
+  </game>
   <game name="svf">
     <identity>
       <title>Super Visual Football: European Sega Cup</title>
@@ -11143,6 +11794,173 @@
         <file offset="0x800002" name="mpr-16861.ic29" crc32="0xD79C3F73" size="0x200000" />
         <file offset="0x800004" name="mpr-16862.ic27" crc32="0x00793354" size="0x200000" />
         <file offset="0x800006" name="mpr-16863.ic25" crc32="0x42338226" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="svfo" parent="svf">
+    <identity>
+      <title>Super Visual Football: European Sega Cup</title>
+      <version>Original</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1994</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Regular board without protection; buttons 1-3 on Punch, Kick, Guard -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16872.ic17" crc32="0x654D8C95" size="0x20000" />
+        <file offset="0x020000" name="epr-16872.ic17" crc32="0x654D8C95" size="0x20000" />
+        <file offset="0x040000" name="epr-16872.ic17" crc32="0x654D8C95" size="0x20000" />
+        <file offset="0x060000" name="epr-16872.ic17" crc32="0x654D8C95" size="0x20000" />
+        <file offset="0x080000" name="epr-16871.ic8" crc32="0xE0D0CAC0" size="0x20000" />
+        <file offset="0x0A0000" name="epr-16871.ic8" crc32="0xE0D0CAC0" size="0x20000" />
+        <file offset="0x0C0000" name="epr-16871.ic8" crc32="0xE0D0CAC0" size="0x20000" />
+        <file offset="0x0E0000" name="epr-16871.ic8" crc32="0xE0D0CAC0" size="0x20000" />
+      </region>
+    </roms>
+  </game>
+  <game name="svs" parent="svf">
+    <identity>
+      <title>Super Visual Soccer: Sega Cup</title>
+      <version>US, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1994</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Regular board without protection; buttons 1-3 on Punch, Kick, Guard -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16883a.ic17" crc32="0xE1C0C3CE" size="0x20000" />
+        <file offset="0x020000" name="epr-16883a.ic17" crc32="0xE1C0C3CE" size="0x20000" />
+        <file offset="0x040000" name="epr-16883a.ic17" crc32="0xE1C0C3CE" size="0x20000" />
+        <file offset="0x060000" name="epr-16883a.ic17" crc32="0xE1C0C3CE" size="0x20000" />
+        <file offset="0x080000" name="epr-16882a.ic8" crc32="0x1161BBBE" size="0x20000" />
+        <file offset="0x0A0000" name="epr-16882a.ic8" crc32="0x1161BBBE" size="0x20000" />
+        <file offset="0x0C0000" name="epr-16882a.ic8" crc32="0x1161BBBE" size="0x20000" />
+        <file offset="0x0E0000" name="epr-16882a.ic8" crc32="0x1161BBBE" size="0x20000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1" merge="false">
+        <file offset="0x000000" name="epr-16868.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x040000" name="epr-16868.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x080000" name="epr-16868.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x0C0000" name="epr-16868.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x100000" name="mpr-16779.ic35" crc32="0x7055E859" size="0x100000" />
+        <file offset="0x200000" name="mpr-16778.ic34" crc32="0xFEEDAECF" size="0x100000" />
+        <file offset="0x300000" name="mpr-16777.ic24" crc32="0x14B5D5DF" size="0x100000" />
+      </region>
+    </roms>
+  </game>
+  <game name="jleague" parent="svf">
+    <identity>
+      <title>The J.League 1994</title>
+      <version>Japan, Rev A</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1994</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Regular board without protection; buttons 1-3 on Punch, Kick, Guard -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16782a.ic17" crc32="0xB399AC47" size="0x20000" />
+        <file offset="0x020000" name="epr-16782a.ic17" crc32="0xB399AC47" size="0x20000" />
+        <file offset="0x040000" name="epr-16782a.ic17" crc32="0xB399AC47" size="0x20000" />
+        <file offset="0x060000" name="epr-16782a.ic17" crc32="0xB399AC47" size="0x20000" />
+        <file offset="0x080000" name="epr-16781a.ic8" crc32="0xE6D80225" size="0x20000" />
+        <file offset="0x0A0000" name="epr-16781a.ic8" crc32="0xE6D80225" size="0x20000" />
+        <file offset="0x0C0000" name="epr-16781a.ic8" crc32="0xE6D80225" size="0x20000" />
+        <file offset="0x0E0000" name="epr-16781a.ic8" crc32="0xE6D80225" size="0x20000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-16776.ic18" crc32="0xE8694626" size="0x80000" />
+        <file offset="1" name="epr-16775.ic9" crc32="0xE81E2C3D" size="0x80000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x800000" name="mpr-16786.ic31" crc32="0xD08A2D32" size="0x200000" />
+        <file offset="0x800002" name="mpr-16788.ic29" crc32="0xCD9D3605" size="0x200000" />
+        <file offset="0x800004" name="mpr-16790.ic27" crc32="0x2EA75746" size="0x200000" />
+        <file offset="0x800006" name="mpr-16792.ic25" crc32="0x9F416072" size="0x200000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1" merge="false">
+        <file offset="0x000000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x040000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x080000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x0C0000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x100000" name="mpr-16779.ic35" crc32="0x7055E859" size="0x100000" />
+        <file offset="0x200000" name="mpr-16778.ic34" crc32="0xFEEDAECF" size="0x100000" />
+        <file offset="0x300000" name="mpr-16777.ic24" crc32="0x14B5D5DF" size="0x100000" />
+      </region>
+    </roms>
+  </game>
+  <game name="jleagueo" parent="svf">
+    <identity>
+      <title>The J.League 1994</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1994</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <!-- Regular board without protection; buttons 1-3 on Punch, Kick, Guard -->
+      <inputs>
+        <input type="common" />
+        <input type="joystick1" />
+        <input type="joystick2" />
+        <input type="fighting" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0x000000" name="epr-16782.ic17" crc32="0xF0278944" size="0x20000" />
+        <file offset="0x020000" name="epr-16782.ic17" crc32="0xF0278944" size="0x20000" />
+        <file offset="0x040000" name="epr-16782.ic17" crc32="0xF0278944" size="0x20000" />
+        <file offset="0x060000" name="epr-16782.ic17" crc32="0xF0278944" size="0x20000" />
+        <file offset="0x080000" name="epr-16781.ic8" crc32="0x7DF9529B" size="0x20000" />
+        <file offset="0x0A0000" name="epr-16781.ic8" crc32="0x7DF9529B" size="0x20000" />
+        <file offset="0x0C0000" name="epr-16781.ic8" crc32="0x7DF9529B" size="0x20000" />
+        <file offset="0x0E0000" name="epr-16781.ic8" crc32="0x7DF9529B" size="0x20000" />
+      </region>
+      <region name="maincpu_data" stride="2" chunk_size="1">
+        <file offset="0" name="epr-16776.ic18" crc32="0xE8694626" size="0x80000" />
+        <file offset="1" name="epr-16775.ic9" crc32="0xE81E2C3D" size="0x80000" />
+      </region>
+      <region name="sprites" stride="8" chunk_size="2">
+        <file offset="0x800000" name="mpr-16786.ic31" crc32="0xD08A2D32" size="0x200000" />
+        <file offset="0x800002" name="mpr-16788.ic29" crc32="0xCD9D3605" size="0x200000" />
+        <file offset="0x800004" name="mpr-16790.ic27" crc32="0x2EA75746" size="0x200000" />
+        <file offset="0x800006" name="mpr-16792.ic25" crc32="0x9F416072" size="0x200000" />
+      </region>
+      <region name="soundcpu" stride="1" chunk_size="1" merge="false">
+        <file offset="0x000000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x040000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x080000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x0C0000" name="epr-16780.ic36" crc32="0x47AA4EC7" size="0x40000" />
+        <file offset="0x100000" name="mpr-16779.ic35" crc32="0x7055E859" size="0x100000" />
+        <file offset="0x200000" name="mpr-16778.ic34" crc32="0xFEEDAECF" size="0x100000" />
+        <file offset="0x300000" name="mpr-16777.ic24" crc32="0x14B5D5DF" size="0x100000" />
       </region>
     </roms>
   </game>
@@ -11246,6 +12064,62 @@
       </region>
     </roms>
   </game>
+  <game name="scrossa" parent="scross">
+    <identity>
+      <title>Stadium Cross</title>
+      <version>World, linkable</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Handlebar on the steering, throttle on the accelerator, attack on VR1,
+           wheelie on VR2, brake on the brake pedal; player 2 has no inputs yet. The link board ROM
+           (epr-15033.ic17) isn't needed -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="ic37" crc32="0x240A7655" size="0x40000" />
+        <file offset="0x000002" name="ic40" crc32="0x3A073060" size="0x40000" />
+        <file offset="0x080000" name="ic37" crc32="0x240A7655" size="0x40000" />
+        <file offset="0x080002" name="ic40" crc32="0x3A073060" size="0x40000" />
+      </region>
+    </roms>
+  </game>
+  <game name="scrossu" parent="scross">
+    <identity>
+      <title>Stadium Cross</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Handlebar on the steering, throttle on the accelerator, attack on VR1,
+           wheelie on VR2, brake on the brake pedal; player 2 has no inputs yet. The link board ROM
+           (epr-15033.ic17) isn't needed -->
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="vr4" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15091.ic37" crc32="0x2C572293" size="0x40000" />
+        <file offset="0x000002" name="epr-15092.ic40" crc32="0x6E3E175A" size="0x40000" />
+        <file offset="0x080000" name="epr-15091.ic37" crc32="0x2C572293" size="0x40000" />
+        <file offset="0x080002" name="epr-15092.ic40" crc32="0x6E3E175A" size="0x40000" />
+      </region>
+    </roms>
+  </game>
   <game name="titlef">
     <identity>
       <title>Title Fight</title>
@@ -11290,6 +12164,66 @@
       </region>
       <region name="pcm" stride="1" chunk_size="1">
         <file offset="0" name="mpr-15385.ic1" crc32="0x5A9B0AA0" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="titlefu" parent="titlef">
+    <identity>
+      <title>Title Fight</title>
+      <version>US</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Each boxer has two joysticks (one per glove): player 1's on the twin
+           joysticks; player 2 has no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="twin_joysticks" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15386.ic37" crc32="0xE36E2516" size="0x40000" />
+        <file offset="0x000002" name="epr-15387.ic40" crc32="0xE63406D3" size="0x40000" />
+        <file offset="0x080000" name="epr-15386.ic37" crc32="0xE36E2516" size="0x40000" />
+        <file offset="0x080002" name="epr-15387.ic40" crc32="0xE63406D3" size="0x40000" />
+        <file offset="0x100000" name="epr-15386.ic37" crc32="0xE36E2516" size="0x40000" />
+        <file offset="0x100002" name="epr-15387.ic40" crc32="0xE63406D3" size="0x40000" />
+        <file offset="0x180000" name="epr-15386.ic37" crc32="0xE36E2516" size="0x40000" />
+        <file offset="0x180002" name="epr-15387.ic40" crc32="0xE63406D3" size="0x40000" />
+      </region>
+    </roms>
+  </game>
+  <game name="titlefj" parent="titlef">
+    <identity>
+      <title>Title Fight</title>
+      <version>Japan</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Sega System 32</platform>
+      <stepping>Multi 32</stepping>
+      <!-- Two screens, side by side. Each boxer has two joysticks (one per glove): player 1's on the twin
+           joysticks; player 2 has no inputs yet -->
+      <inputs>
+        <input type="common" />
+        <input type="twin_joysticks" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="4" chunk_size="2">
+        <file offset="0x000000" name="epr-15377.ic37" crc32="0x1868403C" size="0x40000" />
+        <file offset="0x000002" name="epr-15378.ic40" crc32="0x44487B0A" size="0x40000" />
+        <file offset="0x080000" name="epr-15377.ic37" crc32="0x1868403C" size="0x40000" />
+        <file offset="0x080002" name="epr-15378.ic40" crc32="0x44487B0A" size="0x40000" />
+        <file offset="0x100000" name="epr-15377.ic37" crc32="0x1868403C" size="0x40000" />
+        <file offset="0x100002" name="epr-15378.ic40" crc32="0x44487B0A" size="0x40000" />
+        <file offset="0x180000" name="epr-15377.ic37" crc32="0x1868403C" size="0x40000" />
+        <file offset="0x180002" name="epr-15378.ic40" crc32="0x44487B0A" size="0x40000" />
       </region>
     </roms>
   </game>

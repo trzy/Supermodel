@@ -269,6 +269,9 @@ private:
   bool      m_darkedgeProtection = false; // Dark Edge: MAME's darkedge_fd1149_vblank
   bool      m_spidman = false;          // Spider-Man: its controls
   bool      m_dbzvrvsProtection = false; // Dragon Ball Z V.R.V.S.: MAME's dbzvrvs_protection_w
+  bool      m_jleagueProtection = false; // The J.League 1994: MAME's jleague_protection_w
+  bool      m_usCoins = false;          // the US sets of the 4-player games: coins 1 and 2 on the 8255's port C
+  bool      m_radm = false;             // Rad Mobile: its outputs
   bool      m_f1lap = false;            // F1 Super Lap: its controls and lamps
   bool      m_f1lapProtection = false;  // F1 Super Lap (not the unprotected set): MAME's f1lap_fd1149_vblank
   bool      m_scross = false;           // Stadium Cross: its MultiPCM bank register and controls

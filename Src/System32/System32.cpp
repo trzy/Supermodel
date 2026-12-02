@@ -290,13 +290,13 @@ void CSystem32::IOPortOutput(int chip, unsigned port, uint8_t data)
   case 3:   // D: coin counters; System 32: EEPROM (DI bit 7, CS bit 5, CLK bit 6)
     if (!m_multi32)
       m_eeprom.Write(BIT(data, 5), BIT(data, 6), BIT(data, 7));
-    if (chip == 0 && m_outputs && (m_game.name == "radm" || m_radr || m_f1lap || m_dualRole == 0))   // MAME's radm_sw1_output (and Rad Rally's, F1 Exhaust Note's, Air Rescue's; F1 Super Lap's lamp 0)
+    if (chip == 0 && m_outputs && (m_radm || m_radr || m_f1lap || m_dualRole == 0))   // MAME's radm_sw1_output (and Rad Rally's, F1 Exhaust Note's, Air Rescue's; F1 Super Lap's lamp 0)
       m_outputs->SetValue(OutputLampStart, BIT(data, 2));
     break;
   case 6:   // G: game specific outputs (SW2)
     if (chip == 0 && m_outputs && m_radr)   // MAME's radr_sw2_output: the link's entry and winner lamps (the winner lamp as the leader lamp)
       m_outputs->SetValue(OutputLampLeader, BIT(data, 1));
-    else if (chip == 0 && m_outputs && m_game.name == "radm")   // MAME's radm_sw2_output: the lights and the wiper
+    else if (chip == 0 && m_outputs && m_radm)   // MAME's radm_sw2_output: the lights and the wiper
     {
       m_outputs->SetValue(OutputLampView1, BIT(data, 0));
       m_outputs->SetValue(OutputLampView2, BIT(data, 1));
@@ -605,6 +605,18 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
     if (mask & 0xFF00) m_workRAM[a + 1] = uint8_t(data >> 8);
     if (m_sonicProtection && addr == 0x20E5C4)
       SonicLevelLoad();
+    if (m_jleagueProtection && (addr == 0x20F700 || addr == 0x20F704))
+    {
+      // The J.League 1994's protection (MAME's jleague_protection_w; license
+      // BSD-3-Clause, copyright holders Aaron Giles): the team browser's
+      // selection mapped to the opponent's through the table at 7BBC0, and
+      // the move on to the team browser
+      const uint16_t w = uint16_t(m_workRAM[a] | (m_workRAM[a + 1] << 8));
+      if (addr == 0x20F700)
+        Write8(0x20F708, uint8_t(Read16(0x7BBC0 + w * 2)));
+      else
+        Write8(0x200016, uint8_t(w));
+    }
     break;
   }
   case 0x3:
@@ -1509,6 +1521,16 @@ void CSystem32::UpdateInputs()
       m_analog[3] = 0;
     }
   }
+  if (m_usCoins)
+  {
+    // the US sets (MAME's ga2u, arabfgtu, spidmanu ports): coins 1 and 2 on
+    // EXTRA3 bits 3 and 2; the service port's coin bits are coins 3 and 4
+    service12 &= ~0x0C;
+    uint8_t extra3 = 0;
+    extra3 |= sw(m_inputs->coin[0]) ? 0x08 : 0;
+    extra3 |= sw(m_inputs->coin[1]) ? 0x04 : 0;
+    m_extraPorts[2] = uint8_t(~extra3);
+  }
   m_inputPorts[0][0] = uint8_t(~p1);
   m_inputPorts[0][1] = uint8_t(~p2);
   m_inputPorts[0][2] = 0xFF;
@@ -2174,6 +2196,9 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   m_f1lapProtection = m_f1lap && game.name != "f1lapt";   // (MAME's init_f1lapt: none)
   m_spidman = game.name == "spidman" || game.parent == "spidman";
   m_dbzvrvsProtection = game.name == "dbzvrvs" || game.parent == "dbzvrvs";
+  m_jleagueProtection = game.name == "jleague" || game.name == "jleagueo";   // (MAME's init_jleague)
+  m_usCoins = game.name == "ga2u" || game.name == "arabfgtu" || game.name == "spidmanu";
+  m_radm = game.name == "radm" || game.parent == "radm";
   if (m_dbzvrvsProtection)   // the analog board, nothing on the A/D converter (MAME: FF)
     std::fill(std::begin(m_analog), std::end(m_analog), uint8_t(0xFF));
   m_has4Player = m_hasV25 || brival || darkedge || harddunk || m_spidman;
