@@ -1264,7 +1264,8 @@ void CSystem32::UpdateInputs()
     const auto &ay = p2 ? m_inputs->analogJoy2Y : m_inputs->analogJoyY;
     p1 |= sw(p2 ? m_inputs->analogJoy2Trigger1 : m_inputs->analogJoyTrigger1) ? 0x01 : 0;
     p1 |= sw(p2 ? m_inputs->analogJoy2Trigger2 : m_inputs->analogJoyTrigger2) ? 0x02 : 0;
-    m_analog[0] = uint8_t(0xFF - (ax ? int(ax->value) : 0x80));
+    // (X reversed about the centre: a centred stick reads 80 either way)
+    m_analog[0] = uint8_t(std::min(0xFF, 0x100 - (ax ? int(ax->value) : 0x80)));
     m_analog[1] = ay ? uint8_t(ay->value) : 0x80;
     if (!p2)
     {
@@ -1532,7 +1533,7 @@ void CSystem32::UpdateInputs()
     {
       // each player's handlebar (reversed) and throttle; player 2's centred
       m_inputPorts[1][0] = uint8_t(~0x02);
-      m_analog[0] = uint8_t(0xFF - m_analog[0]);
+      m_analog[0] = uint8_t(std::min(0xFF, 0x100 - m_analog[0]));   // (about the centre)
       m_analog[2] = 0x80;
       m_analog[3] = 0;
     }
