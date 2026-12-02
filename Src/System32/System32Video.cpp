@@ -188,7 +188,7 @@ uint16_t CSystem32Video::TilePixel(unsigned page, unsigned bank, int x, int y) c
   const size_t byte = (size_t(code) * 128 + py * 8 + (bit >> 3)) % m_mem.tileROMSize;
   const uint8_t b = m_mem.tileROM[byte];
   const unsigned pen = (bit & 4) ? (b & 0x0F) : (b >> 4);
-  return pen ? uint16_t((((data >> 4) & 0x1FF) << 4) | pen) : 0;
+  return uint16_t((((data >> 4) & 0x1FF) << 4) | pen);   // pen 0 is transparent, unless the layer is opaque
 }
 
 // The four pages of a layer (upper left, upper right, lower left, lower right)
@@ -208,7 +208,7 @@ void CSystem32Video::GetPages(int bgnum, uint8_t tilebankExternal, unsigned page
 }
 
 // NBG0/1: zoom (MAME's update_tilemap_zoom), source coordinates in 12.20
-void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst)
+void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst, uint16_t *pen0)
 {
   const uint16_t *vram = m_mem.videoRAM;
   unsigned pages[4], bank;
@@ -254,15 +254,18 @@ void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankE
     if (!draw[x])
     {
       dst[x] = 0;
+      pen0[x] = NO_PEN0;
       continue;
     }
     const int col = (srcx >> 20) & 0x3FF;
-    dst[x] = TilePixel(rowPages[(col >> 9) & 1], bank, col, row);
+    const uint16_t pix = TilePixel(rowPages[(col >> 9) & 1], bank, col, row);
+    dst[x] = (pix & 0x0F) ? pix : 0;
+    pen0[x] = (pix & 0x0F) ? NO_PEN0 : pix;
   }
 }
 
 // NBG2/3: row scroll and row select (MAME's update_tilemap_rowscroll)
-void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst)
+void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst, uint16_t *pen0)
 {
   const uint16_t *vram = m_mem.videoRAM;
   unsigned pages[4], bank;
@@ -297,9 +300,12 @@ void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tile
     if (!draw[x])
     {
       dst[x] = 0;
+      pen0[x] = NO_PEN0;
       continue;
     }
-    dst[x] = TilePixel(rowPages[(srcx >> 9) & 1], bank, srcx, srcy);
+    const uint16_t pix = TilePixel(rowPages[(srcx >> 9) & 1], bank, srcx, srcy);
+    dst[x] = (pix & 0x0F) ? pix : 0;
+    pen0[x] = (pix & 0x0F) ? NO_PEN0 : pix;
   }
 }
 
@@ -904,7 +910,30 @@ uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
   return m_mem.paletteRAM[m_screen][(l.palbase + ((pix >> l.mixshift) & 0xFFF0) + (pix & 0x0F)) & 0x3FFF];
 }
 
-void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const Mixer &m, uint32_t *dest) const
+// Opaque NBG layers (1FF8E bits 8-11): their pen 0 replaces the background,
+// above it and below everything else, the theory in MAME's open questions
+// (MAME doesn't draw them). Dark Edge sets $800 for its skies, which have
+// black holes otherwise, Rad Rally $800 while driving (the mirror), Dragon Ball
+// Z $400/$C00, Title Fight $C00, Hard Dunk $F00. under[x] is the palette entry
+// of the highest priority opaque layer's pen 0, or 0xFFFF.
+void CSystem32Video::OpaquePens(int width, const uint16_t *const pen0[4], const Mixer &m, uint16_t r8E, uint16_t *under) const
+{
+  std::fill_n(under, width, uint16_t(0xFFFF));
+  if ((r8E & 0x0F00) == 0)
+    return;
+  for (int i = m.numEntries - 1; i >= 0; i--)   // from the bottom up, the top one wins
+  {
+    const MixerLayer &l = m.order[0][i];
+    if (l.index < NBG0 || l.index > NBG3 || !BIT(r8E, 8 + l.index - NBG0) || !pen0[l.index - NBG0])
+      continue;
+    const uint16_t *src = pen0[l.index - NBG0];
+    for (int x = 0; x < width; x++)
+      if (src[x] != NO_PEN0)
+        under[x] = uint16_t((l.palbase + ((src[x] >> l.mixshift) & 0xFFF0)) & 0x3FFF);
+  }
+}
+
+void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const uint16_t *under, const Mixer &m, uint32_t *dest) const
 {
   const uint8_t *ctrl = m_mem.spriteControlLatched;
 
@@ -947,7 +976,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
     int firstpix = 0, shadow = 0;
     const MixerLayer *first = findPixel(&m.order[sprgroup][0], x, sprpix, firstpix, shadow);
 
-    firstpix = LayerColor(*first, firstpix);
+    firstpix = (first->index == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[m_screen][under[x]] : LayerColor(*first, firstpix);
     const int *rgbdelta = m.rgboffs[first->coloroffs];
     int r = ((firstpix >> 0) & 0x1F) + rgbdelta[0];
     int g = ((firstpix >> 5) & 0x1F) + rgbdelta[1];
@@ -961,7 +990,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
       const int laynum = second->index;
       if (BIT(first->blendmask, laynum) && (laynum != SPRITES || BIT(first->sprblendmask, sprgroup)))
       {
-        secondpix = LayerColor(*second, secondpix);
+        secondpix = (laynum == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[m_screen][under[x]] : LayerColor(*second, secondpix);
         rgbdelta = m.rgboffs[second->coloroffs];
         r = (r * (7 - m.blendfactor) + (((secondpix >> 0) & 0x1F) + rgbdelta[0]) * (m.blendfactor + 1)) >> 3;
         g = (g * (7 - m.blendfactor) + (((secondpix >> 5) & 0x1F) + rgbdelta[1]) * (m.blendfactor + 1)) >> 3;
@@ -1059,14 +1088,17 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
       DrawTextLine(y, width, lines[TEXT]);
       layers[TEXT] = lines[TEXT];
     }
+    static uint16_t pen0Lines[4][MAX_WIDTH];
+    const uint16_t *pen0[4] = {};
     for (int bg = 0; bg < 4; bg++)
       if (enable[NBG0 + bg])
       {
         if (bg < 2)
-          DrawZoomLine(bg, y, width, tilebankExternal, lines[NBG0 + bg]);
+          DrawZoomLine(bg, y, width, tilebankExternal, lines[NBG0 + bg], pen0Lines[bg]);
         else
-          DrawRowscrollLine(bg, y, width, tilebankExternal, lines[NBG0 + bg]);
+          DrawRowscrollLine(bg, y, width, tilebankExternal, lines[NBG0 + bg], pen0Lines[bg]);
         layers[NBG0 + bg] = lines[NBG0 + bg];
+        pen0[bg] = pen0Lines[bg];
       }
     if (enable[BITMAP])
     {
@@ -1075,10 +1107,12 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
     }
     std::fill_n(lines[BACKGROUND], width, BackgroundColor(flip ? HEIGHT - 1 - y : y));
     layers[BACKGROUND] = lines[BACKGROUND];
+    static uint16_t under[MAX_WIDTH];
+    OpaquePens(width, pen0, mixer, r8E, under);
 
     if (!gpu)
     {
-      MixLine(y, width, layers, mixer, &image[size_t(y) * width]);
+      MixLine(y, width, layers, under, mixer, &image[size_t(y) * width]);
       continue;
     }
     for (int laynum = 0; laynum < NUM_LAYERS; laynum++)
@@ -1092,7 +1126,7 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
         const int pix = layers[laynum][x] & 0x1FFF;
         if (pix == 0 && laynum != BACKGROUND)
           continue;
-        const uint16_t c = LayerColor(*layerInfo[laynum], pix);
+        const uint16_t c = (laynum == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[screen][under[x]] : LayerColor(*layerInfo[laynum], pix);
         dst[x] = 0xFF000000 | (uint32_t((c & 0x1F) << 3) << 16) | (uint32_t(((c >> 5) & 0x1F) << 3) << 8) | uint32_t(((c >> 10) & 0x1F) << 3);
       }
     }
