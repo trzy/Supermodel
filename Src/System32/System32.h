@@ -152,7 +152,7 @@ private:
 
   // Scheduling
   void LineEvents();
-  void RunSlice(double v60Cycles);
+  void RunSlice();
   void RunTimers(int v60Cycles);
   void UpdateInputs();
   void BuildVideoFrame();
@@ -252,6 +252,7 @@ private:
   uint8_t  m_analogBank = 0;            // Multi 32: channels 2 and 3 from the second bank
   uint32_t m_random = 0x9D14ABD7;       // MAME's running_machine rand seed
   uint8_t  m_ppiControl = 0x9B;         // 8255 (4-player board): all ports input
+  uint8_t  m_ppiOutput[3] = { 0, 0, 0 }; // 8255: the output latches of ports A-C
   uint8_t  m_extraPorts[3] = { 0xFF, 0xFF, 0xFF };   // EXTRA1-3 (active low)
 
   // The trackball board (SegaSonic): three uPD4701A counters at C00040-C00057
@@ -275,6 +276,8 @@ private:
   bool      m_radr = false;             // Rad Rally: its gear change (a toggle) and lamps
   bool      m_highGear = false;         // Rad Rally's gear: Shift Up selects high, Shift Down low
   void      DarkEdgeVblank();
+  uint8_t   PPIRead(unsigned port) const;
+  void      PPIWrite(unsigned port, uint8_t data);
   void      F1LapVblank();
   Trackball m_trackball[3];
   int       m_trackballAxis[2][2] = {};    // the analog axes' values last frame (players 1-2, X/Y)
@@ -311,7 +314,8 @@ private:
 
   // Timing
   int      m_line = 0;
-  double   m_v60Frac = 0.0, m_z80Frac = 0.0, m_v25Frac = 0.0;
+  double   m_v60Frac = 0.0, m_z80Frac = 0.0, m_v25Frac = 0.0;   // cycle credit, in 1/SLICES_PER_SECOND of a cycle (whole numbers)
+  uint64_t m_v60Cycles = 0;             // V60 cycles run since power on (with GetRunCycles(), the EEPROM's clock)
   uint64_t m_frameNumber = 0;
 
   // Video output: the frame drawn by m_videoChip

@@ -130,6 +130,12 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 	{
 		if (receiving == true)	// is the chip receiving commands?
 		{
+			// With programming times, as MAME's eeprom_serial: the clock is
+			// ignored after a command until CS goes low (busyCycles < 0), and
+			// the start bit of a command while a write or erase is in progress
+			if (clock && (busyCycles < 0 || (bitBufferIn == 0 && DI && clock() < readyTime)))
+				return;
+
 			// Shift in a new bit
 			bitBufferIn	<<= 1;
 			bitBufferIn |= DI;
@@ -142,16 +148,20 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 				//bitBufferOut <<= 1;	// a leading 0 precedes the first word read (causes problems)
 				bitsOut = 0;		// how many bits read out
 				receiving = false;	// transmitting data now
+				if (clock)			// the dummy 0 bit before the data (MAME's eeprom_serial)
+					DO = 0;
 				DebugLog("93C46: READ %X\n", addr);
 			}
 			else if (bitBufferIn == 0x13)						// WEN (write enable)
 			{
 				locked = false;
+				CommandDone();
 				DebugLog("93C46: WEN\n");
 			}
 			else if (bitBufferIn == 0x10)						// WDS (write disable)
 			{
 				locked = true;
+				CommandDone();
 				DebugLog("93C46: WDS\n");
 			}
 			else if ((bitBufferIn&0xFFC00000) == 0x01400000)	// WRITE
@@ -162,6 +172,7 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 					StartProgramming(writeTime);
 				}
 				DO = 1;	// ready (write completed)
+				CommandDone();
 				DebugLog("93C46: WRITE %X=%04X (lock=%d)\n", (bitBufferIn>>16)&0x3F, bitBufferIn&0xFFFF, locked);
 			}
 			else if ((bitBufferIn&0xFFF00000) == 0x01100000)	// WRALL (write all)
@@ -173,6 +184,7 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 					StartProgramming(writeAllTime);
 				}
 				DO = 1;
+				CommandDone();
 				DebugLog("93C46: WRALL %04X (lock=%d)\n", bitBufferIn&0xFFFF, locked);
 			}
 			else if ((bitBufferIn&0xFFFFFFC0) == 0x1C0)			// ERASE
@@ -183,6 +195,7 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 					StartProgramming(eraseTime);
 				}
 				DO = 1;
+				CommandDone();
 				DebugLog("93C46: ERASE %X (lock=%d)\n", bitBufferIn&0x3F, locked);
 			}
 			else if ((bitBufferIn&0xFFFFFFF0) == 0x120)			// ERALL (erase all)
@@ -195,7 +208,17 @@ void C93C46::Write(unsigned pinCS, unsigned pinCLK, unsigned pinDI)
 					DebugLog("93C46: ERALL (lock=%d)\n", locked);
 				}
 				DO = 1;
+				CommandDone();
 			}
+		}
+		else if (clock)			// reading out data, as MAME's eeprom_serial (no streaming)
+		{
+			// the word's bits from D15, then 0s and (after 32 bits) 1s
+			if (bitsOut++ == 0)
+				bitBufferOut = UINT32(regs[addr]) << 16;
+			else
+				bitBufferOut = (bitBufferOut << 1) | 1;
+			DO = bitBufferOut >> 31;
 		}
 		else					// the chip is reading out data (transmitting)
 		{
@@ -222,8 +245,11 @@ unsigned C93C46::Read(void)
 	// When not transmitting, DO indicates whether busy or not
 	if (receiving)
 	{
-		if (clock)			// busy until the write or erase completes
-			return clock() >= readyTime ? 1 : 0;
+		// With programming times, as MAME's 93cxx: DO shows ready/busy only
+		// while waiting for a start bit (CS high, no command bits yet);
+		// otherwise it floats high (a pull-up)
+		if (clock)
+			return (CS && bitBufferIn == 0 && busyCycles >= 0) ? (clock() >= readyTime ? 1 : 0) : 1;
 		if (busyCycles > 0)	// simulate programming delay
 		{
 			--busyCycles;
@@ -235,6 +261,12 @@ unsigned C93C46::Read(void)
 
 	// Transmit data
 	return DO;
+}
+
+void C93C46::CommandDone(void)
+{
+	if (clock)
+		busyCycles = -1;	// ignore the clock until CS goes low
 }
 
 void C93C46::StartProgramming(uint64_t duration)

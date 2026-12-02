@@ -168,7 +168,7 @@ private:
 	int			bitsOut;		// how many bits have been shifted out
 	bool		receiving;		// if true, accepting data, if false, sending data out (read commands)
 	unsigned	addr;			// latched address
-	int			busyCycles;		// when > 0, counts down delay cycles and indicates busy
+	int			busyCycles;		// when > 0, counts down delay cycles and indicates busy (with programming times: < 0 after a command, until CS goes low)
 	bool		locked;			// whether the EEPROM is in a locked state
 
 	// time-based busy period (SetProgrammingTimes())
@@ -177,6 +177,7 @@ private:
 	uint64_t	readyTime = 0;	// when the write or erase in progress completes
 
 	void		StartProgramming(uint64_t duration);
+	void		CommandDone(void);
 };
 
 

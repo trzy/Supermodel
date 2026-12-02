@@ -801,6 +801,11 @@ void CV60::Stall()
 	AbortTimeslice();
 }
 
+int CV60::GetRunCycles() const
+{
+	return m_inRun ? (m_runCycles - m_cyclesStolen) - m_icount : 0;
+}
+
 void CV60::AbortTimeslice()
 {
 	// cpu_device::abort_timeslice()
@@ -928,6 +933,7 @@ int CV60::Run(int cycles)
 		return cycles;
 
 	m_icount = cycles;
+	m_runCycles = cycles;
 	m_cyclesStolen = 0;
 	m_inRun = true;
 	try

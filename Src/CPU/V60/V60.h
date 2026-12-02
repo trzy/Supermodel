@@ -127,6 +127,11 @@ public:
 	// overshoots m_icount).
 	int Run(int cycles);
 
+	// Cycles executed so far in the current Run() (0 outside Run()): with the
+	// cycles of earlier Run()s, the CPU's local time, as MAME's machine().time()
+	// during an access.
+	int GetRunCycles() const;
+
 	// MAME v60_device::stall() + end of timeslice.
 	// MAME's stall() only sets m_stall_io. The flag is tested ONLY by the IN instructions
 	// (INB/INH/INW, I/O space): after the I/O read, if m_stall_io is set it is cleared and
@@ -238,6 +243,7 @@ private:
 	bool m_inRun;
 	bool m_fatal;
 	int m_cyclesStolen;
+	int m_runCycles = 0;	// the cycles requested of the current Run()
 	std::vector<std::pair<int, int>> m_pendingInputs;
 
 	// ---- MAME v60_device state ----

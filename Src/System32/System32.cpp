@@ -105,6 +105,7 @@ namespace
   constexpr int VBLANK_LINE = 224;
   constexpr double FRAME_HZ = 60.0;
   constexpr int SLICES_PER_LINE = 4;          // V60 / Z80 interleave
+  constexpr double SLICES_PER_SECOND = FRAME_HZ * TOTAL_LINES * SLICES_PER_LINE;   // (a whole number)
 
   constexpr int MAIN_IRQ_VBSTART = 0;
   constexpr int MAIN_IRQ_VBSTOP  = 1;
@@ -230,8 +231,9 @@ void CSystem32::IntControlWrite(unsigned offset, uint8_t data)
   {
     m_v60IRQControl[offset] = data;
     const uint16_t duration = m_v60IRQControl[8] | ((m_v60IRQControl[9] << 8) & 0xF00);
-    if (duration)
-      m_timer[0] = int64_t(double(0x800 * duration) * m_v60Hz / m_timer0Hz + 0.5);
+    if (duration)   // (whole cycles, as MAME runs the CPU up to a timer; from now: RunTimers() takes off
+                    // the whole Run(), cycles before this write too)
+      m_timer[0] = int64_t(double(0x800 * duration) * m_v60Hz / m_timer0Hz) + std::max(m_v60.GetRunCycles(), 0);
     break;
   }
   case 10: case 11: // timer 1 count: 0x100 x count ticks of 50 MHz / 16
@@ -239,7 +241,7 @@ void CSystem32::IntControlWrite(unsigned offset, uint8_t data)
     m_v60IRQControl[offset] = data;
     const uint16_t duration = m_v60IRQControl[10] | ((m_v60IRQControl[11] << 8) & 0xF00);
     if (duration)
-      m_timer[1] = int64_t(double(0x100 * duration) * m_v60Hz / (50000000.0 / 16) + 0.5);
+      m_timer[1] = int64_t(double(0x100 * duration) * m_v60Hz / (50000000.0 / 16)) + std::max(m_v60.GetRunCycles(), 0);
     break;
   }
   case 12: case 13: case 14: case 15:   // signal an IRQ to the sound CPU
@@ -557,8 +559,7 @@ uint16_t CSystem32::ReadWord(uint32_t addr, uint16_t mask)
     if (m_has4Player && a >= 0x60 && a < 0x68)
     {
       // 8255: ports A-C are the extra inputs, then the control register
-      const unsigned port = (a - 0x60) >> 1;
-      return 0xFF00 | (port < 3 ? m_extraPorts[port] : m_ppiControl);
+      return 0xFF00 | PPIRead((a - 0x60) >> 1);
     }
     if (m_hasTrackball)
       return (a >= 0x40 && a < 0x58) ? 0xFF00 | TrackballRead((a - 0x40) >> 1) : 0xFFFF;
@@ -675,15 +676,15 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
     }
     else if (chip != 0)
       break;
-    else if (m_multi32 && a == 0x60)
+    else if (m_multi32 && !m_has4Player && a == 0x60)
     {
       if (mask & 0x00FF)
         m_analogBank = data & 1;
     }
-    else if (m_has4Player && a == 0x66)
+    else if (m_has4Player && a >= 0x60 && a < 0x68)
     {
       if (mask & 0x00FF)
-        m_ppiControl = uint8_t(data);   // (the ports stay inputs)
+        PPIWrite((a - 0x60) >> 1, uint8_t(data));
     }
     else if (m_hasTrackball)
     {
@@ -804,6 +805,47 @@ void CSystem32::F1LapVblank()
   Write8(0x20F7C6, 0);
   if (Read8(0x20EE81) == 0xFF)   // needed to start a game
     Write8(0x20EE81, 0);
+}
+
+
+/******************************************************************************
+ 8255 of the 4-player board (MAME's i8255 in mode 0): ports A-C are EXTRA1-3;
+ a port (or half of port C) programmed as an output reads its output latch,
+ which a mode write clears (Arabian Fight and Burning Rival set port C's upper
+ half to output and read 0 there)
+******************************************************************************/
+
+uint8_t CSystem32::PPIRead(unsigned port) const
+{
+  switch (port)
+  {
+  case 0: return BIT(m_ppiControl, 4) ? m_extraPorts[0] : m_ppiOutput[0];
+  case 1: return BIT(m_ppiControl, 1) ? m_extraPorts[1] : m_ppiOutput[1];
+  case 2:
+  {
+    const uint8_t upper = BIT(m_ppiControl, 3) ? m_extraPorts[2] : m_ppiOutput[2];
+    const uint8_t lower = BIT(m_ppiControl, 0) ? m_extraPorts[2] : m_ppiOutput[2];
+    return uint8_t((upper & 0xF0) | (lower & 0x0F));
+  }
+  default:
+    return m_ppiControl;
+  }
+}
+
+void CSystem32::PPIWrite(unsigned port, uint8_t data)
+{
+  if (port < 3)
+    m_ppiOutput[port] = data;
+  else if (BIT(data, 7))   // mode set: the outputs cleared
+  {
+    m_ppiControl = data;
+    m_ppiOutput[0] = m_ppiOutput[1] = m_ppiOutput[2] = 0;
+  }
+  else                     // a bit of port C set or reset
+  {
+    const unsigned bit = (data >> 1) & 7;
+    m_ppiOutput[2] = uint8_t((m_ppiOutput[2] & ~(1 << bit)) | ((data & 1) << bit));
+  }
 }
 
 
@@ -1479,20 +1521,40 @@ void CSystem32::UpdateInputs()
  Frame
 ******************************************************************************/
 
-void CSystem32::RunSlice(double v60Cycles)
+// The cycles of each CPU in a slice, exactly: the credit (m_v60Frac etc.)
+// counts in 1/SLICES_PER_SECOND of a cycle, so it holds whole numbers and
+// doesn't drift (a frame is a whole number of cycles every 6 frames, and a
+// double sum fell a cycle short, moving an interrupt by an instruction)
+static int TakeCycles(double &credit, double hz)
 {
-  m_v60Frac += v60Cycles;
-  const int v60Run = int(m_v60Frac);
-  m_v60Frac -= v60Run;
-  if (v60Run > 0)
-  {
-    int done = m_v60.Run(v60Run);
-    RunTimers(done);
-  }
+  credit += hz;
+  const double cycles = std::floor(credit / SLICES_PER_SECOND);
+  credit -= cycles * SLICES_PER_SECOND;
+  return int(cycles);
+}
 
-  m_z80Frac += v60Cycles * (m_z80Hz / m_v60Hz);
-  const int z80Run = int(m_z80Frac);
-  m_z80Frac -= z80Run;
+void CSystem32::RunSlice()
+{
+  // As MAME's scheduler: the V60 stops when a timer is due, a timeslice that
+  // ended early (an IRQ line changed) goes on, and an overshoot is paid back
+  // in the next slice
+  int budget = TakeCycles(m_v60Frac, m_v60Hz);
+  while (budget > 0)
+  {
+    int run = budget;
+    for (int64_t t : m_timer)
+      if (t > 0 && t < run)
+        run = int(t);
+    const int done = m_v60.Run(run);
+    m_v60Cycles += done;
+    RunTimers(done);
+    budget -= done;
+    if (done <= 0 || m_v60.IsFatalHalted())
+      break;
+  }
+  m_v60Frac += double(budget) * SLICES_PER_SECOND;
+
+  const int z80Run = TakeCycles(m_z80Frac, m_z80Hz);
   if (z80Run > 0)
   {
     YMSync();
@@ -1503,9 +1565,7 @@ void CSystem32::RunSlice(double v60Cycles)
 
   if (m_hasV25)
   {
-    m_v25Frac += v60Cycles * (V25_HZ / m_v60Hz);
-    const int v25Run = int(m_v25Frac);
-    m_v25Frac -= v25Run;
+    const int v25Run = TakeCycles(m_v25Frac, V25_HZ);
     if (v25Run > 0)
       m_v25.Run(v25Run);
   }
@@ -1554,7 +1614,10 @@ void CSystem32::BuildVideoFrame()
 void CSystem32::LineEvents()
 {
   if (m_line == 0)
-    SignalV60IRQ(MAIN_IRQ_VBSTOP);   // end of vblank
+  {
+    if (m_frameNumber > 0)           // (MAME's timer for it is set at the start of vblank)
+      SignalV60IRQ(MAIN_IRQ_VBSTOP); // end of vblank
+  }
   else if (m_line == 1)
     UpdateSprites();                 // 50 us after the end of vblank
   else if (m_line == VBLANK_LINE)
@@ -1597,21 +1660,57 @@ void CSystem32::RunFrame(void)
   if (m_sub)
     m_sub->UpdateInputs();
 
-  const double slice = m_v60Hz / (FRAME_HZ * TOTAL_LINES * SLICES_PER_LINE);
-  for (m_line = 0; m_line < TOTAL_LINES; m_line++)
+  // The frame runs from the start of vblank (line 224) round to the end of
+  // line 223, as MAME's screen starts at the start of vblank at power on: the
+  // start of vblank (the video frame, the interrupt) ends the frame, so the
+  // first comes a frame after power on and the interrupts keep MAME's phase
+  // to the CPU
+  for (int i = 0; i < TOTAL_LINES; i++)
   {
-    LineEvents();
-    if (m_sub)
+    m_line = (VBLANK_LINE + i) % TOTAL_LINES;
+    if (i > 0)
     {
-      m_sub->m_line = m_line;
-      m_sub->LineEvents();
+      LineEvents();
+      if (m_sub)
+      {
+        m_sub->m_line = m_line;
+        m_sub->LineEvents();
+      }
     }
     for (int s = 0; s < SLICES_PER_LINE; s++)
     {
-      RunSlice(slice);
+      RunSlice();
       if (m_sub)
-        m_sub->RunSlice(slice);
+        m_sub->RunSlice();
     }
+  }
+  // Debugging aid: a file to which each frame writes its number, the V60's PC
+  // and the byte sums of each KB of work RAM, at the start of vblank before
+  // its interrupt (frame n is MAME's frame_done() n - 1), to compare with MAME
+  if (const char *sums = getenv("SUPERMODEL_SYSTEM32_RAM_SUMS"))
+  {
+    static FILE *file = fopen(sums, "w");
+    if (file)
+    {
+      fprintf(file, "%llu %06X", (unsigned long long) m_frameNumber + 1, m_v60.GetPC());
+      for (size_t kb = 0; kb + 1024 <= m_workRAM.size(); kb += 1024)
+      {
+        unsigned sum = 0;
+        for (size_t i = 0; i < 1024; i++)
+          sum += m_workRAM[kb + i];
+        fprintf(file, " %X", sum);
+      }
+      fprintf(file, "\n");
+      fflush(file);
+    }
+  }
+
+  m_line = VBLANK_LINE;
+  LineEvents();
+  if (m_sub)
+  {
+    m_sub->m_line = m_line;
+    m_sub->LineEvents();
   }
 
   m_frameNumber++;
@@ -1710,6 +1809,7 @@ void CSystem32::Reset(void)
   m_soundBank = 0;
   m_v60Frac = m_z80Frac = m_v25Frac = 0.0;
   m_ppiControl = 0x9B;
+  m_ppiOutput[0] = m_ppiOutput[1] = m_ppiOutput[2] = 0;
 
   m_v60.Reset();
   m_z80.Reset();
@@ -1794,7 +1894,14 @@ void CSystem32::SaveState(CBlockFile *SaveState)
     SaveState->Write(m_ppiControl);
     m_v25.SaveState(SaveState, Block("System 32 V25").c_str());
   }
+  if (m_has4Player)
+  {
+    SaveState->NewBlock(Block("System 32 8255").c_str(), __FILE__);
+    SaveState->Write(m_ppiControl);
+    SaveState->Write(m_ppiOutput);
+  }
   SaveState->NewBlock(Block("System 32 EEPROM timing").c_str(), __FILE__);
+  SaveState->Write(m_v60Cycles);
   SaveState->Write(m_eeprom.GetReadyTime());
   if (m_hasTrackball)
   {
@@ -1878,9 +1985,19 @@ void CSystem32::LoadState(CBlockFile *SaveState)
     SaveState->Read(m_ppiControl);
     m_v25.LoadState(SaveState, Block("System 32 V25").c_str());
   }
+  if (m_has4Player && Result::OKAY == SaveState->FindBlock(Block("System 32 8255").c_str()))
+  {
+    SaveState->Read(m_ppiControl);
+    SaveState->Read(m_ppiOutput);
+  }
   uint64_t eepromReady = 0;   // (states saved before it had this block: not busy)
   if (Result::OKAY == SaveState->FindBlock(Block("System 32 EEPROM timing").c_str()))
+  {
+    SaveState->Read(m_v60Cycles);
     SaveState->Read(eepromReady);
+  }
+  else
+    m_v60Cycles = 0;
   m_eeprom.SetReadyTime(eepromReady);
   if (m_hasTrackball && Result::OKAY == SaveState->FindBlock(Block("System 32 trackball").c_str()))
   {
@@ -2139,10 +2256,11 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
 
   m_eeprom.Init();
   // busy after each write or erase for MAME's times (eeprom_base_device), on
-  // the Z80 cycle count: Spider-Man writes all 64 words when it first boots,
-  // which takes ~7 frames
-  auto us = [this](double t) { return uint64_t(m_z80Hz * t / 1e6 + 0.5); };
-  m_eeprom.SetProgrammingTimes([this]() { return m_z80Cycles; }, us(1750), us(8000), us(1000), us(8000));
+  // the V60's clock at the access (as MAME's machine().time()): Spider-Man and
+  // Dragon Ball Z write all 64 words when they first boot, which takes ~7 frames
+  auto us = [this](double t) { return uint64_t(std::ceil(m_v60Hz * t / 1e6)); };   // (ready at or after the time)
+  m_eeprom.SetProgrammingTimes([this]() { return m_v60Cycles + uint64_t(std::max(m_v60.GetRunCycles(), 0)); },
+                               us(1750), us(8000), us(1000), us(8000));
   if (!m_eepromDefault.empty())
     m_eeprom.SetContents(m_eepromDefault.data(), unsigned(m_eepromDefault.size()));
 
