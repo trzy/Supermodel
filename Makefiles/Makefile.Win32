@@ -86,16 +86,27 @@ endif
 ifneq (,$(findstring cmd.exe,$(shell echo %COMSPEC%)))
 	# When building in Command Prompt, we don't have sdl2-config and must hard-code the SDL2 include
 	# and library directories
-	SDL2_INCLUDE_DIR = \msys64\mingw64\include\SDL2
-	SDL2_LIB_DIR = \msys64\mingw64\lib
-	SDL2_LIBS = -lmingw32 -lSDL2main -lSDL2 -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
+	MSYS2_ROOT ?= C:/msys64
+	SDL2_INCLUDE_DIR = $(MSYS2_ROOT)/mingw64/include/SDL2
+	SDL2_LIB_DIR = $(MSYS2_ROOT)/mingw64/lib
+	SDL2_LIBS = -lmingw32 -lSDL2main $(SDL2_LIBRARY) -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
 	SDL2_CFLAGS =
 else
-	# Must strip out -mwindows so we don't create a GUI app (will not work in Command Prompt)
-	SDL2_LIBS = $(shell sdl2-config --static-libs | sed 's/-mwindows//g')
-	SDL2_CFLAGS = $(shell sdl2-config --cflags)
+	# Use a Windows path: mingw32-make's wildcard cannot resolve /mingw64.
+	SDL2_PREFIX := $(shell cygpath -m "$$(sdl2-config --prefix)")
+	SDL2_LIB_DIR = $(SDL2_PREFIX)/lib
+	SDL2_INCLUDE_DIR = $(SDL2_PREFIX)/include/SDL2
+	# sdl2-compat supports --libs but does not support --static-libs.
+	SDL2_CONFIG_LIBS := $(shell sdl2-config $(if $(wildcard $(SDL2_LIB_DIR)/libSDL2.a),--static-libs,--libs))
+	# Keep console output enabled and retain the order of SDL2's dependencies.
+	SDL2_LIBS = $(foreach lib,$(filter-out -mwindows -L%,$(SDL2_CONFIG_LIBS)),$(if $(filter -lSDL2,$(lib)),$(SDL2_LIBRARY),$(lib)))
+	# Native mingw32-make does not translate MSYS paths such as /mingw64.
+	SDL2_CFLAGS := $(filter-out -I%,$(shell sdl2-config --cflags))
 endif
-SDL2_LIBS += -lSDL2_net -liphlpapi
+# sdl2-compat provides only an import library, even for a static build.
+SDL2_LIBRARY = $(if $(wildcard $(SDL2_LIB_DIR)/libSDL2.a),-lSDL2,$(SDL2_LIB_DIR)/libSDL2.dll.a)
+# SDL2_net also refers to SDL2 symbols; resolve them after its static archive.
+SDL2_LIBS += -lSDL2_net $(SDL2_LIBRARY) -liphlpapi
 
 #
 # MinGW/Windows-specific
@@ -103,7 +114,7 @@ SDL2_LIBS += -lSDL2_net -liphlpapi
 
 PLATFORM_INCLUDE_DIR = $(SDL2_INCLUDE_DIR)
 PLATFORM_LIB_DIR = $(SDL2_LIB_DIR)
-PLATFORM_LIBS = -ldxerr8 -ldinput8 -lglu32 -lole32 -loleaut32 -lopengl32 -lwbemuuid -lws2_32 -lz
+PLATFORM_LIBS = -ldxerr8 -ldinput8 -ldxguid -lglu32 -lole32 -loleaut32 -lopengl32 -lwbemuuid -lws2_32 -lz
 PLATFORM_CXXFLAGS = $(SDL2_CFLAGS) -DSUPERMODEL_WIN32 $(addprefix -I,$(sort $(PLATFORM_INCLUDE_DIR)))
 PLATFORM_TEST_LDFLAGS = -static -lz
 PLATFORM_LDFLAGS = -static -L$(sort $(PLATFORM_LIB_DIR)) $(SDL2_LIBS) $(PLATFORM_LIBS)
