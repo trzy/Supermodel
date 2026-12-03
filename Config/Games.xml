@@ -10073,6 +10073,18 @@
       </region>
     </roms>
   </game>
+
+  <!--
+    ===========================================================================
+    Sega System 32
+
+    System 32 and Multi 32 (<stepping>Multi 32</stepping>) sets. Regions:
+    maincpu = V60/V70 program at 000000, maincpu_data = 16-bit data ROMs at
+    100000, soundcpu = Z80 program, tiles, sprites, pcm = MultiPCM samples
+    (Multi 32), mcu = V25 protection CPU, eeprom = default EEPROM contents.
+    ===========================================================================
+  -->
+
   <game name="jpark">
     <identity>
       <title>Jurassic Park</title>
@@ -10129,6 +10141,7 @@
       </region>
     </roms>
   </game>
+
   <game name="jparkj" parent="jpark">
     <identity>
       <title>Jurassic Park</title>
@@ -10151,6 +10164,7 @@
       </region>
     </roms>
   </game>
+
   <game name="jparkja" parent="jpark">
     <identity>
       <title>Jurassic Park</title>
@@ -10173,6 +10187,7 @@
       </region>
     </roms>
   </game>
+
   <game name="jparkjc" parent="jpark">
     <identity>
       <title>Jurassic Park</title>
@@ -10201,6 +10216,7 @@
       </region>
     </roms>
   </game>
+
   <game name="f1lap">
     <identity>
       <title>F1 Super Lap</title>
@@ -10266,6 +10282,7 @@
       </region>
     </roms>
   </game>
+
   <game name="f1lapt" parent="f1lap">
     <identity>
       <title>F1 Super Lap</title>
@@ -10293,6 +10310,7 @@
       </region>
     </roms>
   </game>
+
   <game name="f1lapj" parent="f1lap">
     <identity>
       <title>F1 Super Lap</title>
@@ -10320,6 +10338,7 @@
       </region>
     </roms>
   </game>
+
   <game name="ga2">
     <identity>
       <title>Golden Axe: The Revenge of Death Adder</title>
@@ -10395,6 +10414,7 @@
       </region>
     </roms>
   </game>
+
   <game name="ga2u" parent="ga2">
     <identity>
       <title>Golden Axe: The Revenge of Death Adder</title>
@@ -10430,6 +10450,7 @@
       </region>
     </roms>
   </game>
+
   <game name="ga2j" parent="ga2">
     <identity>
       <title>Golden Axe: The Revenge of Death Adder</title>
@@ -10465,6 +10486,7 @@
       </region>
     </roms>
   </game>
+
   <game name="alien3">
     <identity>
       <title>Alien3: The Gun</title>
@@ -10520,6 +10542,7 @@
       </region>
     </roms>
   </game>
+
   <game name="alien3u" parent="alien3">
     <identity>
       <title>Alien3: The Gun</title>
@@ -10545,6 +10568,7 @@
       </region>
     </roms>
   </game>
+
   <game name="alien3j" parent="alien3">
     <identity>
       <title>Alien3: The Gun</title>
@@ -10576,6 +10600,7 @@
       </region>
     </roms>
   </game>
+
   <game name="arescueu">
     <identity>
       <title>Air Rescue</title>
@@ -10639,6 +10664,7 @@
       </region>
     </roms>
   </game>
+
   <game name="arescue" parent="arescueu">
     <identity>
       <title>Air Rescue</title>
@@ -10669,6 +10695,7 @@
       </region>
     </roms>
   </game>
+
   <game name="arescuej" parent="arescueu">
     <identity>
       <title>Air Rescue</title>
@@ -10699,6 +10726,7 @@
       </region>
     </roms>
   </game>
+
   <game name="arabfgt">
     <identity>
       <title>Arabian Fight</title>
@@ -10765,6 +10793,7 @@
       </region>
     </roms>
   </game>
+
   <game name="arabfgtu" parent="arabfgt">
     <identity>
       <title>Arabian Fight</title>
@@ -10795,6 +10824,7 @@
       </region>
     </roms>
   </game>
+
   <game name="arabfgtj" parent="arabfgt">
     <identity>
       <title>Arabian Fight</title>
@@ -10825,6 +10855,7 @@
       </region>
     </roms>
   </game>
+
   <game name="brival">
     <identity>
       <title>Burning Rival</title>
@@ -10887,6 +10918,7 @@
       </region>
     </roms>
   </game>
+
   <game name="brivalj" parent="brival">
     <identity>
       <title>Burning Rival</title>
@@ -10918,6 +10950,7 @@
       </region>
     </roms>
   </game>
+
   <game name="darkedge">
     <identity>
       <title>Dark Edge</title>
@@ -10970,6 +11003,7 @@
       </region>
     </roms>
   </game>
+
   <game name="darkedgej" parent="darkedge">
     <identity>
       <title>Dark Edge</title>
@@ -10995,6 +11029,7 @@
       </region>
     </roms>
   </game>
+
   <game name="holo">
     <identity>
       <title>Holosseum</title>
@@ -11058,6 +11093,7 @@
       </region>
     </roms>
   </game>
+
   <game name="radm">
     <identity>
       <title>Rad Mobile</title>
@@ -11126,6 +11162,7 @@
       </region>
     </roms>
   </game>
+
   <game name="radmu" parent="radm">
     <identity>
       <title>Rad Mobile</title>
@@ -11155,6 +11192,7 @@
       </region>
     </roms>
   </game>
+
   <game name="f1en">
     <identity>
       <title>F1 Exhaust Note</title>
@@ -11223,6 +11261,7 @@
       </region>
     </roms>
   </game>
+
   <game name="f1enu" parent="f1en">
     <identity>
       <title>F1 Exhaust Note</title>
@@ -11252,6 +11291,7 @@
       </region>
     </roms>
   </game>
+
   <game name="f1enj" parent="f1en">
     <identity>
       <title>F1 Exhaust Note</title>
@@ -11281,6 +11321,7 @@
       </region>
     </roms>
   </game>
+
   <game name="radr">
     <identity>
       <title>Rad Rally</title>
@@ -11351,6 +11392,7 @@
       </region>
     </roms>
   </game>
+
   <game name="radru" parent="radr">
     <identity>
       <title>Rad Rally</title>
@@ -11381,6 +11423,7 @@
       </region>
     </roms>
   </game>
+
   <game name="radrj" parent="radr">
     <identity>
       <title>Rad Rally</title>
@@ -11411,6 +11454,7 @@
       </region>
     </roms>
   </game>
+
   <game name="slipstrm">
     <identity>
       <title>Slip Stream</title>
@@ -11466,6 +11510,7 @@
       </region>
     </roms>
   </game>
+
   <game name="slipstrmh" parent="slipstrm">
     <identity>
       <title>Slip Stream</title>
@@ -11489,6 +11534,7 @@
       </region>
     </roms>
   </game>
+
   <game name="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>
@@ -11552,6 +11598,7 @@
       </region>
     </roms>
   </game>
+
   <game name="sonicp" parent="sonic">
     <identity>
       <title>SegaSonic the Hedgehog</title>
@@ -11616,6 +11663,7 @@
       </region>
     </roms>
   </game>
+
   <game name="harddunk">
     <identity>
       <title>Hard Dunk</title>
@@ -11666,6 +11714,7 @@
       </region>
     </roms>
   </game>
+
   <game name="harddunkj" parent="harddunk">
     <identity>
       <title>Hard Dunk</title>
@@ -11692,6 +11741,7 @@
       </region>
     </roms>
   </game>
+
   <game name="spidman">
     <identity>
       <title>Spider-Man: The Videogame</title>
@@ -11760,6 +11810,7 @@
       </region>
     </roms>
   </game>
+
   <game name="spidmanu" parent="spidman">
     <identity>
       <title>Spider-Man: The Videogame</title>
@@ -11790,6 +11841,7 @@
       </region>
     </roms>
   </game>
+
   <game name="spidmanj" parent="spidman">
     <identity>
       <title>Spider-Man: The Videogame</title>
@@ -11820,6 +11872,7 @@
       </region>
     </roms>
   </game>
+
   <game name="svf">
     <identity>
       <title>Super Visual Football: European Sega Cup</title>
@@ -11881,6 +11934,7 @@
       </region>
     </roms>
   </game>
+
   <game name="svfo" parent="svf">
     <identity>
       <title>Super Visual Football: European Sega Cup</title>
@@ -11911,6 +11965,7 @@
       </region>
     </roms>
   </game>
+
   <game name="svs" parent="svf">
     <identity>
       <title>Super Visual Soccer: Sega Cup</title>
@@ -11950,6 +12005,7 @@
       </region>
     </roms>
   </game>
+
   <game name="jleague" parent="svf">
     <identity>
       <title>The J.League 1994</title>
@@ -11999,6 +12055,7 @@
       </region>
     </roms>
   </game>
+
   <game name="jleagueo" parent="svf">
     <identity>
       <title>The J.League 1994</title>
@@ -12048,6 +12105,7 @@
       </region>
     </roms>
   </game>
+
   <game name="dbzvrvs">
     <identity>
       <title>Dragon Ball Z: V.R. V.S.</title>
@@ -12096,6 +12154,7 @@
       </region>
     </roms>
   </game>
+
   <game name="scross">
     <identity>
       <title>Stadium Cross</title>
@@ -12149,6 +12208,7 @@
       </region>
     </roms>
   </game>
+
   <game name="scrossa" parent="scross">
     <identity>
       <title>Stadium Cross</title>
@@ -12178,6 +12238,7 @@
       </region>
     </roms>
   </game>
+
   <game name="scrossu" parent="scross">
     <identity>
       <title>Stadium Cross</title>
@@ -12207,6 +12268,7 @@
       </region>
     </roms>
   </game>
+
   <game name="titlef">
     <identity>
       <title>Title Fight</title>
@@ -12254,6 +12316,7 @@
       </region>
     </roms>
   </game>
+
   <game name="titlefu" parent="titlef">
     <identity>
       <title>Title Fight</title>
@@ -12284,6 +12347,7 @@
       </region>
     </roms>
   </game>
+
   <game name="titlefj" parent="titlef">
     <identity>
       <title>Title Fight</title>
@@ -12314,6 +12378,7 @@
       </region>
     </roms>
   </game>
+
   <game name="orunners">
     <identity>
       <title>OutRunners</title>
@@ -12371,6 +12436,7 @@
       </region>
     </roms>
   </game>
+
   <game name="orunnersu" parent="orunners">
     <identity>
       <title>OutRunners</title>
@@ -12406,6 +12472,7 @@
       </region>
     </roms>
   </game>
+
   <game name="orunnersj" parent="orunners">
     <identity>
       <title>OutRunners</title>
