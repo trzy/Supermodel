@@ -298,7 +298,7 @@ The emulated machine's serial console uses the terminal that Supermodel was star
 
 #### Hardware Configuration
 
-The `pro1000` entry in `Config/Games.xml` selects the model with `<stepping>` (1100, 1200 or 1400, with 1, 2 or 4 pixel processors) and the polygon memory with `<polygon_memory>` (8, 16, 24 or 32 MB).
+The `pro1000` entry in `Config/Games.xml` selects the model with `<stepping>`: `1100` for the PRO-1100, `1200` for the PRO-1200 or `1400` for the PRO-1400, with 1, 2 or 4 pixel processors. It selects the polygon memory with `<polygon_memory>` (8, 16, 24 or 32 MB).
 
 #### Optional Logo Database
 
