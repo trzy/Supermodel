@@ -358,7 +358,7 @@ private:
   IOChip    m_io;
   uint8_t   m_ctrlMode = 0;
   uint8_t   m_in[3] = { 0xFF, 0xFF, 0xFF };     // IN0-IN2, active low
-  uint8_t   m_analog[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+  uint8_t   m_analog[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };   // (unconnected channels read FF)
   // Protection and other per-game extras (see InitExtras)
   enum class Extra { None, Crypt5881, Comp0229, DaytonaMaxx, DaytonaGtx };
   Extra                 m_extra = Extra::None;

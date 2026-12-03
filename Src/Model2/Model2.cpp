@@ -1928,6 +1928,11 @@ void CModel2::UpdateInputs(void)
   uint8_t accel = m_inputs->accelerator ? (uint8_t) m_inputs->accelerator->value : 0;
   uint8_t brake = m_inputs->brake ? (uint8_t) m_inputs->brake->value : 0;
 
+  // The A/D converter's unconnected channels read FF (MAME's 315-5649 and
+  // I/O board); each layout sets the ones its controls use. Rail Chase 2's
+  // SEGA logo slides in by channel 4 each frame: at 0 it never comes on
+  std::fill(std::begin(m_analog), std::end(m_analog), uint8_t(0xFF));
+
   switch (m_layout)
   {
   case Layout::Fighting:
@@ -1989,10 +1994,8 @@ void CModel2::UpdateInputs(void)
     break;
 
   case Layout::Daytona:
-    // Daytona USA (I/O board): wheel and pedals 20-E0 (MAME's ports); the
-    // unconnected channels read FF. VR buttons (red, blue, yellow, green)
-    for (int i = 3; i < 8; i++)
-      m_analog[i] = 0xFF;
+    // Daytona USA (I/O board): wheel and pedals 20-E0 (MAME's ports). VR
+    // buttons (red, blue, yellow, green)
     m_analog[0] = (uint8_t) (0x20 + steer * 0xC0 / 255);
     m_analog[1] = (uint8_t) (0x20 + accel * 0xC0 / 255);
     m_analog[2] = (uint8_t) (0x20 + brake * 0xC0 / 255);
@@ -2007,8 +2010,6 @@ void CModel2::UpdateInputs(void)
     // Desert Tank (I/O board): steering, accelerator, brake on channels 0-2;
     // VR 1-3 in IN0 bits 5-7; shift (toggle) IN1 bit 0, machine gun bit 4,
     // cannon bit 5
-    for (int i = 3; i < 8; i++)
-      m_analog[i] = 0xFF;
     m_analog[0] = steer;
     m_analog[1] = accel;
     m_analog[2] = brake;
