@@ -1126,7 +1126,7 @@ Input mappings have no command line options and are read only from the `[ Global
 
 | ROM set | Title | Version | Year | Hardware |
 |---|---|---|---|---|
-| `pro1000` | Real3D PRO-1000 | SDK Firmware | 1997 | 1100 |
+| `pro1000` | Real3D PRO-1000 | SDK Firmware | 1997 | PRO-1100 |
 
 </details>
 
