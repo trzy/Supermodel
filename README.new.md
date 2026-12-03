@@ -34,6 +34,7 @@
   - [Save States and NVRAM](#save-states-and-nvram)
   - [Outputs](#outputs)
   - [Game-Specific Tips](#game-specific-tips)
+  - [System 32](#system-32)
   - [PRO-1000](#pro-1000)
 - [Configuration File](#configuration-file)
 - [Reference](#reference)
@@ -63,7 +64,7 @@
 
 ## Overview
 
-> **TODO (Bart):** Rewrite for the Model Series. The current README's overview (below) still describes Model 3 only. `Config/Games.xml` now defines 6 Model 1, 90 Model 2 and 63 Model 3 ROM sets, plus the Real3D PRO-1000.
+> **TODO (Bart):** Rewrite for the Model Series. The current README's overview (below) still describes Model 3 only. `Config/Games.xml` now defines 10 Model 1, 90 Model 2, 62 Model 3 and 56 System 32 ROM sets, plus the Real3D PRO-1000.
 
 **Supermodel** emulates Sega's Model 3 arcade platform, allowing you to relive state-of-the-art 3D arcade gaming as it existed from 1996 through 1999. It uses OpenGL, [SDL2](https://libsdl.org), and can run on Windows, Linux, and macOS. It also supports network play on low-latency network connections. The source code is freely available under the terms of the [GNU General Public License](Docs/LICENSE.txt).
 
@@ -71,7 +72,7 @@ The aim of the Supermodel project is to develop an emulator that is both accurat
 
 ## The Hardware
 
-> **TODO (Bart):** Keep the Model 3 story below and add Model 1 and Model 2. Consider a short table of the platforms, their years and their signature games.
+> **TODO (Bart):** Keep the Model 3 story below and add Model 1, Model 2 and System 32. Consider a short table of the platforms, their years and their signature games.
 
 <img src="Docs/Images/Real3D_Logo.png" align="right" height="100"> Model 3 first made its debut in 1996 with Virtua Fighter 3 and Scud Race, and for the subsequent three years boasted the most powerful 3D hardware of any gaming platform. Developed by Real3D, then a Lockheed Martin company, and with a heritage rooted in advanced flight simulator technology, Model 3 featured capabilities that would not appear on PCs for several years. Using an on-board scene graph and geometry processor, it could store, transform, light, and rasterize tens of thousands of polygons per frame at a fluid 57.524 frames per second.
 
@@ -206,6 +207,63 @@ Each machine connects to the next, and the last connects back to the first. All 
 ### Game-Specific Tips
 
 > **TODO (Bart):** Migrate from `Docs/README.txt` section 9 (line 678): Virtual-On Oratorio Tangram, Dirt Devils, Emergency Call Ambulance, Get Bass / Sega Bass Fishing, Magical Truck Adventure, Ski Champ, Spikeout, Spikeout Final Edition, Star Wars Trilogy, The Lost World, The Ocean Hunter. Add Model 1 and Model 2 titles as needed.
+
+### System 32
+
+> **TODO (Bart):** Introduce Sega's System 32 and System Multi 32, why they are here, and how far emulation has come. The notes below are taken from the source and the commit history and need your review.
+
+System 32 is Sega's 2D arcade platform of the early 1990s, and the System Multi 32 is its two-screen version. Supermodel emulates both, and System 32 games run like any other game:
+
+```
+supermodel radr.zip
+```
+
+All 56 ROM sets are listed under [Supported Games](#supported-games).
+
+#### Two-Screen Games
+
+Hard Dunk, OutRunners, Stadium Cross and Title Fight run on the System Multi 32, which drives two monitors. Supermodel shows the two screens side by side in one window.
+
+F1 Exhaust Note runs on two System 32 boards joined by shared memory, one screen each. Supermodel emulates both boards, shows the second board's screen to the right of the first, and mixes their sound together.
+
+#### Controls
+
+System 32 games use the same inputs as the Model games. A few need a note:
+
+- **SegaSonic the Hedgehog:** the trackballs follow the movement of the analog joystick axes, so a mouse works as a trackball. The digital directions turn them too.
+- **Jurassic Park** and **Alien3: The Gun:** see [Light Guns](#light-guns).
+- **Title Fight:** see [Twin Joysticks](#twin-joysticks).
+- **Air Rescue:** two analog joysticks and a throttle.
+
+#### Linked Cabinets
+
+Rad Rally, F1 Super Lap, OutRunners and Stadium Cross can link cabinets for races between players. Supermodel simulates the link board, and the machines form a ring through the same options as Model 1 and Model 2: each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options).
+
+Without `-net`, the board is linked to itself and the game runs alone. For example, two linked copies of Rad Rally on one PC:
+
+```
+supermodel radr.zip -net -port-in=1970 -port-out=1971
+supermodel radr.zip -net -port-in=1971 -port-out=1970
+```
+
+To keep the machines' frames in step, set `System32CommFrameSync` in the configuration file (see [Advanced Settings](#advanced-settings)).
+
+> **TODO (Bart):** Only Rad Rally has been tested linked, as two copies on one PC. F1 Super Lap, OutRunners and Stadium Cross are untested.
+
+#### Video
+
+- **Upscaling:** `UpscaleMode` (`-upscalemode`) filters both the tile layers and the sprites. `0` keeps sharp pixels.
+- **Frame rate:** Supermodel emulates 1/60 second of the game's time per frame. Keep the default refresh rate of 60 Hz: with `-true-hz` (Model 3's 57.524 Hz), System 32 games run about 4% slower.
+
+#### Saving
+
+System 32 games support save states. Each board's EEPROM, where the games keep their settings, is saved as NVRAM.
+
+#### Notes
+
+- **Jurassic Park:** the seat's drive board is not emulated. As in MAME, Supermodel patches the game's program so that it runs without one.
+
+> **TODO (Bart):** Add known limitations and the status of each game.
 
 ### PRO-1000
 
@@ -439,6 +497,8 @@ These settings have no command line option and do not appear in the GUI. They ar
 | — | `Model1EdgeExpand` | `0.5` | Polygon edge expansion in the renderer. *Model 1.* |
 | — | `Model1CrackFill` | `true` | Fill cracks between polygons in the renderer. *Model 1.* |
 | — | `Model2CommFrameSync` | `false` | Frame synchronization for the communication board. *Model 2.* |
+| — | `System32CommFrameSync` | `false` | Keep linked machines' frames in step: each waits for the others' frames. *System 32.* |
+| — | `System32SoftwareRender` | `false` | Mix each frame in software and show it unfiltered, instead of drawing it on the GPU. *System 32.* |
 | — | `Model1LogIO`<br>`Model2LogIO` | `false` | Log I/O accesses. *Model 1, Model 2.* |
 
 ### Input Mappings
@@ -809,7 +869,9 @@ Input mappings have no command line options and are read only from the `[ Global
 
 > **TODO (Bart):** Add compatibility status and comments. The manual's section 3 (line 143) has a Model 3 matrix to start from. Add a shots-or-status summary at the top if you like.
 
-`Config/Games.xml` defines 160 ROM sets, listed below. Not all of them are playable yet.
+`Config/Games.xml` defines 219 ROM sets, listed below. Not all of them are playable yet.
+
+> **TODO (Bart):** The Model 1 and Model 3 lists below predate the latest `Games.xml` (10 Model 1 and 62 Model 3 sets now). Regenerate them before publishing.
 
 <details>
 <summary><b>Sega Model 1</b> (6)</summary>
@@ -991,6 +1053,70 @@ Input mappings have no command line options and are read only from the `[ Global
 | `vs29915` | Virtua Striker 2 '99.1 | Step 1.5 Export, USA, Revision B | 1999 | 1.5 |
 | `vs29915a` | Virtua Striker 2 '99 | Step 1.5 Export, USA | 1999 | 1.5 |
 | `vs29915j` | Virtua Striker 2 '99.1 | Step 1.5 Japan, Revision B | 1999 | 1.5 |
+
+</details>
+
+<details>
+<summary><b>Sega System 32</b> (56)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `jpark` | Jurassic Park | World, Rev A | 1993 | System 32 |
+| `jparkj` | Jurassic Park | Japan, Rev A, Deluxe | 1993 | System 32 |
+| `jparkja` | Jurassic Park | Japan, Deluxe | 1993 | System 32 |
+| `jparkjc` | Jurassic Park | Japan, Rev A, Conversion | 1993 | System 32 |
+| `f1lap` | F1 Super Lap | World | 1993 | System 32 |
+| `f1lapt` | F1 Super Lap | World, Unprotected | 1993 | System 32 |
+| `f1lapj` | F1 Super Lap | Japan | 1993 | System 32 |
+| `ga2` | Golden Axe: The Revenge of Death Adder | World, Rev B | 1992 | System 32 |
+| `ga2u` | Golden Axe: The Revenge of Death Adder | US, Rev A | 1992 | System 32 |
+| `ga2j` | Golden Axe: The Revenge of Death Adder | Japan | 1992 | System 32 |
+| `alien3` | Alien3: The Gun | World | 1993 | System 32 |
+| `alien3u` | Alien3: The Gun | US, Rev A | 1993 | System 32 |
+| `alien3j` | Alien3: The Gun | Japan | 1993 | System 32 |
+| `arescueu` | Air Rescue | US | 1992 | System 32 |
+| `arescue` | Air Rescue | World | 1992 | System 32 |
+| `arescuej` | Air Rescue | Japan | 1992 | System 32 |
+| `arabfgt` | Arabian Fight | World | 1991 | System 32 |
+| `arabfgtu` | Arabian Fight | US | 1991 | System 32 |
+| `arabfgtj` | Arabian Fight | Japan | 1991 | System 32 |
+| `brival` | Burning Rival | World | 1992 | System 32 |
+| `brivalj` | Burning Rival | Japan | 1992 | System 32 |
+| `darkedge` | Dark Edge | World | 1992 | System 32 |
+| `darkedgej` | Dark Edge | Japan | 1992 | System 32 |
+| `holo` | Holosseum | US, Rev A | 1992 | System 32 |
+| `radm` | Rad Mobile | World | 1990 | System 32 |
+| `radmu` | Rad Mobile | US | 1990 | System 32 |
+| `f1en` | F1 Exhaust Note | World, Rev A | 1991 | System 32 ×2 |
+| `f1enu` | F1 Exhaust Note | US, Rev A | 1991 | System 32 ×2 |
+| `f1enj` | F1 Exhaust Note | Japan, Rev A | 1991 | System 32 ×2 |
+| `radr` | Rad Rally | World | 1991 | System 32 |
+| `radru` | Rad Rally | US | 1991 | System 32 |
+| `radrj` | Rad Rally | Japan | 1991 | System 32 |
+| `slipstrm` | Slip Stream | Brazil 950515 | 1995 | System 32 |
+| `slipstrmh` | Slip Stream | Hispanic 950515 | 1995 | System 32 |
+| `sonic` | SegaSonic the Hedgehog | Japan, Rev C | 1992 | System 32 |
+| `sonicp` | SegaSonic the Hedgehog | Japan, prototype | 1992 | System 32 |
+| `harddunk` | Hard Dunk | World | 1994 | Multi 32 |
+| `harddunkj` | Hard Dunk | Japan | 1994 | Multi 32 |
+| `spidman` | Spider-Man: The Videogame | World | 1991 | System 32 |
+| `spidmanu` | Spider-Man: The Videogame | US, Rev A | 1991 | System 32 |
+| `spidmanj` | Spider-Man: The Videogame | Japan | 1991 | System 32 |
+| `svf` | Super Visual Football: European Sega Cup | Rev A | 1994 | System 32 |
+| `svfo` | Super Visual Football: European Sega Cup | Original | 1994 | System 32 |
+| `svs` | Super Visual Soccer: Sega Cup | US, Rev A | 1994 | System 32 |
+| `jleague` | The J.League 1994 | Japan, Rev A | 1994 | System 32 |
+| `jleagueo` | The J.League 1994 | Japan | 1994 | System 32 |
+| `dbzvrvs` | Dragon Ball Z: V.R. V.S. | Japan, Rev A | 1994 | System 32 |
+| `scross` | Stadium Cross | World | 1992 | Multi 32 |
+| `scrossa` | Stadium Cross | World, linkable | 1992 | Multi 32 |
+| `scrossu` | Stadium Cross | US | 1992 | Multi 32 |
+| `titlef` | Title Fight | World | 1992 | Multi 32 |
+| `titlefu` | Title Fight | US | 1992 | Multi 32 |
+| `titlefj` | Title Fight | Japan | 1992 | Multi 32 |
+| `orunners` | OutRunners | World | 1992 | Multi 32 |
+| `orunnersu` | OutRunners | US | 1992 | Multi 32 |
+| `orunnersj` | OutRunners | Japan | 1992 | Multi 32 |
 
 </details>
 
