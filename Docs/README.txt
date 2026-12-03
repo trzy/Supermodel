@@ -785,6 +785,12 @@ To change the region, enter Test mode and perform the following series of short
 presses: 4 short, 2 long, 2 short, 1 long.
 
 
+Sega Water Ski
+--------------
+
+To change the region, enter the Test mode and press Up, Up, Down, Down, Service, Test.
+
+
 Ski Champ
 ---------
 
