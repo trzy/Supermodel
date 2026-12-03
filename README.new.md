@@ -37,6 +37,7 @@
   - [System 32](#system-32)
   - [PRO-1000](#pro-1000)
 - [Configuration File](#configuration-file)
+  - [File Locations on Linux](#file-locations-on-linux)
 - [Reference](#reference)
   - [How to Read These Tables](#how-to-read-these-tables)
   - [General](#general)
@@ -128,7 +129,7 @@ supermodel -config-inputs
 
 ### Where Files Live
 
-On Windows and macOS, `Config/`, `NVRAM/`, `Saves/`, `ROMs/` and `Assets/` are relative to the working directory. On Linux, Supermodel uses the working directory if it contains `Config/`, then `$HOME/.supermodel` if it exists, and otherwise the XDG directories (`$XDG_CONFIG_HOME` and `$XDG_DATA_HOME`, by default `$HOME/.config/supermodel` and `$HOME/.local/share/supermodel`).
+On Windows and macOS, `Config/`, `NVRAM/`, `Saves/`, `ROMs/` and `Assets/` are relative to the working directory: the folder you start Supermodel from. On Linux, the same is true if the working directory contains a `Config/` folder. Otherwise, Supermodel uses folders in your home directory: see [File Locations on Linux](#file-locations-on-linux).
 
 ### Running on macOS
 
@@ -300,17 +301,13 @@ The emulated machine's serial console uses the terminal that Supermodel was star
 
 The `pro1000` entry in `Config/Games.xml` selects the model with `<stepping>`: `1100` for the PRO-1100, `1200` for the PRO-1200 or `1400` for the PRO-1400, with 1, 2 or 4 pixel processors. It selects the polygon memory with `<polygon_memory>` (8, 16, 24 or 32 MB).
 
-#### Optional Logo Database
-
-If `Assets/3dlogo.cmem` and `Assets/3dlogo.pmem` from the SDK's `DB_Demos` are present, they are included in the SCSI ROM that Supermodel synthesizes.
-
 > **TODO (Bart):** Add known limitations and which programs have been tested.
 
 ## Configuration File
 
 > **TODO (Bart):** Migrate the syntax details and input mapping examples from `Docs/README.txt` section 10 (line 874), including controller settings (line 1059).
 
-Settings are stored in `Config/Supermodel.ini`, which is created the first time you run Supermodel. Each section is either `[ Global ]`, or the name of a ROM set for settings that apply only to that game:
+Settings are stored in `Config/Supermodel.ini`, which is created the first time you run Supermodel. On Linux, it may be in your home directory instead: see [File Locations on Linux](#file-locations-on-linux). Each section is either `[ Global ]`, or the name of a ROM set for settings that apply only to that game:
 
 ```ini
 [ Global ]
@@ -331,6 +328,18 @@ Each value overrides those before it, in this order:
 4. The command line
 
 Input mappings and sensitivity settings are read only from the `[ Global ]` section. The file is regenerated when Supermodel saves it (from the GUI or `-config-inputs`), and hand-written comments are not preserved.
+
+### File Locations on Linux
+
+On Windows and macOS, Supermodel's folders are always in the working directory. Linux builds also follow the Unix convention of keeping files in your home directory. They use the first of these locations that applies:
+
+1. **The working directory**, if it contains a `Config/` folder. This is the case when you run Supermodel from the folder you extracted it to.
+2. **`~/.supermodel/`**, if it exists. All of the folders are inside it, so the configuration file is `~/.supermodel/Config/Supermodel.ini`.
+3. **The XDG base directories.** The configuration goes to `~/.config/supermodel/Config/`, so the file is `~/.config/supermodel/Config/Supermodel.ini`. Everything else goes to `~/.local/share/supermodel/`: `NVRAM/`, `Saves/`, `ROMs/`, `Assets/` and so on. If `~/.config/supermodel` doesn't exist yet and `$XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/supermodel` is used instead. The same goes for `~/.local/share/supermodel` and `$XDG_DATA_HOME`.
+
+Supermodel creates the folders it needs and writes a default `Supermodel.ini`, but it doesn't copy any other files there. It reads `Games.xml` and `Music.xml` from the same `Config/` folder as `Supermodel.ini`, so with the second or third location, copy them there from the release. Otherwise, Supermodel won't recognize any games. Copy the contents of the release's `Assets/` folder to the `Assets/` folder there too. Alternatively, `-game-xml-file` can point to `Games.xml` wherever it is.
+
+Screenshots and log files are written to the working directory itself with the first location, and to `Screenshots/` and `Log/` folders with the others.
 
 ## Reference
 
