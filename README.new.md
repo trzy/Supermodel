@@ -871,19 +871,21 @@ Input mappings have no command line options and are read only from the `[ Global
 
 `Config/Games.xml` defines 219 ROM sets, listed below. Not all of them are playable yet.
 
-> **TODO (Bart):** The Model 1 and Model 3 lists below predate the latest `Games.xml` (10 Model 1 and 62 Model 3 sets now). Regenerate them before publishing.
-
 <details>
-<summary><b>Sega Model 1</b> (6)</summary>
+<summary><b>Sega Model 1</b> (10)</summary>
 
 | ROM set | Title | Version | Year | Hardware |
 |---|---|---|---|---|
-| `netmerc` | NetMerc | — | 1993 | — |
-| `swa` | Star Wars Arcade | US | 1994 | — |
-| `swaj` | Star Wars Arcade | Japan | 1994 | — |
-| `vf` | Virtua Fighter | — | 1993 | — |
-| `vr` | Virtua Racing | — | 1992 | — |
-| `wingwar` | Wing War | World | 1994 | — |
+| `netmerc` | NetMerc | — | 1993 | Model 1 |
+| `swa` | Star Wars Arcade | US | 1994 | Model 1 |
+| `swaj` | Star Wars Arcade | Japan | 1994 | Model 1 |
+| `vf` | Virtua Fighter | — | 1993 | Model 1 |
+| `vr` | Virtua Racing | — | 1992 | Model 1 |
+| `vformula` | Virtua Formula | — | 1993 | Model 1 |
+| `wingwar` | Wing War | World | 1994 | Model 1 |
+| `wingwaru` | Wing War | US | 1994 | Model 1 |
+| `wingwarj` | Wing War | Japan | 1994 | Model 1 |
+| `wingwar360` | Wing War R360 | US | 1994 | Model 1 |
 
 </details>
 
@@ -892,167 +894,166 @@ Input mappings have no command line options and are read only from the `[ Global
 
 | ROM set | Title | Version | Year | Hardware |
 |---|---|---|---|---|
-| `airwlkrs` | Air Walkers | — | 1997 | 2A |
-| `bel` | Behind Enemy Lines | — | 1997 | 2C |
-| `daytona` | Daytona USA | Revision A | 1994 | 2 |
-| `daytonase` | Daytona USA Special Edition | Revision A | 1994 | 2 |
-| `daytona93` | Daytona USA | — | 1993 | 2 |
-| `daytonas` | Daytona USA | with Saturn advertisements | 1994 | 2 |
-| `daytonat` | Daytona USA | Turbo hack, set 1 | 1994 | 2 |
-| `daytonata` | Daytona USA | Turbo hack, set 2 | 1994 | 2 |
-| `daytonam` | Daytona USA | To The MAXX | 2001 | 2 |
-| `daytonagtx` | Daytona USA | GTX 2004 Edition | 2003 | 2 |
-| `desert` | Desert Tank | — | 1994 | 2 |
-| `doa` | Dead or Alive | Model 2B, Revision C | 1996 | 2B |
-| `doaa` | Dead or Alive | Model 2A, Revision A | 1996 | 2A |
-| `doaab` | Dead or Alive | Model 2A | 1996 | 2A |
-| `doaae` | Dead or Alive | Export, Model 2A, Revision A | 1996 | 2A |
-| `doab` | Dead or Alive | Model 2B, Revision B | 1996 | 2B |
-| `dynabb` | Dynamite Baseball | — | 1996 | 2B |
-| `dynabb97` | Dynamite Baseball 97 | Revision A | 1997 | 2B |
-| `dynamcop` | Dynamite Cop | Export, Model 2A | 1998 | 2A |
-| `dyndeka2` | Dynamite Deka 2 | Japan, Model 2A | 1998 | 2A |
-| `dynamcopb` | Dynamite Cop | Export, Model 2B | 1998 | 2B |
-| `dyndeka2b` | Dynamite Deka 2 | Japan, Model 2B | 1998 | 2B |
-| `dynamcopc` | Dynamite Cop | USA, Model 2C | 1998 | 2C |
-| `fvipers` | Fighting Vipers | Revision D | 1995 | 2B |
-| `fvipersb` | Fighting Vipers | Revision B | 1995 | 2B |
-| `fvipersa` | Fighting Vipers | Revision A | 1995 | 2B |
-| `gunblade` | Gunblade NY | Revision A | 1995 | 2B |
-| `hotd` | The House of the Dead | Revision A | 1997 | 2C |
-| `hotdo` | The House of the Dead | — | 1997 | 2C |
-| `hotdp` | The House of the Dead | prototype | 1997 | 2C |
-| `hpyagu98` | Hanguk Pro Yagu 98 | — | 1998 | 2A |
-| `indy500` | INDY 500 Twin | Revision A, Newer | 1995 | 2B |
-| `indy500d` | INDY 500 Deluxe | Revision A | 1995 | 2B |
-| `indy500to` | INDY 500 Twin | Revision A | 1995 | 2B |
-| `lastbrnx` | Last Bronx | Export, Revision A | 1996 | 2B |
-| `lastbrnxu` | Last Bronx | USA, Revision A | 1996 | 2B |
-| `lastbrnxj` | Last Bronx: Tokyo Bangaichi | Japan, Revision A | 1996 | 2B |
-| `manxtt` | Manx TT Superbike - DX/Twin | Revision D | 1995 | 2A |
-| `manxttc` | Manx TT Superbike - DX/Twin | Revision C | 1995 | 2A |
-| `manxttdx` | Manx TT Superbike - DX | — | 1995 | 2A |
-| `motoraid` | Motor Raid - Twin | — | 1997 | 2A |
-| `motoraiddx` | Motor Raid - Twin/DX | — | 1997 | 2A |
-| `overrev` | Over Rev | Model 2C, Revision A | 1997 | 2C |
-| `overrevb` | Over Rev | Model 2B, Revision B | 1997 | 2B |
-| `overrevba` | Over Rev | Model 2B, Revision A | 1997 | 2B |
-| `pltkids` | Pilot Kids | Model 2B, Revision A | 1998 | 2B |
-| `pltkidsa` | Pilot Kids | Model 2A | 1998 | 2A |
-| `powsled` | Power Sled | Slave, Revision A | 1996 | 2B |
-| `powsledr` | Power Sled | Relay, Revision A | 1996 | 2B |
-| `powsledm` | Power Sled | Main, hack of Relay | 1996 | 2B |
-| `rascot2` | Royal Ascot II | — | 1997 | 2C |
-| `rchase2` | Rail Chase 2 | Revision A | 1994 | 2B |
-| `rchase2a` | Rail Chase 2 | — | 1994 | 2B |
-| `schamp` | Sonic Championship | USA | 1996 | 2B |
-| `sfight` | Sonic the Fighters | Japan | 1996 | 2B |
-| `segawski` | Sega Water Ski | Japan, Revision A | 1997 | 2C |
-| `sgt24h` | Super GT 24h | — | 1996 | 2B |
-| `skisuprg` | Sega Ski Super G | — | 1996 | 2C |
-| `skytargt` | Sky Target | — | 1995 | 2A |
-| `srallyc` | Sega Rally Championship - Twin/DX | Revision C | 1995 | 2A |
-| `srallycb` | Sega Rally Championship - Twin/DX | Revision B | 1995 | 2A |
-| `srallycc` | Sega Rally Championship - Twin/DX | Revision A | 1995 | 2A |
-| `srallycdx` | Sega Rally Championship - DX | Revision A | 1995 | 2A |
-| `srallycdxa` | Sega Rally Championship - DX | — | 1995 | 2A |
-| `stcc` | Sega Touring Car Championship | newer | 1996 | 2C |
-| `stccb` | Sega Touring Car Championship | Revision B | 1996 | 2C |
-| `stcca` | Sega Touring Car Championship | Revision A | 1996 | 2C |
-| `stcco` | Sega Touring Car Championship | — | 1996 | 2C |
-| `topskatr` | Top Skater | Export, Revision A | 1997 | 2C |
-| `topskatru` | Top Skater | USA, Revision A | 1997 | 2C |
-| `topskatruo` | Top Skater | USA | 1997 | 2C |
-| `topskatrj` | Top Skater | Japan | 1997 | 2C |
-| `vcop` | Virtua Cop | Revision B | 1994 | 2 |
-| `vcopa` | Virtua Cop | Revision A | 1994 | 2 |
-| `vcop2` | Virtua Cop 2 | — | 1995 | 2A |
-| `vf2` | Virtua Fighter 2 | Version 2.1 | 1994 | 2A |
-| `vf2b` | Virtua Fighter 2 | Revision B | 1994 | 2A |
-| `vf2a` | Virtua Fighter 2 | Revision A | 1994 | 2A |
-| `vf2o` | Virtua Fighter 2 | — | 1994 | 2A |
-| `von` | Cyber Troopers Virtual-On - Twin | Export | 1995 | 2B |
-| `vonu` | Cyber Troopers Virtual-On - Twin | USA, Revision B | 1995 | 2B |
-| `vonj` | Cyber Troopers Virtual-On - Twin | Japan, Revision B | 1995 | 2B |
-| `vonr` | Cyber Troopers Virtual-On - Relay | Japan | 1995 | 2B |
-| `vstriker` | Virtua Striker | Revision A | 1994 | 2B |
-| `vstrikero` | Virtua Striker | — | 1994 | 2B |
-| `waverunr` | Wave Runner | Japan, Revision A | 1996 | 2C |
-| `zerogun` | Zero Gunner | Export, Model 2B | 1997 | 2B |
-| `zeroguna` | Zero Gunner | Export, Model 2A | 1997 | 2A |
-| `zerogunaj` | Zero Gunner | Japan, Model 2A | 1997 | 2A |
-| `zerogunj` | Zero Gunner | Japan, Model 2B | 1997 | 2B |
+| `airwlkrs` | Air Walkers | — | 1997 | Model 2A |
+| `bel` | Behind Enemy Lines | — | 1997 | Model 2C |
+| `daytona` | Daytona USA | Revision A | 1994 | Model 2 |
+| `daytonase` | Daytona USA Special Edition | Revision A | 1994 | Model 2 |
+| `daytona93` | Daytona USA | — | 1993 | Model 2 |
+| `daytonas` | Daytona USA | with Saturn advertisements | 1994 | Model 2 |
+| `daytonat` | Daytona USA | Turbo hack, set 1 | 1994 | Model 2 |
+| `daytonata` | Daytona USA | Turbo hack, set 2 | 1994 | Model 2 |
+| `daytonam` | Daytona USA | To The MAXX | 2001 | Model 2 |
+| `daytonagtx` | Daytona USA | GTX 2004 Edition | 2003 | Model 2 |
+| `desert` | Desert Tank | — | 1994 | Model 2 |
+| `doa` | Dead or Alive | Model 2B, Revision C | 1996 | Model 2B |
+| `doaa` | Dead or Alive | Model 2A, Revision A | 1996 | Model 2A |
+| `doaab` | Dead or Alive | Model 2A | 1996 | Model 2A |
+| `doaae` | Dead or Alive | Export, Model 2A, Revision A | 1996 | Model 2A |
+| `doab` | Dead or Alive | Model 2B, Revision B | 1996 | Model 2B |
+| `dynabb` | Dynamite Baseball | — | 1996 | Model 2B |
+| `dynabb97` | Dynamite Baseball 97 | Revision A | 1997 | Model 2B |
+| `dynamcop` | Dynamite Cop | Export, Model 2A | 1998 | Model 2A |
+| `dyndeka2` | Dynamite Deka 2 | Japan, Model 2A | 1998 | Model 2A |
+| `dynamcopb` | Dynamite Cop | Export, Model 2B | 1998 | Model 2B |
+| `dyndeka2b` | Dynamite Deka 2 | Japan, Model 2B | 1998 | Model 2B |
+| `dynamcopc` | Dynamite Cop | USA, Model 2C | 1998 | Model 2C |
+| `fvipers` | Fighting Vipers | Revision D | 1995 | Model 2B |
+| `fvipersb` | Fighting Vipers | Revision B | 1995 | Model 2B |
+| `fvipersa` | Fighting Vipers | Revision A | 1995 | Model 2B |
+| `gunblade` | Gunblade NY | Revision A | 1995 | Model 2B |
+| `hotd` | The House of the Dead | Revision A | 1997 | Model 2C |
+| `hotdo` | The House of the Dead | — | 1997 | Model 2C |
+| `hotdp` | The House of the Dead | prototype | 1997 | Model 2C |
+| `hpyagu98` | Hanguk Pro Yagu 98 | — | 1998 | Model 2A |
+| `indy500` | INDY 500 Twin | Revision A, Newer | 1995 | Model 2B |
+| `indy500d` | INDY 500 Deluxe | Revision A | 1995 | Model 2B |
+| `indy500to` | INDY 500 Twin | Revision A | 1995 | Model 2B |
+| `lastbrnx` | Last Bronx | Export, Revision A | 1996 | Model 2B |
+| `lastbrnxu` | Last Bronx | USA, Revision A | 1996 | Model 2B |
+| `lastbrnxj` | Last Bronx: Tokyo Bangaichi | Japan, Revision A | 1996 | Model 2B |
+| `manxtt` | Manx TT Superbike - DX/Twin | Revision D | 1995 | Model 2A |
+| `manxttc` | Manx TT Superbike - DX/Twin | Revision C | 1995 | Model 2A |
+| `manxttdx` | Manx TT Superbike - DX | — | 1995 | Model 2A |
+| `motoraid` | Motor Raid - Twin | — | 1997 | Model 2A |
+| `motoraiddx` | Motor Raid - Twin/DX | — | 1997 | Model 2A |
+| `overrev` | Over Rev | Model 2C, Revision A | 1997 | Model 2C |
+| `overrevb` | Over Rev | Model 2B, Revision B | 1997 | Model 2B |
+| `overrevba` | Over Rev | Model 2B, Revision A | 1997 | Model 2B |
+| `pltkids` | Pilot Kids | Model 2B, Revision A | 1998 | Model 2B |
+| `pltkidsa` | Pilot Kids | Model 2A | 1998 | Model 2A |
+| `powsled` | Power Sled | Slave, Revision A | 1996 | Model 2B |
+| `powsledr` | Power Sled | Relay, Revision A | 1996 | Model 2B |
+| `powsledm` | Power Sled | Main, hack of Relay | 1996 | Model 2B |
+| `rascot2` | Royal Ascot II | — | 1997 | Model 2C |
+| `rchase2` | Rail Chase 2 | Revision A | 1994 | Model 2B |
+| `rchase2a` | Rail Chase 2 | — | 1994 | Model 2B |
+| `schamp` | Sonic Championship | USA | 1996 | Model 2B |
+| `sfight` | Sonic the Fighters | Japan | 1996 | Model 2B |
+| `segawski` | Sega Water Ski | Japan, Revision A | 1997 | Model 2C |
+| `sgt24h` | Super GT 24h | — | 1996 | Model 2B |
+| `skisuprg` | Sega Ski Super G | — | 1996 | Model 2C |
+| `skytargt` | Sky Target | — | 1995 | Model 2A |
+| `srallyc` | Sega Rally Championship - Twin/DX | Revision C | 1995 | Model 2A |
+| `srallycb` | Sega Rally Championship - Twin/DX | Revision B | 1995 | Model 2A |
+| `srallycc` | Sega Rally Championship - Twin/DX | Revision A | 1995 | Model 2A |
+| `srallycdx` | Sega Rally Championship - DX | Revision A | 1995 | Model 2A |
+| `srallycdxa` | Sega Rally Championship - DX | — | 1995 | Model 2A |
+| `stcc` | Sega Touring Car Championship | newer | 1996 | Model 2C |
+| `stccb` | Sega Touring Car Championship | Revision B | 1996 | Model 2C |
+| `stcca` | Sega Touring Car Championship | Revision A | 1996 | Model 2C |
+| `stcco` | Sega Touring Car Championship | — | 1996 | Model 2C |
+| `topskatr` | Top Skater | Export, Revision A | 1997 | Model 2C |
+| `topskatru` | Top Skater | USA, Revision A | 1997 | Model 2C |
+| `topskatruo` | Top Skater | USA | 1997 | Model 2C |
+| `topskatrj` | Top Skater | Japan | 1997 | Model 2C |
+| `vcop` | Virtua Cop | Revision B | 1994 | Model 2 |
+| `vcopa` | Virtua Cop | Revision A | 1994 | Model 2 |
+| `vcop2` | Virtua Cop 2 | — | 1995 | Model 2A |
+| `vf2` | Virtua Fighter 2 | Version 2.1 | 1994 | Model 2A |
+| `vf2b` | Virtua Fighter 2 | Revision B | 1994 | Model 2A |
+| `vf2a` | Virtua Fighter 2 | Revision A | 1994 | Model 2A |
+| `vf2o` | Virtua Fighter 2 | — | 1994 | Model 2A |
+| `von` | Cyber Troopers Virtual-On - Twin | Export | 1995 | Model 2B |
+| `vonu` | Cyber Troopers Virtual-On - Twin | USA, Revision B | 1995 | Model 2B |
+| `vonj` | Cyber Troopers Virtual-On - Twin | Japan, Revision B | 1995 | Model 2B |
+| `vonr` | Cyber Troopers Virtual-On - Relay | Japan | 1995 | Model 2B |
+| `vstriker` | Virtua Striker | Revision A | 1994 | Model 2B |
+| `vstrikero` | Virtua Striker | — | 1994 | Model 2B |
+| `waverunr` | Wave Runner | Japan, Revision A | 1996 | Model 2C |
+| `zerogun` | Zero Gunner | Export, Model 2B | 1997 | Model 2B |
+| `zeroguna` | Zero Gunner | Export, Model 2A | 1997 | Model 2A |
+| `zerogunaj` | Zero Gunner | Japan, Model 2A | 1997 | Model 2A |
+| `zerogunj` | Zero Gunner | Japan, Model 2B | 1997 | Model 2B |
 
 </details>
 
 <details>
-<summary><b>Sega Model 3</b> (63)</summary>
+<summary><b>Sega Model 3</b> (62)</summary>
 
 | ROM set | Title | Version | Year | Hardware |
 |---|---|---|---|---|
-| `bassdx` | Sega Bass Fishing | USA, Deluxe | 1997 | 1.0 |
-| `getbassdx` | Get Bass: Sega Bass Fishing | Japan, Deluxe | 1997 | 1.0 |
-| `getbassur` | Get Bass: Sega Bass Fishing | Japan, Upright | 1997 | 1.0 |
-| `getbass` | Get Bass: Sega Bass Fishing | Japan, Standard | 1997 | 1.0 |
-| `daytona2` | Daytona USA 2 - Battle on the Edge | Japan, Revision A | 1998 | 2.1 |
-| `dayto2pe` | Daytona USA 2 - Power Edition | Japan | 1998 | 2.1 |
-| `dirtdvls` | Dirt Devils | Export, Revision A | 1998 | 2.1 |
-| `dirtdvlsu` | Dirt Devils | USA, Revision A | 1998 | 2.1 |
-| `dirtdvlsau` | Dirt Devils | Australia, Revision A | 1998 | 2.1 |
-| `dirtdvlsj` | Dirt Devils | Japan, Revision A | 1998 | 2.1 |
-| `dirtdvlsg` | Dirt Devils | Export, Ver. G? | 1998 | 2.1 |
-| `eca` | Emergency Call Ambulance | Export | 1999 | 2.1 |
-| `ecap` | Emergency Call Ambulance | US location test? | 1999 | 2.1 |
-| `ecau` | Emergency Call Ambulance | USA | 1999 | 2.1 |
-| `ecaj` | Emergency Call Ambulance | Japan | 1999 | 2.1 |
-| `fvipers2` | Fighting Vipers 2 | Japan, Revision A | 1998 | 2.0 |
-| `fvipers2o` | Fighting Vipers 2 | Japan | 1998 | 2.0 |
-| `harley` | Harley-Davidson and L.A. Riders | Export, Revision B | 1997 | 2.0 |
-| `harleya` | Harley-Davidson and L.A. Riders | Export, Revision A | 1997 | 2.0 |
-| `lamachin` | L.A. Machineguns: Rage of the Machines | Japan | 1998 | 2.1 |
-| `lemans24` | Le Mans 24 | Japan, Revision B | 1997 | 1.5 |
-| `lostwsga` | The Lost World | Japan, Revision A | 1997 | 1.5 |
-| `lostwsgp` | The Lost World | Location Test | 1997 | 1.5 |
-| `magtruck` | Magical Truck Adventure | Japan | 1998 | 2.1 |
-| `mgtrkbad` | Magical Truck Adventure | Japan | 1998 | 2.1 |
-| `oceanhun` | The Ocean Hunter | Japan, Revision A | 1998 | 2.1 |
-| `oceanhuna` | The Ocean Hunter | Japan | 1998 | 2.1 |
-| `scud` | Scud Race | Export, Twin/DX | 1996 | 1.5 |
-| `scudau` | Scud Race | Australia, Twin/DX | 1996 | 1.5 |
-| `scuddx` | Scud Race | Export, Deluxe, Revision A | 1996 | 1.5 |
-| `scuddxo` | Scud Race | Export, Deluxe | 1996 | 1.5 |
-| `scudplus` | Scud Race Plus | Export, Twin/DX, Revision A | 1997 | 1.5 |
-| `scudplusa` | Scud Race Plus | Export, Twin/DX | 1997 | 1.5 |
-| `skichamp` | Ski Champ | Japan | 1998 | 2.0 |
-| `spikeofe` | Spikeout Final Edition | Export | 1999 | 2.1 |
-| `spikeout` | Spikeout | Export, Revision C | 1998 | 2.1 |
-| `srally2` | Sega Rally 2 | Export | 1998 | 2.0 |
-| `srally2p` | Sega Rally 2 | Prototype | 1998 | 2.0 |
-| `srally2pa` | Sega Rally 2 | Prototype Version A | 1998 | 2.0 |
-| `srally2dx` | Sega Rally 2 | Export, Deluxe | 1998 | 2.0 |
-| `swtrilgy` | Star Wars Trilogy Arcade | Export, Revision A | 1998 | 2.1 |
-| `swtrilgya` | Star Wars Trilogy Arcade | Export | 1998 | 2.1 |
-| `swtrilgyp` | Star Wars Trilogy Arcade | Location Test, 16.09.98 | 1998 | 2.1 |
-| `vf3` | Virtua Fighter 3 | Japan, Revision D | 1996 | 1.0 |
-| `vf3a` | Virtua Fighter 3 | Japan, Revision A | 1996 | 1.0 |
-| `vf3c` | Virtua Fighter 3 | Japan, Revision C | 1996 | 1.0 |
-| `vf3tb` | Virtua Fighter 3 Team Battle | Japan | 1996 | 1.0 |
-| `von2` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Revision B | 1998 | 2.0 |
-| `von254g` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Ver 5.4g | 1998 | 2.0 |
-| `von2a` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Revision A | 1998 | 2.0 |
-| `von2o` | Cyber Troopers Virtual-On Oratorio Tangram | Japan | 1998 | 2.0 |
-| `vs2` | Virtua Striker 2 | Step 2.0, Export, USA | 1997 | 2.0 |
-| `vs215` | Virtua Striker 2 | Step 1.5, Export, USA | 1997 | 1.5 |
-| `vs215o` | Virtua Striker 2 | Step 1.5, Japan (test?) | 1997 | 1.5 |
-| `vs298` | Virtua Striker 2 '98 | Step 2.0, Japan | 1998 | 2.0 |
-| `vs29815` | Virtua Striker 2 '98 | Step 1.5, Japan | 1998 | 1.5 |
-| `vs2v991` | Virtua Striker 2 '99.1 | Export, USA, Revision B | 1999 | 2.1 |
-| `vs299a` | Virtua Striker 2 '99 | Export, USA, Revision A | 1999 | 2.1 |
-| `vs299` | Virtua Striker 2 '99 | Export, USA | 1999 | 2.1 |
-| `vs299j` | Virtua Striker 2 '99.1 | Japan, Revision B | 1999 | 2.1 |
-| `vs29915` | Virtua Striker 2 '99.1 | Step 1.5 Export, USA, Revision B | 1999 | 1.5 |
-| `vs29915a` | Virtua Striker 2 '99 | Step 1.5 Export, USA | 1999 | 1.5 |
-| `vs29915j` | Virtua Striker 2 '99.1 | Step 1.5 Japan, Revision B | 1999 | 1.5 |
+| `bassdx` | Sega Bass Fishing | USA, Deluxe | 1997 | Model 3 Step 1.0 |
+| `getbassdx` | Get Bass: Sega Bass Fishing | Japan, Deluxe | 1997 | Model 3 Step 1.0 |
+| `getbassur` | Get Bass: Sega Bass Fishing | Japan, Upright | 1997 | Model 3 Step 1.0 |
+| `getbass` | Get Bass: Sega Bass Fishing | Japan, Standard | 1997 | Model 3 Step 1.0 |
+| `daytona2` | Daytona USA 2 - Battle on the Edge | Japan, Revision A | 1998 | Model 3 Step 2.1 |
+| `dayto2pe` | Daytona USA 2 - Power Edition | Japan | 1998 | Model 3 Step 2.1 |
+| `dirtdvls` | Dirt Devils | Export, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsu` | Dirt Devils | USA, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsau` | Dirt Devils | Australia, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsj` | Dirt Devils | Japan, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsg` | Dirt Devils | Export, Ver. G? | 1998 | Model 3 Step 2.1 |
+| `eca` | Emergency Call Ambulance | Export | 1999 | Model 3 Step 2.1 |
+| `ecap` | Emergency Call Ambulance | US location test? | 1999 | Model 3 Step 2.1 |
+| `ecau` | Emergency Call Ambulance | USA | 1999 | Model 3 Step 2.1 |
+| `ecaj` | Emergency Call Ambulance | Japan | 1999 | Model 3 Step 2.1 |
+| `fvipers2` | Fighting Vipers 2 | Japan, Revision A | 1998 | Model 3 Step 2.0 |
+| `fvipers2o` | Fighting Vipers 2 | Japan | 1998 | Model 3 Step 2.0 |
+| `harley` | Harley-Davidson and L.A. Riders | Export, Revision B | 1997 | Model 3 Step 2.0 |
+| `harleya` | Harley-Davidson and L.A. Riders | Export, Revision A | 1997 | Model 3 Step 2.0 |
+| `lamachin` | L.A. Machineguns: Rage of the Machines | Japan | 1998 | Model 3 Step 2.1 |
+| `lemans24` | Le Mans 24 | Japan, Revision B | 1997 | Model 3 Step 1.5 |
+| `lostwsga` | The Lost World | Japan, Revision A | 1997 | Model 3 Step 1.5 |
+| `lostwsgp` | The Lost World | Location Test | 1997 | Model 3 Step 1.5 |
+| `magtruck` | Magical Truck Adventure | Japan | 1998 | Model 3 Step 2.1 |
+| `oceanhun` | The Ocean Hunter | Japan, Revision A | 1998 | Model 3 Step 2.1 |
+| `oceanhuna` | The Ocean Hunter | Japan | 1998 | Model 3 Step 2.1 |
+| `scud` | Scud Race | Export, Twin/DX | 1996 | Model 3 Step 1.5 |
+| `scudau` | Scud Race | Australia, Twin/DX | 1996 | Model 3 Step 1.5 |
+| `scuddx` | Scud Race | Export, Deluxe, Revision A | 1996 | Model 3 Step 1.5 |
+| `scuddxo` | Scud Race | Export, Deluxe | 1996 | Model 3 Step 1.5 |
+| `scudplus` | Scud Race Plus | Export, Twin/DX, Revision A | 1997 | Model 3 Step 1.5 |
+| `scudplusa` | Scud Race Plus | Export, Twin/DX | 1997 | Model 3 Step 1.5 |
+| `skichamp` | Ski Champ | Japan | 1998 | Model 3 Step 2.0 |
+| `spikeofe` | Spikeout Final Edition | Export | 1999 | Model 3 Step 2.1 |
+| `spikeout` | Spikeout | Export, Revision C | 1998 | Model 3 Step 2.1 |
+| `srally2` | Sega Rally 2 | Export | 1998 | Model 3 Step 2.0 |
+| `srally2p` | Sega Rally 2 | Prototype | 1998 | Model 3 Step 2.0 |
+| `srally2pa` | Sega Rally 2 | Prototype Version A | 1998 | Model 3 Step 2.0 |
+| `srally2dx` | Sega Rally 2 | Export, Deluxe | 1998 | Model 3 Step 2.0 |
+| `swtrilgy` | Star Wars Trilogy Arcade | Export, Revision A | 1998 | Model 3 Step 2.1 |
+| `swtrilgya` | Star Wars Trilogy Arcade | Export | 1998 | Model 3 Step 2.1 |
+| `swtrilgyp` | Star Wars Trilogy Arcade | Location Test, 16.09.98 | 1998 | Model 3 Step 2.1 |
+| `vf3` | Virtua Fighter 3 | Japan, Revision D | 1996 | Model 3 Step 1.0 |
+| `vf3a` | Virtua Fighter 3 | Japan, Revision A | 1996 | Model 3 Step 1.0 |
+| `vf3c` | Virtua Fighter 3 | Japan, Revision C | 1996 | Model 3 Step 1.0 |
+| `vf3tb` | Virtua Fighter 3 Team Battle | Japan | 1996 | Model 3 Step 1.0 |
+| `von2` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Revision B | 1998 | Model 3 Step 2.0 |
+| `von254g` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Ver 5.4g | 1998 | Model 3 Step 2.0 |
+| `von2a` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Revision A | 1998 | Model 3 Step 2.0 |
+| `von2o` | Cyber Troopers Virtual-On Oratorio Tangram | Japan | 1998 | Model 3 Step 2.0 |
+| `vs2` | Virtua Striker 2 | Step 2.0, Export, USA | 1997 | Model 3 Step 2.0 |
+| `vs215` | Virtua Striker 2 | Step 1.5, Export, USA | 1997 | Model 3 Step 1.5 |
+| `vs215o` | Virtua Striker 2 | Step 1.5, Japan (test?) | 1997 | Model 3 Step 1.5 |
+| `vs298` | Virtua Striker 2 '98 | Step 2.0, Japan | 1998 | Model 3 Step 2.0 |
+| `vs29815` | Virtua Striker 2 '98 | Step 1.5, Japan | 1998 | Model 3 Step 1.5 |
+| `vs2v991` | Virtua Striker 2 '99.1 | Export, USA, Revision B | 1999 | Model 3 Step 2.1 |
+| `vs299a` | Virtua Striker 2 '99 | Export, USA, Revision A | 1999 | Model 3 Step 2.1 |
+| `vs299` | Virtua Striker 2 '99 | Export, USA | 1999 | Model 3 Step 2.1 |
+| `vs299j` | Virtua Striker 2 '99.1 | Japan, Revision B | 1999 | Model 3 Step 2.1 |
+| `vs29915` | Virtua Striker 2 '99.1 | Step 1.5 Export, USA, Revision B | 1999 | Model 3 Step 1.5 |
+| `vs29915a` | Virtua Striker 2 '99 | Step 1.5 Export, USA | 1999 | Model 3 Step 1.5 |
+| `vs29915j` | Virtua Striker 2 '99.1 | Step 1.5 Japan, Revision B | 1999 | Model 3 Step 1.5 |
 
 </details>
 
