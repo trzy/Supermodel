@@ -126,7 +126,7 @@ private:
   };
   void ComputeMixer(uint8_t enablemask, Mixer &m) const;
   uint16_t LayerColor(const MixerLayer &l, int pix) const;
-  void OpaquePens(int width, const uint16_t *const pen0[4], const Mixer &m, uint16_t r8E, uint16_t *under) const;
+  void OpaquePens(int width, const uint16_t *const pen0[4], const Mixer &m, uint16_t r8E, uint16_t *const layers[NUM_LAYERS], uint16_t *under) const;
   void MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const uint16_t *under, const Mixer &m, uint32_t *dest) const;
 
   int Screens() const { return m_mem.multi32 ? 2 : 1; }

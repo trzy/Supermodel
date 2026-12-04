@@ -910,13 +910,27 @@ uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
   return m_mem.paletteRAM[m_screen][(l.palbase + ((pix >> l.mixshift) & 0xFFF0) + (pix & 0x0F)) & 0x3FFF];
 }
 
-// Opaque NBG layers (1FF8E bits 8-11): their pen 0 replaces the background,
-// above it and below everything else, the theory in MAME's open questions
-// (MAME doesn't draw them). Dark Edge sets $800 for its skies, which have
-// black holes otherwise, Rad Rally $800 while driving (the mirror), Dragon Ball
-// Z $400/$C00, Title Fight $C00, Hard Dunk $F00. under[x] is the palette entry
-// of the highest priority opaque layer's pen 0, or 0xFFFF.
-void CSystem32Video::OpaquePens(int width, const uint16_t *const pen0[4], const Mixer &m, uint16_t r8E, uint16_t *under) const
+// Opaque NBG layers (1FF8E bits 8-11, NBG0-3; MAME doesn't draw them). A pen
+// 0 pixel of an opaque layer replaces the background colour; everything else
+// stays in front of it, the theory in MAME's open questions. On the zoom
+// layers (NBG0-1) it also hides the tilemap layers below it that aren't opaque
+// themselves, and a pixel of value 0 (colour 0, pen 0) stays transparent. The
+// sprites, at any priority, stay in front.
+//  - Dark Edge sets $800 for its skies, which have black holes otherwise,
+//    Rad Rally $800 while driving (the mirror), Dragon Ball Z $400/$C00, Title
+//    Fight $C00 (value 0 pixels opaque: its stats screen's black background).
+//  - Rad Rally's course select sets $200: NBG1's pen 0 fills holes in the
+//    pictures and hides NBG3's message (below the scrolling one) in the night
+//    picture's sky.
+//  - SegaSonic's how to play screen sets $A00: the PCB shows the background
+//    in the top left, where NBG1 is value 0 (palette entry 0 is orange). Its
+//    island map sets $B00: NBG0 (the water and the island) shows through NBG1's
+//    pen 0 around the island's pieces, which is debug green.
+//  - Hard Dunk sets $F00: its title text boxes are NBG0-1 pen 0, behind the
+//    sprites, and its title text is on NBG0, below NBG2's value 0 pen 0.
+// under[x] is the palette entry of the highest priority opaque pen 0, or
+// 0xFFFF.
+void CSystem32Video::OpaquePens(int width, const uint16_t *const pen0[4], const Mixer &m, uint16_t r8E, uint16_t *const layers[NUM_LAYERS], uint16_t *under) const
 {
   std::fill_n(under, width, uint16_t(0xFFFF));
   if ((r8E & 0x0F00) == 0)
@@ -926,10 +940,21 @@ void CSystem32Video::OpaquePens(int width, const uint16_t *const pen0[4], const 
     const MixerLayer &l = m.order[0][i];
     if (l.index < NBG0 || l.index > NBG3 || !BIT(r8E, 8 + l.index - NBG0) || !pen0[l.index - NBG0])
       continue;
+    const bool zoom = l.index <= NBG1;
     const uint16_t *src = pen0[l.index - NBG0];
     for (int x = 0; x < width; x++)
-      if (src[x] != NO_PEN0)
-        under[x] = uint16_t((l.palbase + ((src[x] >> l.mixshift) & 0xFFF0)) & 0x3FFF);
+    {
+      if (src[x] == NO_PEN0 || (zoom && src[x] == 0))
+        continue;
+      under[x] = uint16_t((l.palbase + ((src[x] >> l.mixshift) & 0xFFF0)) & 0x3FFF);
+      for (int j = i + 1; zoom && j < m.numEntries; j++)
+      {
+        const int below = m.order[0][j].index;
+        const bool belowOpaque = below >= NBG0 && below <= NBG3 && BIT(r8E, 8 + below - NBG0);
+        if (below != SPRITES && below != BACKGROUND && !belowOpaque && layers[below])
+          layers[below][x] = 0;
+      }
+    }
   }
 }
 
@@ -1085,7 +1110,7 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
   const bool flip = BIT(r00, 9);
   for (int y = 0; y < HEIGHT; y++)
   {
-    const uint16_t *layers[NUM_LAYERS] = {};
+    uint16_t *layers[NUM_LAYERS] = {};
     if (enable[TEXT])
     {
       DrawTextLine(y, width, lines[TEXT]);
@@ -1111,7 +1136,7 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
     std::fill_n(lines[BACKGROUND], width, BackgroundColor(flip ? HEIGHT - 1 - y : y));
     layers[BACKGROUND] = lines[BACKGROUND];
     static uint16_t under[MAX_WIDTH];
-    OpaquePens(width, pen0, mixer, r8E, under);
+    OpaquePens(width, pen0, mixer, r8E, layers, under);
 
     if (!gpu)
     {
