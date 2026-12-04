@@ -66,6 +66,7 @@ public:
   void EraseSpriteBuffer();       // the visible buffer
   void SwapSpriteBuffers();
   void RenderSpriteList();        // into the drawing buffer
+  void PollSpriteList();          // each line: a list waiting on a jump to itself goes on once it's changed
   bool SelectedBufferB() const { return m_front != 0; }
 
   // GPU sprites: the commands are recorded as well (as the sprites drawn),
@@ -141,8 +142,23 @@ private:
   void RecordSprite(int screen, const uint16_t *data, int left, int top, int clipIn[4], int clipOut[4], int color, int transmask,
                     const uint16_t indtable[16], unsigned bank, uint32_t addr, int hzoom, int vzoom);
   void ClearRecords();
-  void RunSpriteList();
+  void OpenSpriteOp();
+  bool RunSpriteList(bool timed); // true if it recorded sprites
+  void FinishSpriteList();
   void LinkSprites(int screen);
+
+  // The sprite list's progress, kept while it waits on a jump to itself, and as it
+  // goes on from there at the engine's speed (a guess, pixels drawn per line)
+  static constexpr int32_t SPRITE_PIXELS_PER_LINE = 1024;
+  struct SpriteList
+  {
+    uint32_t waiting = 0;         // 1 while waiting on a jump to itself, 2 while drawing at the engine's speed
+    uint32_t spritenum = 0;       // the entry it waits on, or the next one
+    uint32_t numentries = 0;      // entries processed
+    int32_t clipIn[4] = {}, clipOut[4] = {};
+    int32_t xoffs = 0, yoffs = 0;
+    int32_t budget = 0;           // pixels it may draw this line (2)
+  } m_list;
   bool m_record = false;
   bool m_resync[2] = { true, true };  // the renderer starts over from the engine's buffers
   uint32_t m_serial[2] = {};

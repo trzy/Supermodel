@@ -83,6 +83,7 @@ void CSystem32Video::Reset()
     for (auto &b : screen)
       b.assign(size_t(MAX_WIDTH) * HEIGHT, 0);
   m_front = 0;
+  m_list = SpriteList();
   m_resync[0] = m_resync[1] = true;
   ClearRecords();
 }
@@ -401,6 +402,7 @@ void CSystem32Video::EraseSpriteBuffer()
 
 void CSystem32Video::SwapSpriteBuffers()
 {
+  FinishSpriteList();
   m_front ^= 1;
   if (m_record)
     for (int s = 0; s < Screens(); s++)
@@ -656,8 +658,59 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
 
 void CSystem32Video::RenderSpriteList()
 {
-  RunSpriteList();
-  if (m_record)
+  // the X/Y offsets are kept from the last list (Air Rescue's title: every
+  // other list doesn't set them, its helicopters are off screen otherwise)
+  FinishSpriteList();
+  const uint8_t *ctrl = m_mem.spriteControlLatched;
+  const int right = BIT(ctrl[6], 0) ? 415 : 319;
+  const int32_t xoffs = m_list.xoffs, yoffs = m_list.yoffs;
+  m_list = SpriteList();
+  m_list.xoffs = xoffs;
+  m_list.yoffs = yoffs;
+  m_list.clipIn[1] = right;
+  m_list.clipIn[3] = HEIGHT - 1;
+  m_list.clipOut[1] = m_list.clipOut[3] = -1;
+  if (RunSpriteList(false) && m_record)
+    for (int s = 0; s < Screens(); s++)
+      LinkSprites(s);
+}
+
+// The sprite engine reads the list as it draws: a jump to itself makes it wait
+// there until the CPU changes that entry (Air Rescue's title: it builds a list
+// behind a jump to itself and lets the engine go on a frame later, the
+// helicopters flicker otherwise). It goes on from there into the same buffer,
+// at its drawing speed: the CPU writes the rest of the list behind it (Air
+// Rescue writes the helicopter's body a line after its rotor, which lets the
+// engine go on; read at once, the body is the last one, out of step with the
+// rotor). Lists are drawn at once otherwise.
+void CSystem32Video::PollSpriteList()
+{
+  if (m_list.waiting == 1)
+  {
+    const uint16_t *entry = &m_mem.spriteRAM[8 * (m_list.spritenum & 0x1FFF)];
+    if ((entry[0] >> 14) == 2 && (entry[0] & 0x1FFF) == (m_list.spritenum & 0x1FFF))
+      return;
+    m_list.budget = 0;
+  }
+  else if (m_list.waiting != 2)
+    return;
+  m_list.budget += SPRITE_PIXELS_PER_LINE;
+  if (m_list.budget <= 0)
+    return;
+  m_list.waiting = 0;
+  if (RunSpriteList(true) && m_record)
+    for (int s = 0; s < Screens(); s++)
+      LinkSprites(s);
+}
+
+// A list still drawing goes on to its end at once (before the next list, or
+// before its buffer is shown)
+void CSystem32Video::FinishSpriteList()
+{
+  if (m_list.waiting != 2)
+    return;
+  m_list.waiting = 0;
+  if (RunSpriteList(false) && m_record)
     for (int s = 0; s < Screens(); s++)
       LinkSprites(s);
 }
@@ -732,37 +785,51 @@ void CSystem32Video::LinkSprites(int screen)
   }
 }
 
-void CSystem32Video::RunSpriteList()
+// The recorded sprites that follow, with sprite RAM as it is now, for the
+// sprites drawn from it (each screen's commands are drawn on their own)
+void CSystem32Video::OpenSpriteOp()
+{
+  for (int s = 0; s < Screens(); s++)
+  {
+    System32GPUFrame::SpriteOp op = { System32GPUFrame::SpriteOp::DRAW };
+    op.first = int(m_records[s].size() / System32GPUFrame::SPRITE_RECORD_INTS);
+    op.ramBase = int(m_ramWords[s].size());
+    m_ops[s].push_back(op);
+    for (uint32_t i = 0; i < System32GPUFrame::SPRITE_RAM_WORDS; i++)
+      m_ramWords[s].push_back(SpriteWord(true, 0, i));
+  }
+}
+
+// Runs the list from where it got to; timed, only as far as the time left
+// for this line (m_list.budget) allows
+bool CSystem32Video::RunSpriteList(bool timed)
 {
   const uint16_t *ram = m_mem.spriteRAM;
   const uint8_t *ctrl = m_mem.spriteControlLatched;
   const int outer[4] = { 0, BIT(ctrl[6], 0) ? 415 : 319, 0, 223 };   // left, right, top, bottom
-  int clipIn[4] = { outer[0], outer[1], outer[2], outer[3] };
-  int clipOut[4] = { 0, -1, 0, -1 };
-  int xoffs = 0, yoffs = 0;
-  unsigned spritenum = 0;
+  int *const clipIn = m_list.clipIn, *const clipOut = m_list.clipOut;
+  int &xoffs = m_list.xoffs, &yoffs = m_list.yoffs;
+  uint32_t &spritenum = m_list.spritenum;
+  bool opened = false;    // a recorded DRAW op for the sprites of this run
 
-  if (m_record)
+  for (; m_list.numentries < 0x20000 / 16; m_list.numentries++)
   {
-    // sprite RAM as it is now, for the sprites drawn from it (each screen's
-    // commands are drawn on their own)
-    for (int s = 0; s < Screens(); s++)
+    if (timed && m_list.budget <= 0)   // out of time for this line (PollSpriteList)
     {
-      System32GPUFrame::SpriteOp op = { System32GPUFrame::SpriteOp::DRAW };
-      op.first = int(m_records[s].size() / System32GPUFrame::SPRITE_RECORD_INTS);
-      op.ramBase = int(m_ramWords[s].size());
-      m_ops[s].push_back(op);
-      for (uint32_t i = 0; i < System32GPUFrame::SPRITE_RAM_WORDS; i++)
-        m_ramWords[s].push_back(SpriteWord(true, 0, i));
+      m_list.waiting = 2;
+      return opened;
     }
-  }
-
-  for (int numentries = 0; numentries < 0x20000 / 16; numentries++)
-  {
     const uint16_t *sprite = &ram[8 * (spritenum & 0x1FFF)];
     switch (sprite[0] >> 14)
     {
     case 0:   // draw a sprite
+      if (timed)
+        m_list.budget -= int32_t(sprite[2] & 0x3FF) * int32_t(sprite[3] & 0x3FF);
+      if (m_record && !opened)
+      {
+        OpenSpriteOp();
+        opened = true;
+      }
       spritenum += 1 + DrawOneSprite(sprite, xoffs, yoffs, clipIn, clipOut);
       break;
     case 1:   // clipping
@@ -788,12 +855,18 @@ void CSystem32Video::RunSpriteList()
         yoffs = sext(sprite[1], 12);
         xoffs = sext(sprite[2], 12);
       }
+      if ((sprite[0] & 0x1FFF) == (spritenum & 0x1FFF))   // to itself: wait (PollSpriteList)
+      {
+        m_list.waiting = 1;
+        return opened;
+      }
       spritenum = sprite[0] & 0x1FFF;
       break;
     case 3:   // end
-      return;
+      return opened;
     }
   }
+  return opened;
 }
 
 
@@ -1239,6 +1312,8 @@ void CSystem32Video::SaveState(CBlockFile *StateFile, const std::string &prefix)
     for (auto &b : m_sprites[1])
       StateFile->Write(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
   }
+  StateFile->NewBlock((prefix + "System 32 sprite list").c_str(), __FILE__);
+  StateFile->Write(&m_list, uint32_t(sizeof(m_list)));
 }
 
 void CSystem32Video::LoadState(CBlockFile *StateFile, const std::string &prefix)
@@ -1254,6 +1329,12 @@ void CSystem32Video::LoadState(CBlockFile *StateFile, const std::string &prefix)
   if (m_mem.multi32 && Result::OKAY == StateFile->FindBlock((prefix + "System Multi 32 video").c_str()))
     for (auto &b : m_sprites[1])
       StateFile->Read(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
+  // (older states don't have it: not waiting)
+  m_list = SpriteList();
+  if (Result::OKAY == StateFile->FindBlock((prefix + "System 32 sprite list").c_str()))
+    StateFile->Read(&m_list, uint32_t(sizeof(m_list)));
+  if (m_list.waiting != 2)
+    m_list.budget = 0;
   m_resync[0] = m_resync[1] = true;
   ClearRecords();
 }

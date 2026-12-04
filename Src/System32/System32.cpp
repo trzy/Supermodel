@@ -1653,6 +1653,7 @@ void CSystem32::BuildVideoFrame()
 // The interrupts and the video at the start of line m_line
 void CSystem32::LineEvents()
 {
+  m_videoChip.PollSpriteList();      // a sprite list waiting on a jump to itself
   if (m_line == 0)
   {
     if (m_frameNumber > 0)           // (MAME's timer for it is set at the start of vblank)
