@@ -2629,6 +2629,46 @@
       </inputs>
     </hardware>
     <roms>
+      <!-- Disabled by default: uncomment the <patches> blocks below to enable.
+           Gun recoil: sets output bit 0x10 (P1) and 0x20 (P2) in RawLamps. -->
+      <!--
+      <patches>
+        <patch region="program" bits="32" offset="0x005C40" value="0xC0790C09" />
+        <patch region="program" bits="32" offset="0x0CD600" value="0x00302088" />
+        <patch region="program" bits="32" offset="0x0CD604" value="0x94F45100" />
+        <patch region="program" bits="32" offset="0x0CD608" value="0x20202135" />
+        <patch region="program" bits="32" offset="0x0CD60C" value="0x030E2459" />
+        <patch region="program" bits="32" offset="0x0CD610" value="0x10012159" />
+        <patch region="program" bits="32" offset="0x0CD614" value="0x0439288C" />
+        <patch region="program" bits="32" offset="0x0CD618" value="0xE0F45100" />
+        <patch region="program" bits="32" offset="0x0CD61C" value="0x00502188" />
+        <patch region="program" bits="32" offset="0x0CD620" value="0x81092158" />
+        <patch region="program" bits="32" offset="0x0CD624" value="0x0050218A" />
+        <patch region="program" bits="32" offset="0x0CD628" value="0xC856F608" />
+      </patches>
+      -->
+
+      <!-- Stop the start lamp blink loop during a player's game.
+           Use with gun recoil, as it keeps RawLamps quiet. -->
+      <!--
+      <patches>
+        <patch region="program" bits="32" offset="0x006168" value="0xD8740C09" />
+        <patch region="program" bits="32" offset="0x0CD640" value="0x00302088" />
+        <patch region="program" bits="32" offset="0x0CD644" value="0x94F45100" />
+        <patch region="program" bits="32" offset="0x0CD648" value="0x0C202135" />
+        <patch region="program" bits="32" offset="0x0CD64C" value="0x000EA558" />
+        <patch region="program" bits="32" offset="0x0CD650" value="0x0000000A" />
+        <patch region="program" bits="32" offset="0x0CD654" value="0x8009A558" />
+        <patch region="program" bits="32" offset="0x0CD658" value="0x0000000A" />
+      </patches>
+      -->
+
+      <!-- Remove the white screen flash on shots. -->
+      <!--
+      <patches>
+        <patch region="program" bits="32" offset="0x046DF0" value="0x1006805C" />
+      </patches>
+      -->
       <region name="program" stride="4" chunk_size="2">
         <file offset="0x0000000" name="epr-19696a.15" crc32="0x42ADC32E" size="0x80000" />
         <file offset="0x0000002" name="epr-19697a.16" crc32="0x1E247CD5" size="0x80000" />
