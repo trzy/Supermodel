@@ -1,0 +1,1296 @@
+# Supermodel: A Sega Model Series Arcade Emulator
+*Copyright 2003-2026 The Supermodel Team*
+
+<p align="center">
+  <img src="Docs/Images/Daytona2_1.gif" width="375" height="250" /> <img src="Docs/Images/LAMachin.gif" width="375" height="250" />
+  <img src="Docs/Images/StarWars.gif" width="375" height="250" /> <img src="Docs/Images/FVipers2.gif" width="375" height="250" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/trzy/Supermodel/releases"><b>Download</b></a> ·
+  <a href="https://discord.gg/XDd7TMMUMz"><b>Discord</b></a> ·
+  <a href="#getting-started"><b>Getting Started</b></a> ·
+  <a href="#reference"><b>Options and Settings</b></a>
+</p>
+
+> **TODO (Bart):** One or two lines that sell the project. Replaces the tagline above the images if you prefer.
+
+## Table of Contents
+
+- [Overview](#overview)
+- [The Hardware](#the-hardware)
+- [Getting Started](#getting-started)
+  - [Download](#download)
+  - [ROM Sets](#rom-sets)
+  - [Running a Game](#running-a-game)
+  - [Where Files Live](#where-files-live)
+  - [Running on macOS](#running-on-macos)
+- [Using Supermodel](#using-supermodel)
+  - [Controls](#controls)
+  - [Video](#video)
+  - [Force Feedback](#force-feedback)
+  - [Audio](#audio)
+  - [Network Play](#network-play)
+  - [Save States and NVRAM](#save-states-and-nvram)
+  - [Outputs](#outputs)
+  - [Game-Specific Tips](#game-specific-tips)
+  - [System 32](#system-32)
+  - [PRO-1000](#pro-1000)
+- [Configuration File](#configuration-file)
+  - [File Locations on Linux](#file-locations-on-linux)
+- [Reference](#reference)
+  - [How to Read These Tables](#how-to-read-these-tables)
+  - [General](#general)
+  - [Core](#core)
+  - [Video Options](#video-options)
+  - [Audio Options](#audio-options)
+  - [Network Options](#network-options)
+  - [Input Options](#input-options)
+  - [Force Feedback Options](#force-feedback-options)
+  - [Output Options](#output-options)
+  - [Debug Options](#debug-options)
+  - [Advanced Settings](#advanced-settings)
+  - [Input Mappings](#input-mappings)
+- [Supported Games](#supported-games)
+- [Building from Source](#building-from-source)
+  - [Windows](#windows)
+  - [Linux](#linux)
+  - [macOS](#macos)
+  - [Build Options](#build-options)
+  - [Enabling the Debugger](#enabling-the-debugger)
+- [Project History](#project-history)
+- [Community and Contributing](#community-and-contributing)
+- [Acknowledgments](#acknowledgments)
+- [License](#license)
+
+## Overview
+
+> **TODO (Bart):** Rewrite for the Model Series. The current README's overview (below) still describes Model 3 only. `Config/Games.xml` now defines 10 Model 1, 90 Model 2, 62 Model 3 and 56 System 32 ROM sets, plus the Real3D PRO-1000.
+
+**Supermodel** emulates Sega's Model 3 arcade platform, allowing you to relive state-of-the-art 3D arcade gaming as it existed from 1996 through 1999. It uses OpenGL, [SDL2](https://libsdl.org), and can run on Windows, Linux, and macOS. It also supports network play on low-latency network connections. The source code is freely available under the terms of the [GNU General Public License](Docs/LICENSE.txt).
+
+The aim of the Supermodel project is to develop an emulator that is both accurate and playable. As with virtually all arcade hardware, no public documentation for the Model 3 platform exists. What is known so far has been painstakingly reverse engineered from scratch.
+
+## The Hardware
+
+> **TODO (Bart):** Keep the Model 3 story below and add Model 1, Model 2 and System 32. Consider a short table of the platforms, their years and their signature games.
+
+<img src="Docs/Images/Real3D_Logo.png" align="right" height="100"> Model 3 first made its debut in 1996 with Virtua Fighter 3 and Scud Race, and for the subsequent three years boasted the most powerful 3D hardware of any gaming platform. Developed by Real3D, then a Lockheed Martin company, and with a heritage rooted in advanced flight simulator technology, Model 3 featured capabilities that would not appear on PCs for several years. Using an on-board scene graph and geometry processor, it could store, transform, light, and rasterize tens of thousands of polygons per frame at a fluid 57.524 frames per second.
+
+## Getting Started
+
+### Download
+
+Builds for Windows, macOS and Linux are on the [releases page](https://github.com/trzy/Supermodel/releases). To build it yourself, see [Building from Source](#building-from-source).
+
+Extract the archive to a folder of your choice. It contains:
+
+| Path | Purpose |
+|---|---|
+| `supermodel` (`supermodel.exe` on Windows) | The emulator |
+| `wnaspi32.dll` (Windows only) | Connects PRO-1000 host programs to Supermodel. See [PRO-1000](#pro-1000). Not needed to play games. |
+| `Config/Games.xml` | Game and ROM set definitions |
+| `Config/Music.xml` | Music track definitions |
+| `Assets/` | Files such as the bitmap crosshairs |
+| `NVRAM/`, `Saves/` | Where NVRAM contents and save states are written |
+| `ROMs/` | A convenient place for your ROM sets, and where the GUI looks by default |
+| `README.txt`, `LICENSE.txt`, `CHANGES.txt` | Documentation, license and change log |
+
+`Config/Supermodel.ini` is created the first time you run Supermodel.
+
+> **TODO (Bart):** Confirm this list against a release package, and update the `README.txt` row when the manual is retired.
+
+### ROM Sets
+
+Supermodel uses MAME-compatible ROM sets. It identifies a game from the checksums of the files inside its ZIP archive, so file names are not important. You must legally possess the ROM images of any game you run. To list every ROM set Supermodel recognizes:
+
+```
+supermodel -print-games
+```
+
+### Running a Game
+
+Run Supermodel with no arguments to open the settings GUI, where you can change settings and load a game from the folder given by `ROMDirectory` (`ROMs/` by default). The GUI edits only the global section of the [configuration file](#configuration-file).
+
+Or give it a ROM set and any [options](#reference) on the command line. Messages are printed to the console:
+
+```
+supermodel scud.zip -fullscreen
+```
+
+Default keys and buttons come from `Config/Supermodel.ini`. To see them, or change them, use:
+
+```
+supermodel -print-inputs
+supermodel -config-inputs
+```
+
+> **TODO (Bart):** Add a short "first five minutes": which keys insert a coin and start a game, and how to reach the test menu. Add a GUI screenshot.
+
+### Where Files Live
+
+On Windows and macOS, `Config/`, `NVRAM/`, `Saves/`, `ROMs/` and `Assets/` are relative to the working directory: the folder you start Supermodel from. On Linux, the same is true if the working directory contains a `Config/` folder. Otherwise, Supermodel uses folders in your home directory: see [File Locations on Linux](#file-locations-on-linux).
+
+### Running on macOS
+
+If you run a macOS binary that was downloaded from the internet or built on a different machine, you need to grant macOS permission to execute it. You only need to do this once:
+
+1. Open the folder containing the binary in Finder, and right-click (or Ctrl-click) on it.
+2. Click "Open" when macOS says it cannot verify the developer.
+3. Close the terminal window that opens.
+
+[More information from Apple](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac).
+
+## Using Supermodel
+
+### Controls
+
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 6 (line 332), then update for Model 1 and Model 2 games and the GUI.
+
+#### Configuring Controls
+
+> **TODO:** `-print-inputs` and `-config-inputs` walkthrough.
+
+#### Calibrating Controls
+
+> **TODO:** Joystick and analog calibration.
+
+#### Analog Controls
+
+> **TODO:** Key sensitivity and decay. See [Input Options](#input-options).
+
+#### Shifting Gears
+
+> **TODO:** Sequential and 4-speed shifting.
+
+#### Twin Joysticks
+
+> **TODO:** Virtual On controls.
+
+#### Light Guns
+
+> **TODO:** Crosshairs, off-screen reload, and `InputAutoTrigger`.
+
+#### Input Systems
+
+> **TODO:** DirectInput, XInput, Raw Input and SDL (add `sdlgamepad`, which the manual omits). A configuration made with one input system does not generally work with another.
+
+#### Troubleshooting Controls
+
+> **TODO:** Migrate the manual's troubleshooting list.
+
+### Video
+
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 4 (line 244). Cover resolution, full screen, aspect ratio and wide-screen, supersampling, 2D upscaling, CRT colors, refresh rate (57.524 Hz vs 60 Hz) and the 3D engines. All the options are under [Video Options](#video-options).
+
+### Force Feedback
+
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 7 (line 587): supported games, required drive board ROMs, and tuning. The manual and `-help` mention only DirectInput and XInput, but SDL force feedback also exists in the code. All the options are under [Force Feedback Options](#force-feedback-options).
+
+### Audio
+
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 5 (line 286): sound board vs Digital Sound Board, volume keys, channels and balance. All the options are under [Audio Options](#audio-options).
+
+### Network Play
+
+> **TODO (Bart):** New section. The manual has nothing on this. Explain which games link, simulated vs emulated net board, how to form the ring of machines, Model 2 communication board linking, and latency expectations.
+
+Each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options).
+
+### Save States and NVRAM
+
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 8 (line 654). Add a note on which platforms support save states. Default keys are F5 (save), F6 (change slot), F7 (load) and Alt+N (clear NVRAM).
+
+### Outputs
+
+> **TODO (Bart):** New section. Explain what outputs are for (lamps, recoil and other cabinet hardware, through MAME Hooker-compatible tools), and the `win` and `net` modes. All the options are under [Output Options](#output-options).
+
+### Game-Specific Tips
+
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 9 (line 678): Virtual-On Oratorio Tangram, Dirt Devils, Emergency Call Ambulance, Get Bass / Sega Bass Fishing, Magical Truck Adventure, Ski Champ, Spikeout, Spikeout Final Edition, Star Wars Trilogy, The Lost World, The Ocean Hunter. Add Model 1 and Model 2 titles as needed.
+
+### System 32
+
+> **TODO (Bart):** Introduce Sega's System 32 and System Multi 32, why they are here, and how far emulation has come. The notes below are taken from the source and the commit history and need your review.
+
+System 32 is Sega's 2D arcade platform of the early 1990s, and the System Multi 32 is its two-screen version. Supermodel emulates both, and System 32 games run like any other game:
+
+```
+supermodel radr.zip
+```
+
+All 56 ROM sets are listed under [Supported Games](#supported-games).
+
+#### Two-Screen Games
+
+Hard Dunk, OutRunners, Stadium Cross and Title Fight run on the System Multi 32, which drives two monitors. Supermodel shows the two screens side by side in one window.
+
+F1 Exhaust Note runs on two System 32 boards joined by shared memory, one screen each. Supermodel emulates both boards, shows the second board's screen to the right of the first, and mixes their sound together.
+
+#### Controls
+
+System 32 games use the same inputs as the Model games. A few need a note:
+
+- **SegaSonic the Hedgehog:** the trackballs follow the movement of the analog joystick axes, so a mouse works as a trackball. The digital directions turn them too.
+- **Jurassic Park** and **Alien3: The Gun:** see [Light Guns](#light-guns).
+- **Title Fight:** see [Twin Joysticks](#twin-joysticks).
+- **Air Rescue:** two analog joysticks and a throttle.
+
+#### Linked Cabinets
+
+Rad Rally, F1 Super Lap, OutRunners and Stadium Cross can link cabinets for races between players. Supermodel simulates the link board, and the machines form a ring through the same options as Model 1 and Model 2: each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options).
+
+Without `-net`, the board is linked to itself and the game runs alone. For example, two linked copies of Rad Rally on one PC:
+
+```
+supermodel radr.zip -net -port-in=1970 -port-out=1971
+supermodel radr.zip -net -port-in=1971 -port-out=1970
+```
+
+To keep the machines' frames in step, set `System32CommFrameSync` in the configuration file (see [Advanced Settings](#advanced-settings)).
+
+> **TODO (Bart):** Only Rad Rally has been tested linked, as two copies on one PC. F1 Super Lap, OutRunners and Stadium Cross are untested.
+
+#### Video
+
+- **Upscaling:** `UpscaleMode` (`-upscalemode`) filters both the tile layers and the sprites. `0` keeps sharp pixels.
+- **Frame rate:** Supermodel emulates 1/60 second of the game's time per frame. Keep the default refresh rate of 60 Hz: with `-true-hz` (Model 3's 57.524 Hz), System 32 games run about 4% slower.
+
+#### Saving
+
+System 32 games support save states. Each board's EEPROM, where the games keep their settings, is saved as NVRAM.
+
+#### Notes
+
+- **Jurassic Park:** the seat's drive board is not emulated. As in MAME, Supermodel patches the game's program so that it runs without one.
+
+> **TODO (Bart):** Add known limitations and the status of each game.
+
+### PRO-1000
+
+> **TODO (Bart):** Introduce the Real3D PRO-1000, why it is here, and how far emulation has come. The notes below are taken from the source and need your review.
+
+Running PRO-1000 software is very different from running an arcade game. The PRO-1000 is an image generator that a host PC drives over SCSI. Supermodel emulates the image generator. The host program is a separate 32-bit Windows program that runs alongside it.
+
+#### What You Need
+
+- The `pro1000` ROM set, which contains the firmware files `p1_p4.bin` and `p2.bin`.
+- A 32-bit Windows PRO-1000 host program, such as an SDK demo.
+- `wnaspi32.dll`, a replacement for the ASPI driver DLL. It is included in Windows releases, and [built with Supermodel](#windows) if you have the 32-bit compiler.
+
+#### Running a Host Program
+
+1. Start Supermodel with the PRO-1000 ROM set. It listens for host programs on the TCP port given by `PortIn` (`-port`), which is 1970 by default.
+
+   ```
+   supermodel pro1000.zip
+   ```
+
+2. Copy `wnaspi32.dll` into the folder of the host program, and run the program.
+3. In the "Supermodel PRO-1000 Host" window, enter the host and port of Supermodel. The default is `127.0.0.1`, port 1970.
+
+The DLL connects only once. If the connection is lost, restart the host program.
+
+#### Serial Console
+
+The emulated machine's serial console uses the terminal that Supermodel was started from.
+
+> **TODO (Bart):** Explain what the console is useful for.
+
+#### Hardware Configuration
+
+The `pro1000` entry in `Config/Games.xml` selects the model with `<stepping>`: `1100` for the PRO-1100, `1200` for the PRO-1200 or `1400` for the PRO-1400, with 1, 2 or 4 pixel processors. It selects the polygon memory with `<polygon_memory>` (8, 16, 24 or 32 MB).
+
+> **TODO (Bart):** Add known limitations and which programs have been tested.
+
+## Configuration File
+
+> **TODO (Bart):** Migrate the syntax details and input mapping examples from `Docs/README.txt` section 10 (line 874), including controller settings (line 1059).
+
+Settings are stored in `Config/Supermodel.ini`, which is created the first time you run Supermodel. On Linux, it may be in your home directory instead: see [File Locations on Linux](#file-locations-on-linux). Each section is either `[ Global ]`, or the name of a ROM set for settings that apply only to that game:
+
+```ini
+[ Global ]
+New3DEngine = true
+SoundVolume = 100
+
+; Scud Race
+[ scudau ]
+SoundVolume = 50
+MusicVolume = 200
+```
+
+Each value overrides those before it, in this order:
+
+1. Built-in defaults
+2. The `[ Global ]` section
+3. The section for the game being run
+4. The command line
+
+Input mappings and sensitivity settings are read only from the `[ Global ]` section. The file is regenerated when Supermodel saves it (from the GUI or `-config-inputs`), and hand-written comments are not preserved.
+
+### File Locations on Linux
+
+On Windows and macOS, Supermodel's folders are always in the working directory. Linux builds also follow the Unix convention of keeping files in your home directory. They use the first of these locations that applies:
+
+1. **The working directory**, if it contains a `Config/` folder. This is the case when you run Supermodel from the folder you extracted it to.
+2. **`~/.supermodel/`**, if it exists. All of the folders are inside it, so the configuration file is `~/.supermodel/Config/Supermodel.ini`.
+3. **The XDG base directories.** The configuration goes to `~/.config/supermodel/Config/`, so the file is `~/.config/supermodel/Config/Supermodel.ini`. Everything else goes to `~/.local/share/supermodel/`: `NVRAM/`, `Saves/`, `ROMs/`, `Assets/` and so on. If `~/.config/supermodel` doesn't exist yet and `$XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/supermodel` is used instead. The same goes for `~/.local/share/supermodel` and `$XDG_DATA_HOME`.
+
+Supermodel creates the folders it needs and writes a default `Supermodel.ini`, but it doesn't copy any other files there. It reads `Games.xml` and `Music.xml` from the same `Config/` folder as `Supermodel.ini`, so with the second or third location, copy them there from the release. Otherwise, Supermodel won't recognize any games. Copy the contents of the release's `Assets/` folder to the `Assets/` folder there too. Alternatively, `-game-xml-file` can point to `Games.xml` wherever it is.
+
+Screenshots and log files are written to the working directory itself with the first location, and to `Screenshots/` and `Log/` folders with the others.
+
+## Reference
+
+### How to Read These Tables
+
+Each row is one option or setting, so most entries show both ways to set it. Not everything has both:
+
+| Example row | Meaning |
+|---|---|
+| `-vsync`<br>`-no-vsync` and `VSync` | Available both ways |
+| `-print-games` and `—` | A command line action, with nothing to store in the configuration file |
+| `—` and `ROMDirectory` | Set only in the configuration file or the GUI |
+
+- **Command line:** options are case sensitive, and no spaces are allowed around `=`. Write `-ss=2`, not `-ss = 2`.
+- **Booleans:** settings accept `true`/`false`, `on`/`off`, `yes`/`no` and `1`/`0`.
+- **Default:** the value used if neither the configuration file nor the command line sets it.
+
+### General
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-?`<br>`-h`<br>`-help`<br>`--help` | — | — | Print command line help and quit. |
+| `-version`<br>`--version` | — | — | Print the version and quit. |
+| `-print-games` | — | — | List all recognized ROM sets and quit. Not all of them are playable yet. |
+| `-game-xml-file=<file>` | `GameXMLFile` | `Config/Games.xml` | ROM set definition file. Global section only. |
+| `-log-output=<outputs>` | — | `Supermodel.log` | Comma-separated log destinations: `stdout`, `stderr`, `syslog`, or file names. |
+| `-log-level=<level>` | — | `info` | Logging threshold: `debug`, `info`, `error` or `all`. |
+
+### Core
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-threads`<br>`-no-threads` | `MultiThreaded` | `true` | Run emulation in multiple threads. Disabling runs everything in a single thread, which is slower. *Model 3, PRO-1000, and the Model 1 low-level geometrizer.* |
+| `-gpu-multi-threaded`<br>`-no-gpu-thread` | `GPUMultiThreaded` | `true` | Run graphics rendering in a separate thread. *Model 3 and PRO-1000.* |
+| `-idle-skip`<br>`-no-idle-skip` | `IdleSkip` | `true` | Detect PowerPC idle loops and skip to the next event, which saves host CPU time without changing emulated timing. Disable if a game behaves differently with it on. |
+| `-ppc-frequency=<mhz>` | `PowerPCFrequency` | `0` | PowerPC frequency in MHz. `0` matches the hardware: 66 MHz for Step 1.0, 100 MHz for Step 1.5, and 166 MHz for Step 2.x. Higher values let games do more per frame but may slow Supermodel down. Lower values can improve performance but may cause timing problems. The GUI offers 0 to 200. *Model 3 and PRO-1000.* |
+| `-high-level-geometrizer`<br>`-no-high-level-geometrizer` | `HighLevelGeometrizer` | `true` | Simulate the video board's geometrizer (fast) instead of running its DSP programs (more accurate, slower). On Model 1, the low-level DSPs each get a thread if there are at least 4 CPU cores and `MultiThreaded` is on. *Model 1 and Model 2. On Model 2, only 2B games have the low-level option.* |
+| `-load-state=<file>` | `InitStateFile` | *(none)* | Load this save state after starting. |
+| — | `ROMDirectory` | `ROMs/` | Folder where the GUI looks for `<romset>.zip`. Not used when a ROM set is given on the command line. |
+
+### Video Options
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-print-gl-info` | — | — | Print OpenGL driver information and quit. |
+| `-res=<x>,<y>` | `XResolution`<br>`YResolution` | `496`<br>`384` | Display resolution in pixels. The default is the Model 3's native resolution. |
+| `-window-pos=<x>,<y>` | `WindowXPosition`<br>`WindowYPosition` | *(centered)* | Window position. |
+| `-fullscreen`<br>`-window` | `FullScreen` | `false` | Run in full screen or in a window. |
+| `-borderless` | `BorderlessWindow` | `false` | Windowed mode with no border. |
+| `-ss=<n>` | `Supersampling` | `1` | Supersampling, from `1` to `8`. |
+| `-wide-screen`<br>`-no-wide-screen` | `WideScreen` | `false` | Expand the 3D field of view to the screen width. |
+| `-wide-bg`<br>`-no-wide-bg` | `WideBackground` | `false` | With wide-screen on, also expand the 2D background layer to the screen width. |
+| `-stretch`<br>`-no-stretch` | `Stretch` | `false` | Fit the viewport to the resolution, ignoring the aspect ratio. |
+| `-upscalemode=<n>` | `UpscaleMode` | `2` | Filter for upscaling the 2D layers:<br>`0` none (sharp pixels)<br>`1` biquintic<br>`2` bilinear<br>`3` bicubic |
+| `-crtcolors=<n>` | `CRTcolors` | `0` | CRT color emulation:<br>`0` none<br>`1` ARI/D93 (Japanese games)<br>`2` PVM_20M2U/D93<br>`3` BT601_525/D93<br>`4` BT601_525/D65 (US games)<br>`5` BT601_625/D65 (European and Australian games) |
+| `-throttle`<br>`-no-throttle` | `Throttle` | `true` | Lock the frame rate. Unthrottled operation may not work on some systems, because graphics drivers can lock the refresh rate themselves. |
+| `-vsync`<br>`-no-vsync` | `VSync` | `true` | Lock to the vertical refresh rate. |
+| `-true-hz` | `RefreshRate` | `60` | Refresh rate in Hz, with millihertz accuracy. `-true-hz` sets the original hardware's 57.524 Hz, which can cause judder on 60 Hz displays. |
+| `-show-fps`<br>`-no-fps` | `ShowFrameRate` | `false` | Show the frame rate in the window title bar. |
+| `-crosshairs=<n>` | `Crosshairs` | `0` | Crosshairs in gun games: `0` none, `1` player 1, `2` player 2, `3` both. |
+| `-crosshair-style=<s>` | `CrosshairStyle` | `vector` | Crosshair style: `vector` or `bmp`. |
+| `-new3d`<br>`-legacy3d` | `New3DEngine` | `true` | Use the new 3D engine by Ian Curtis, or the legacy engine (faster but less accurate). *Model 3. `-legacy3d` is not available on macOS.* |
+| `-quad-rendering`<br>`-no-quad-rendering` | `QuadRendering` | `true` | Render quads properly, or as triangles. |
+| `-no-white-flash`<br>`-white-flash` | `NoWhiteFlash` | `false` | Disable the white flash when games disable 3D rendering. |
+| `-multi-texture`<br>`-no-multi-texture` | `MultiTexture` | `false` | Use 8 texture maps for decoding instead of one. *Legacy engine. Not available on macOS.* |
+| `-vert-shader=<file>` | `VertexShader` | *(built in)* | External GLSL vertex shader for 3D rendering. Intended for developers. *Legacy engine. Not available on macOS.* |
+| `-frag-shader=<file>` | `FragmentShader` | *(built in)* | External GLSL fragment shader for 3D rendering. Intended for developers. *Legacy engine. Not available on macOS.* |
+
+### Audio Options
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-sound-volume=<v>` | `SoundVolume` | `100` | Sound board volume in percent, from `0` (muted) to `200`. |
+| `-music-volume=<v>` | `MusicVolume` | `100` | Digital Sound Board (MPEG music) volume in percent, from `0` (muted) to `200`. |
+| `-balance=<b>` | `Balance` | `0` | Balance between the two sound processors (front and rear speakers) in percent, from `-100` to `100`. |
+| — | `BalanceLeftRight` | `0` | Output mixer balance in percent, from `-100` to `100`. Negative values attenuate the left channels, and positive values the right. |
+| — | `BalanceFrontRear` | `0` | Output mixer balance in percent, from `-100` to `100`. Negative values attenuate the front channels, and positive values the rear. |
+| `-channels=<c>` | `NbSoundChannels` | `4` | Sound channels on the host: `1`, `2` or `4`. |
+| `-flip-stereo`<br>`-no-flip-stereo` | `FlipStereo` | `false` | Swap the left and right channels. |
+| `-sound`<br>`-no-sound` | `EmulateSound` | `true` | Emulate the sound board (sound effects). Disabling stops it being emulated at all, rather than muting it. |
+| `-dsb`<br>`-no-dsb` | `EmulateDSB` | `true` | Emulate the Digital Sound Board (MPEG music). Disabling stops it being emulated at all, rather than muting it. |
+
+### Network Options
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-net`<br>`-no-net` | `Network` | `false` | Enable the net board. |
+| `-simulate-netboard`<br>`-emulate-netboard` | `SimulateNet` | `true` | Simulate the net board, or emulate it. `-emulate-netboard` requires `-no-threads`. |
+| `-port=<n>`<br>`-port-in=<n>` | `PortIn` | `1970` | TCP port of this machine, for the net board and PRO-1000 host programs. |
+| `-port-out=<n>` | `PortOut` | `1971` | TCP port of the next machine. |
+| `-address-out=<addr>` | `AddressOut` | `127.0.0.1` | Address of the next machine. |
+
+### Input Options
+
+Sensitivity settings are read only from the `[ Global ]` section.
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-config-inputs` | — | — | Configure keyboards, mice and game controllers interactively. |
+| `-print-inputs` | — | — | Print the current input configuration. |
+| `-input-system=<s>` | `InputSystem` | Windows: `dinput`<br>Others: `sdl` | Input system: `sdl` or `sdlgamepad`. On Windows, also `dinput`, `xinput` or `rawinput`. |
+| — | `InputKeySensitivity` | `25` | How fast analog controls respond to keys, from `0` to `100`. |
+| — | `InputKeyDecaySpeed` | `50` | How fast analog controls return to rest after a key is released, as a percentage of the attack speed, from `0` to `100`. |
+| — | `InputDigitalSensitivity` | `25` | As `InputKeySensitivity`, for mouse buttons and joystick buttons and hats. |
+| — | `InputDigitalDecaySpeed` | `50` | As `InputKeyDecaySpeed`, for mouse buttons and joystick buttons and hats. |
+| — | `InputMouseXDeadZone`<br>`InputMouseYDeadZone`<br>`InputMouseZDeadZone` | `0` | Region at the center of the display in which the mouse is inactive, as a percentage from `0` to `99`. |
+| — | `InputJoy<axis>DeadZone` | `3` | Dead zone of an axis as a percentage of its range, from `0` to `99`. |
+| — | `InputJoy<axis>Saturation` | `100` | Axis position treated as fully pressed, as a percentage of its range, from `1` to `200`. |
+| — | `InputJoy<axis>MinVal`<br>`InputJoy<axis>OffVal`<br>`InputJoy<axis>MaxVal` | `-32768`<br>`0`<br>`32767` | Minimum, rest and maximum values of an axis. Usually set by calibration. |
+| — | `InputAutoTrigger`<br>`InputAutoTrigger2` | `0` | If `1`, the off-screen button also reloads automatically, with no need to pull the trigger. |
+
+`<axis>` is `X`, `Y`, `Z`, `RX`, `RY`, `RZ`, `S1` or `S2`, and applies to all joysticks. To target one joystick, put its number first: `InputJoy1XDeadZone`, `InputJoy2RZSaturation`.
+
+### Force Feedback Options
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-force-feedback`<br>`-no-force-feedback` | `ForceFeedback` | `false` | Enable force feedback. Requires a game with a drive board and its ROM. |
+| — | `DirectInputConstForceLeftMax`<br>`DirectInputConstForceRightMax` | `100` | Maximum constant force strength to the left and right, in percent. *Windows.* |
+| — | `DirectInputSelfCenterMax` | `100` | Maximum self-centering strength in percent. *Windows.* |
+| — | `DirectInputFrictionMax` | `100` | Maximum friction strength in percent. *Windows.* |
+| — | `DirectInputVibrateMax` | `100` | Maximum vibration strength in percent. *Windows.* |
+| — | `XInputConstForceThreshold` | `30` | How strong a constant force command must be before it is sent as vibration, from `0` to `100`. *Windows.* |
+| — | `XInputConstForceMax` | `100` | Vibration strength for simulated constant force, in percent. *Windows.* |
+| — | `XInputVibrateMax` | `100` | Maximum vibration strength in percent. *Windows.* |
+| — | `XInputStereoVibration` | `true` | Vibrate with both motors. *Windows.* |
+| — | `SDLConstForceMax` | `100` | Maximum constant force strength in percent. |
+| — | `SDLSelfCenterMax` | `100` | Maximum self-centering strength in percent. |
+| — | `SDLFrictionMax` | `100` | Maximum friction strength in percent. |
+| — | `SDLVibrateMax` | `100` | Maximum vibration strength in percent. |
+| — | `SDLConstForceThreshold` | `30` | Constant force threshold, from `0` to `100`. |
+
+### Output Options
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-outputs=<s>` | `Outputs` | `none` | MAME Hooker-compatible outputs: `none`, `net`, or on Windows `win` (Windows messages). |
+| — | `OutputsWithLF` | `false` | With `net`, terminate messages with a line ending. |
+| — | `OutputsTCPPort` | `8000` | With `net`, TCP port for messages. |
+| — | `OutputsUDPBroadcastPort` | `8001` | With `net`, UDP broadcast port for messages. |
+
+### Debug Options
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| `-dump-memory` | `DumpMemory` | `false` | Write memory regions to files on exit. |
+| `-dump-textures` | `DumpTextures` | `false` | Write textures to bitmap image files on exit. |
+| `-enter-debugger` | — | — | Enter the debugger at the start of emulation. *[Debugger builds](#enabling-the-debugger) only.* |
+| `-disable-debugger` | — | — | Completely disable the debugger. *[Debugger builds](#enabling-the-debugger) only.* |
+| `-gfx-state=<file>` | — | — | Produce a graphics analysis for a save state. Works only with the legacy 3D engine, and needs a `GraphicsAnalysis` directory. *Builds with `DEBUG` defined only.* |
+
+### Advanced Settings
+
+These settings have no command line option and do not appear in the GUI. They are mainly useful for development and may change without notice.
+
+> **TODO (Bart):** Decide whether to publish these. The code reads them but they aren't declared in `DefaultConfig()`. Please check the descriptions, which come from reading the code.
+
+| Command line | Setting | Default | Description |
+|---|---|---|---|
+| — | `ForceFeedbackStrength` | `5` | Drive board force feedback strength. |
+| — | `MaxTexMaps` | `9` | Upper limit on texture maps, also limited by the GPU. *Legacy engine.* |
+| — | `MaxTexMapExtent` | `4` | Upper limit on texture map size, in multiples of 2048, also limited by the GPU. *Legacy engine.* |
+| — | `Model1SoftwareRender`<br>`Model2SoftwareRender` | `false` | Use the software renderer. *Model 1, Model 2.* |
+| — | `Model1EdgeExpand` | `0.5` | Polygon edge expansion in the renderer. *Model 1.* |
+| — | `Model1CrackFill` | `true` | Fill cracks between polygons in the renderer. *Model 1.* |
+| — | `Model2CommFrameSync` | `false` | Frame synchronization for the communication board. *Model 2.* |
+| — | `System32CommFrameSync` | `false` | Keep linked machines' frames in step: each waits for the others' frames. *System 32.* |
+| — | `System32SoftwareRender` | `false` | Mix each frame in software and show it unfiltered, instead of drawing it on the GPU. *System 32.* |
+| — | `Model1LogIO`<br>`Model2LogIO` | `false` | Log I/O accesses. *Model 1, Model 2.* |
+
+### Input Mappings
+
+Input mappings have no command line options and are read only from the `[ Global ]` section. The easiest way to set them is with `-config-inputs`. To edit them by hand, see the [Configuration File](#configuration-file) section. The defaults below are the values written to a new `Supermodel.ini`.
+
+<details>
+<summary><b>Emulator Controls</b> (18)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputUIExit` | Exit UI | `KEY_ESCAPE` |
+| `InputUIReset` | Reset | `KEY_ALT+KEY_R` |
+| `InputUIPause` | Pause | `KEY_ALT+KEY_P` |
+| `InputUIFullScreen` | Toggle Fullscreen | `KEY_ALT+KEY_RETURN` |
+| `InputUISaveState` | Save State | `KEY_F5` |
+| `InputUIChangeSlot` | Change Save Slot | `KEY_F6` |
+| `InputUILoadState` | Load State | `KEY_F7` |
+| `InputUIMusicVolUp` | Increase Music Volume | `KEY_F10` |
+| `InputUIMusicVolDown` | Decrease Music Volume | `KEY_F9` |
+| `InputUISoundVolUp` | Increase Sound Volume | `KEY_F12` |
+| `InputUISoundVolDown` | Decrease Sound Volume | `KEY_F11` |
+| `InputUIClearNVRAM` | Clear NVRAM | `KEY_ALT+KEY_N` |
+| `InputUISelectCrosshairs` | Select Crosshairs | `KEY_ALT+KEY_I` |
+| `InputUIToggleFrameLimit` | Toggle Frame Limiting | `KEY_ALT+KEY_T` |
+| `InputUIDumpInputState` | Dump Input State | `KEY_ALT+KEY_U` |
+| `InputUIDumpTimings` | Dump Frame Timings | `KEY_ALT+KEY_O` |
+| `InputUIScreenShot` | Screenshot | `KEY_ALT+KEY_S` |
+| `InputUIEnterDebugger` | Enter Debugger | `KEY_ALT+KEY_B` |
+
+</details>
+
+<details>
+<summary><b>Common Controls</b> (8)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputStart1` | P1 Start | `KEY_1,JOY1_BUTTON9` |
+| `InputStart2` | P2 Start | `KEY_2,JOY2_BUTTON9` |
+| `InputCoin1` | P1 Coin | `KEY_3,JOY1_BUTTON10` |
+| `InputCoin2` | P2 Coin | `KEY_4,JOY2_BUTTON10` |
+| `InputServiceA` | Service A | `KEY_5` |
+| `InputServiceB` | Service B | `KEY_7` |
+| `InputTestA` | Test A | `KEY_6` |
+| `InputTestB` | Test B | `KEY_8` |
+
+</details>
+
+<details>
+<summary><b>4-Way Joysticks</b> (8)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputJoyUp` | P1 Joystick Up | `KEY_UP,JOY1_UP` |
+| `InputJoyDown` | P1 Joystick Down | `KEY_DOWN,JOY1_DOWN` |
+| `InputJoyLeft` | P1 Joystick Left | `KEY_LEFT,JOY1_LEFT` |
+| `InputJoyRight` | P1 Joystick Right | `KEY_RIGHT,JOY1_RIGHT` |
+| `InputJoyUp2` | P2 Joystick Up | `JOY2_UP` |
+| `InputJoyDown2` | P2 Joystick Down | `JOY2_DOWN` |
+| `InputJoyLeft2` | P2 Joystick Left | `JOY2_LEFT` |
+| `InputJoyRight2` | P2 Joystick Right | `JOY2_RIGHT` |
+
+</details>
+
+<details>
+<summary><b>Fighting Game Buttons</b> (8)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputPunch` | P1 Punch | `KEY_A,JOY1_BUTTON1` |
+| `InputKick` | P1 Kick | `KEY_S,JOY1_BUTTON2` |
+| `InputGuard` | P1 Guard | `KEY_D,JOY1_BUTTON3` |
+| `InputEscape` | P1 Escape | `KEY_F,JOY1_BUTTON4` |
+| `InputPunch2` | P2 Punch | `JOY2_BUTTON1` |
+| `InputKick2` | P2 Kick | `JOY2_BUTTON2` |
+| `InputGuard2` | P2 Guard | `JOY2_BUTTON3` |
+| `InputEscape2` | P2 Escape | `JOY2_BUTTON4` |
+
+</details>
+
+<details>
+<summary><b>Spikeout Buttons</b> (4)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputShift` | Shift | `KEY_A,JOY1_BUTTON1` |
+| `InputBeat` | Beat | `KEY_S,JOY1_BUTTON2` |
+| `InputCharge` | Charge | `KEY_D,JOY1_BUTTON3` |
+| `InputJump` | Jump | `KEY_F,JOY1_BUTTON4` |
+
+</details>
+
+<details>
+<summary><b>Virtua Striker Buttons</b> (6)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputShortPass` | P1 Short Pass | `KEY_A,JOY1_BUTTON1` |
+| `InputLongPass` | P1 Long Pass | `KEY_S,JOY1_BUTTON2` |
+| `InputShoot` | P1 Shoot | `KEY_D,JOY1_BUTTON3` |
+| `InputShortPass2` | P2 Short Pass | `JOY2_BUTTON1` |
+| `InputLongPass2` | P2 Long Pass | `JOY2_BUTTON2` |
+| `InputShoot2` | P2 Shoot | `JOY2_BUTTON3` |
+
+</details>
+
+<details>
+<summary><b>Racing: Steering and Pedals</b> (7)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputSteeringLeft` | Steer Left | `KEY_LEFT` |
+| `InputSteeringRight` | Steer Right | `KEY_RIGHT` |
+| `InputSteering` | Full Steering | `JOY1_XAXIS` |
+| `InputAccelerator` | Accelerator Pedal | `KEY_UP,JOY1_UP` |
+| `InputBrake` | Brake Pedal/Front Brake | `KEY_DOWN,JOY1_DOWN` |
+| `InputGearShiftUp` | Shift Up | `KEY_Y` |
+| `InputGearShiftDown` | Shift Down | `KEY_H` |
+
+</details>
+
+<details>
+<summary><b>Racing: 4-Speed Shifter</b> (5)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputGearShift1` | Shift 1 | `KEY_Q,JOY1_BUTTON5` |
+| `InputGearShift2` | Shift 2 | `KEY_W,JOY1_BUTTON6` |
+| `InputGearShift3` | Shift 3 | `KEY_E,JOY1_BUTTON7` |
+| `InputGearShift4` | Shift 4 | `KEY_R,JOY1_BUTTON8` |
+| `InputGearShiftN` | Shift Neutral | `KEY_T` |
+
+</details>
+
+<details>
+<summary><b>Racing: 4 VR View Buttons</b> (4)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputVR1` | VR1 | `KEY_A,JOY1_BUTTON1` |
+| `InputVR2` | VR2 | `KEY_S,JOY1_BUTTON2` |
+| `InputVR3` | VR3 | `KEY_D,JOY1_BUTTON3` |
+| `InputVR4` | VR4 | `KEY_F,JOY1_BUTTON4` |
+
+</details>
+
+<details>
+<summary><b>Racing: Single View Button</b> (1)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputViewChange` | View Change | `KEY_A,JOY1_BUTTON1` |
+
+</details>
+
+<details>
+<summary><b>Racing: Handbrake</b> (1)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputHandBrake` | Hand Brake | `KEY_S,JOY1_BUTTON2` |
+
+</details>
+
+<details>
+<summary><b>Harley-Davidson</b> (2)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputRearBrake` | Rear Brake | `KEY_S,JOY1_BUTTON2` |
+| `InputMusicSelect` | Music Selection | `KEY_D,JOY1_BUTTON3` |
+
+</details>
+
+<details>
+<summary><b>Virtual On Twin Joysticks</b> (20)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputTwinJoyTurnLeft` | Macro Turn Left | `KEY_Q,JOY1_RXAXIS_NEG` |
+| `InputTwinJoyTurnRight` | Macro Turn Right | `KEY_W,JOY1_RXAXIS_POS` |
+| `InputTwinJoyForward` | Macro Forward | `KEY_UP,JOY1_YAXIS_NEG` |
+| `InputTwinJoyReverse` | Macro Reverse | `KEY_DOWN,JOY1_YAXIS_POS` |
+| `InputTwinJoyStrafeLeft` | Macro Strafe Left | `KEY_LEFT,JOY1_XAXIS_NEG` |
+| `InputTwinJoyStrafeRight` | Macro Strafe Right | `KEY_RIGHT,JOY1_XAXIS_POS` |
+| `InputTwinJoyJump` | Macro Jump | `KEY_E,JOY1_BUTTON1` |
+| `InputTwinJoyCrouch` | Macro Crouch | `KEY_R,JOY1_BUTTON2` |
+| `InputTwinJoyLeft1` | Left Joystick Left | *(none)* |
+| `InputTwinJoyLeft2` | Right Joystick Left | *(none)* |
+| `InputTwinJoyRight1` | Left Joystick Right | *(none)* |
+| `InputTwinJoyRight2` | Right Joystick Right | *(none)* |
+| `InputTwinJoyUp1` | Left Joystick Up | *(none)* |
+| `InputTwinJoyUp2` | Right Joystick Up | *(none)* |
+| `InputTwinJoyDown1` | Left Joystick Down | *(none)* |
+| `InputTwinJoyDown2` | Right Joystick Down | *(none)* |
+| `InputTwinJoyShot1` | Left Shot Trigger | `KEY_A,JOY1_BUTTON5` |
+| `InputTwinJoyShot2` | Right Shot Trigger | `KEY_S,JOY1_BUTTON6` |
+| `InputTwinJoyTurbo1` | Left Turbo | `KEY_Z,JOY1_BUTTON7` |
+| `InputTwinJoyTurbo2` | Right Turbo | `KEY_X,JOY1_BUTTON8` |
+
+</details>
+
+<details>
+<summary><b>Analog Joystick</b> (10)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputAnalogJoyLeft` | Analog Left | `KEY_LEFT` |
+| `InputAnalogJoyRight` | Analog Right | `KEY_RIGHT` |
+| `InputAnalogJoyUp` | Analog Up | `KEY_UP` |
+| `InputAnalogJoyDown` | Analog Down | `KEY_DOWN` |
+| `InputAnalogJoyX` | Analog X-Axis | `JOY_XAXIS,MOUSE_XAXIS` |
+| `InputAnalogJoyY` | Analog Y-Axis | `JOY_YAXIS,MOUSE_YAXIS` |
+| `InputAnalogJoyTrigger` | Trigger Button 1 | `KEY_A,JOY_BUTTON1,MOUSE_LEFT_BUTTON` |
+| `InputAnalogJoyTrigger2` | Trigger Button 2 | `KEY_D,JOY_BUTTON2` |
+| `InputAnalogJoyEvent` | Event Button 1 | `KEY_S,JOY_BUTTON2,MOUSE_RIGHT_BUTTON` |
+| `InputAnalogJoyEvent2` | Event Button 2 | *(none)* |
+
+</details>
+
+<details>
+<summary><b>Light Guns</b> (16)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputGunLeft` | P1 Gun Left | `KEY_LEFT` |
+| `InputGunRight` | P1 Gun Right | `KEY_RIGHT` |
+| `InputGunUp` | P1 Gun Up | `KEY_UP` |
+| `InputGunDown` | P1 Gun Down | `KEY_DOWN` |
+| `InputGunX` | P1 Gun X-Axis | `MOUSE_XAXIS,JOY1_XAXIS` |
+| `InputGunY` | P1 Gun Y-Axis | `MOUSE_YAXIS,JOY1_YAXIS` |
+| `InputTrigger` | P1 Trigger | `KEY_A,JOY1_BUTTON1,MOUSE_LEFT_BUTTON` |
+| `InputOffscreen` | P1 Point Off-screen | `KEY_S,JOY1_BUTTON2,MOUSE_RIGHT_BUTTON` |
+| `InputGunLeft2` | P2 Gun Left | *(none)* |
+| `InputGunRight2` | P2 Gun Right | *(none)* |
+| `InputGunUp2` | P2 Gun Up | *(none)* |
+| `InputGunDown2` | P2 Gun Down | *(none)* |
+| `InputGunX2` | P2 Gun X-Axis | `JOY2_XAXIS` |
+| `InputGunY2` | P2 Gun Y-Axis | `JOY2_YAXIS` |
+| `InputTrigger2` | P2 Trigger | `JOY2_BUTTON1` |
+| `InputOffscreen2` | P2 Point Off-screen | `JOY2_BUTTON2` |
+
+</details>
+
+<details>
+<summary><b>Analog Guns</b> (16)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputAnalogGunLeft` | P1 Analog Gun Left | `KEY_LEFT` |
+| `InputAnalogGunRight` | P1 Analog Gun Right | `KEY_RIGHT` |
+| `InputAnalogGunUp` | P1 Analog Gun Up | `KEY_UP` |
+| `InputAnalogGunDown` | P1 Analog Gun Down | `KEY_DOWN` |
+| `InputAnalogGunX` | P1 Analog Gun X-Axis | `MOUSE_XAXIS,JOY1_XAXIS` |
+| `InputAnalogGunY` | P1 Analog Gun Y-Axis | `MOUSE_YAXIS,JOY1_YAXIS` |
+| `InputAnalogTriggerLeft` | P1 Analog Gun Left Trigger | `KEY_A,JOY1_BUTTON1,MOUSE_LEFT_BUTTON` |
+| `InputAnalogTriggerRight` | P1 Analog Gun Right Trigger | `KEY_S,JOY1_BUTTON2,MOUSE_RIGHT_BUTTON` |
+| `InputAnalogGunLeft2` | P2 Analog Gun Left | *(none)* |
+| `InputAnalogGunRight2` | P2 Analog Gun Right | *(none)* |
+| `InputAnalogGunUp2` | P2 Analog Gun Up | *(none)* |
+| `InputAnalogGunDown2` | P2 Analog Gun Down | *(none)* |
+| `InputAnalogGunX2` | P2 Analog Gun X-Axis | *(none)* |
+| `InputAnalogGunY2` | P2 Analog Gun Y-Axis | *(none)* |
+| `InputAnalogTriggerLeft2` | P2 Analog Gun Left Trigger | *(none)* |
+| `InputAnalogTriggerRight2` | P2 Analog Gun Right Trigger | *(none)* |
+
+</details>
+
+<details>
+<summary><b>Ski Champ</b> (11)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputSkiLeft` | Ski Champ Left | `KEY_LEFT` |
+| `InputSkiRight` | Ski Champ Right | `KEY_RIGHT` |
+| `InputSkiUp` | Ski Champ Up | `KEY_UP` |
+| `InputSkiDown` | Ski Champ Down | `KEY_DOWN` |
+| `InputSkiX` | Ski Champ X-Axis | `JOY1_XAXIS` |
+| `InputSkiY` | Ski Champ Y-Axis | `JOY1_YAXIS` |
+| `InputSkiPollLeft` | Ski Champ Poll Left | `KEY_A,JOY1_BUTTON1` |
+| `InputSkiPollRight` | Ski Champ Poll Right | `KEY_S,JOY1_BUTTON2` |
+| `InputSkiSelect1` | Ski Champ Select 1 | `KEY_Q,JOY1_BUTTON3` |
+| `InputSkiSelect2` | Ski Champ Select 2 | `KEY_W,JOY1_BUTTON4` |
+| `InputSkiSelect3` | Ski Champ Select 3 | `KEY_E,JOY1_BUTTON5` |
+
+</details>
+
+<details>
+<summary><b>Magical Truck Adventure</b> (8)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputMagicalLeverUp1` | P1 Magical Lever Up | `KEY_UP` |
+| `InputMagicalLeverDown1` | P1 Magical Lever Down | `KEY_DOWN` |
+| `InputMagicalLeverUp2` | P2 Magical Lever Up | *(none)* |
+| `InputMagicalLeverDown2` | P2 Magical Lever Down | *(none)* |
+| `InputMagicalLever1` | P1 Magical Lever | `JOY1_YAXIS` |
+| `InputMagicalLever2` | P2 Magical Lever | `JOY2_YAXIS` |
+| `InputMagicalPedal1` | P1 Magical Pedal | `KEY_A,JOY1_BUTTON1` |
+| `InputMagicalPedal2` | P2 Magical Pedal | `KEY_S,JOY2_BUTTON1` |
+
+</details>
+
+<details>
+<summary><b>Sega Bass Fishing</b> (16)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputFishingRodLeft` | Rod Left | `KEY_LEFT` |
+| `InputFishingRodRight` | Rod Right | `KEY_RIGHT` |
+| `InputFishingRodUp` | Rod Up | `KEY_UP` |
+| `InputFishingRodDown` | Rod Down | `KEY_DOWN` |
+| `InputFishingStickLeft` | Stick Left | `KEY_A` |
+| `InputFishingStickRight` | Stick Right | `KEY_D` |
+| `InputFishingStickUp` | Stick Up | `KEY_W` |
+| `InputFishingStickDown` | Stick Down | `KEY_S` |
+| `InputFishingRodX` | Rod X-Axis | `JOY1_XAXIS` |
+| `InputFishingRodY` | Rod Y-Axis | `JOY1_YAXIS` |
+| `InputFishingReel` | Reel Speed | `KEY_SPACE,JOY1_ZAXIS_POS` |
+| `InputFishingStickX` | Stick X-Axis | `JOY1_RXAXIS` |
+| `InputFishingStickY` | Stick Y-Axis | `JOY1_RYAXIS` |
+| `InputFishingCast` | Cast | `KEY_Z,JOY1_BUTTON1` |
+| `InputFishingSelect` | Select | `KEY_X,JOY1_BUTTON2` |
+| `InputFishingTension` | Tension | `KEY_T,JOY1_ZAXIS_NEG` |
+
+</details>
+
+<details>
+<summary><b>Throttle Lever</b> (3)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputThrottle` | Throttle | `JOY1_ZAXIS_POS` |
+| `InputThrottleUp` | Throttle Up | `KEY_X` |
+| `InputThrottleDown` | Throttle Down | `KEY_Z` |
+
+</details>
+
+<details>
+<summary><b>Flight Game View Buttons</b> (4)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputFlightView1` | View 1 | `KEY_Q` |
+| `InputFlightView2` | View 2 | `KEY_W` |
+| `InputFlightView3` | View 3 | `KEY_E` |
+| `InputFlightView4` | View 4 | `KEY_R` |
+
+</details>
+
+<details>
+<summary><b>Second Analog Joystick</b> (8)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputAnalogJoy2Left` | Analog 2 Left | `KEY_J` |
+| `InputAnalogJoy2Right` | Analog 2 Right | `KEY_L` |
+| `InputAnalogJoy2Up` | Analog 2 Up | `KEY_I` |
+| `InputAnalogJoy2Down` | Analog 2 Down | `KEY_K` |
+| `InputAnalogJoy2X` | Analog 2 X-Axis | `JOY2_XAXIS` |
+| `InputAnalogJoy2Y` | Analog 2 Y-Axis | `JOY2_YAXIS` |
+| `InputAnalogJoy2Trigger` | Analog 2 Trigger Button 1 | `KEY_U,JOY2_BUTTON1` |
+| `InputAnalogJoy2Trigger2` | Analog 2 Trigger Button 2 | `KEY_O,JOY2_BUTTON2` |
+
+</details>
+
+## Supported Games
+
+> **TODO (Bart):** Add compatibility status and comments. The manual's section 3 (line 143) has a Model 3 matrix to start from. Add a shots-or-status summary at the top if you like.
+
+`Config/Games.xml` defines 219 ROM sets, listed below. Not all of them are playable yet.
+
+<details>
+<summary><b>Sega Model 1</b> (10)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `netmerc` | NetMerc | — | 1993 | Model 1 |
+| `swa` | Star Wars Arcade | US | 1994 | Model 1 |
+| `swaj` | Star Wars Arcade | Japan | 1994 | Model 1 |
+| `vf` | Virtua Fighter | — | 1993 | Model 1 |
+| `vr` | Virtua Racing | — | 1992 | Model 1 |
+| `vformula` | Virtua Formula | — | 1993 | Model 1 |
+| `wingwar` | Wing War | World | 1994 | Model 1 |
+| `wingwaru` | Wing War | US | 1994 | Model 1 |
+| `wingwarj` | Wing War | Japan | 1994 | Model 1 |
+| `wingwar360` | Wing War R360 | US | 1994 | Model 1 |
+
+</details>
+
+<details>
+<summary><b>Sega Model 2</b> (90)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `airwlkrs` | Air Walkers | — | 1997 | Model 2A |
+| `bel` | Behind Enemy Lines | — | 1997 | Model 2C |
+| `daytona` | Daytona USA | Revision A | 1994 | Model 2 |
+| `daytonase` | Daytona USA Special Edition | Revision A | 1994 | Model 2 |
+| `daytona93` | Daytona USA | — | 1993 | Model 2 |
+| `daytonas` | Daytona USA | with Saturn advertisements | 1994 | Model 2 |
+| `daytonat` | Daytona USA | Turbo hack, set 1 | 1994 | Model 2 |
+| `daytonata` | Daytona USA | Turbo hack, set 2 | 1994 | Model 2 |
+| `daytonam` | Daytona USA | To The MAXX | 2001 | Model 2 |
+| `daytonagtx` | Daytona USA | GTX 2004 Edition | 2003 | Model 2 |
+| `desert` | Desert Tank | — | 1994 | Model 2 |
+| `doa` | Dead or Alive | Model 2B, Revision C | 1996 | Model 2B |
+| `doaa` | Dead or Alive | Model 2A, Revision A | 1996 | Model 2A |
+| `doaab` | Dead or Alive | Model 2A | 1996 | Model 2A |
+| `doaae` | Dead or Alive | Export, Model 2A, Revision A | 1996 | Model 2A |
+| `doab` | Dead or Alive | Model 2B, Revision B | 1996 | Model 2B |
+| `dynabb` | Dynamite Baseball | — | 1996 | Model 2B |
+| `dynabb97` | Dynamite Baseball 97 | Revision A | 1997 | Model 2B |
+| `dynamcop` | Dynamite Cop | Export, Model 2A | 1998 | Model 2A |
+| `dyndeka2` | Dynamite Deka 2 | Japan, Model 2A | 1998 | Model 2A |
+| `dynamcopb` | Dynamite Cop | Export, Model 2B | 1998 | Model 2B |
+| `dyndeka2b` | Dynamite Deka 2 | Japan, Model 2B | 1998 | Model 2B |
+| `dynamcopc` | Dynamite Cop | USA, Model 2C | 1998 | Model 2C |
+| `fvipers` | Fighting Vipers | Revision D | 1995 | Model 2B |
+| `fvipersb` | Fighting Vipers | Revision B | 1995 | Model 2B |
+| `fvipersa` | Fighting Vipers | Revision A | 1995 | Model 2B |
+| `gunblade` | Gunblade NY | Revision A | 1995 | Model 2B |
+| `hotd` | The House of the Dead | Revision A | 1997 | Model 2C |
+| `hotdo` | The House of the Dead | — | 1997 | Model 2C |
+| `hotdp` | The House of the Dead | prototype | 1997 | Model 2C |
+| `hpyagu98` | Hanguk Pro Yagu 98 | — | 1998 | Model 2A |
+| `indy500` | INDY 500 Twin | Revision A, Newer | 1995 | Model 2B |
+| `indy500d` | INDY 500 Deluxe | Revision A | 1995 | Model 2B |
+| `indy500to` | INDY 500 Twin | Revision A | 1995 | Model 2B |
+| `lastbrnx` | Last Bronx | Export, Revision A | 1996 | Model 2B |
+| `lastbrnxu` | Last Bronx | USA, Revision A | 1996 | Model 2B |
+| `lastbrnxj` | Last Bronx: Tokyo Bangaichi | Japan, Revision A | 1996 | Model 2B |
+| `manxtt` | Manx TT Superbike - DX/Twin | Revision D | 1995 | Model 2A |
+| `manxttc` | Manx TT Superbike - DX/Twin | Revision C | 1995 | Model 2A |
+| `manxttdx` | Manx TT Superbike - DX | — | 1995 | Model 2A |
+| `motoraid` | Motor Raid - Twin | — | 1997 | Model 2A |
+| `motoraiddx` | Motor Raid - Twin/DX | — | 1997 | Model 2A |
+| `overrev` | Over Rev | Model 2C, Revision A | 1997 | Model 2C |
+| `overrevb` | Over Rev | Model 2B, Revision B | 1997 | Model 2B |
+| `overrevba` | Over Rev | Model 2B, Revision A | 1997 | Model 2B |
+| `pltkids` | Pilot Kids | Model 2B, Revision A | 1998 | Model 2B |
+| `pltkidsa` | Pilot Kids | Model 2A | 1998 | Model 2A |
+| `powsled` | Power Sled | Slave, Revision A | 1996 | Model 2B |
+| `powsledr` | Power Sled | Relay, Revision A | 1996 | Model 2B |
+| `powsledm` | Power Sled | Main, hack of Relay | 1996 | Model 2B |
+| `rascot2` | Royal Ascot II | — | 1997 | Model 2C |
+| `rchase2` | Rail Chase 2 | Revision A | 1994 | Model 2B |
+| `rchase2a` | Rail Chase 2 | — | 1994 | Model 2B |
+| `schamp` | Sonic Championship | USA | 1996 | Model 2B |
+| `sfight` | Sonic the Fighters | Japan | 1996 | Model 2B |
+| `segawski` | Sega Water Ski | Japan, Revision A | 1997 | Model 2C |
+| `sgt24h` | Super GT 24h | — | 1996 | Model 2B |
+| `skisuprg` | Sega Ski Super G | — | 1996 | Model 2C |
+| `skytargt` | Sky Target | — | 1995 | Model 2A |
+| `srallyc` | Sega Rally Championship - Twin/DX | Revision C | 1995 | Model 2A |
+| `srallycb` | Sega Rally Championship - Twin/DX | Revision B | 1995 | Model 2A |
+| `srallycc` | Sega Rally Championship - Twin/DX | Revision A | 1995 | Model 2A |
+| `srallycdx` | Sega Rally Championship - DX | Revision A | 1995 | Model 2A |
+| `srallycdxa` | Sega Rally Championship - DX | — | 1995 | Model 2A |
+| `stcc` | Sega Touring Car Championship | newer | 1996 | Model 2C |
+| `stccb` | Sega Touring Car Championship | Revision B | 1996 | Model 2C |
+| `stcca` | Sega Touring Car Championship | Revision A | 1996 | Model 2C |
+| `stcco` | Sega Touring Car Championship | — | 1996 | Model 2C |
+| `topskatr` | Top Skater | Export, Revision A | 1997 | Model 2C |
+| `topskatru` | Top Skater | USA, Revision A | 1997 | Model 2C |
+| `topskatruo` | Top Skater | USA | 1997 | Model 2C |
+| `topskatrj` | Top Skater | Japan | 1997 | Model 2C |
+| `vcop` | Virtua Cop | Revision B | 1994 | Model 2 |
+| `vcopa` | Virtua Cop | Revision A | 1994 | Model 2 |
+| `vcop2` | Virtua Cop 2 | — | 1995 | Model 2A |
+| `vf2` | Virtua Fighter 2 | Version 2.1 | 1994 | Model 2A |
+| `vf2b` | Virtua Fighter 2 | Revision B | 1994 | Model 2A |
+| `vf2a` | Virtua Fighter 2 | Revision A | 1994 | Model 2A |
+| `vf2o` | Virtua Fighter 2 | — | 1994 | Model 2A |
+| `von` | Cyber Troopers Virtual-On - Twin | Export | 1995 | Model 2B |
+| `vonu` | Cyber Troopers Virtual-On - Twin | USA, Revision B | 1995 | Model 2B |
+| `vonj` | Cyber Troopers Virtual-On - Twin | Japan, Revision B | 1995 | Model 2B |
+| `vonr` | Cyber Troopers Virtual-On - Relay | Japan | 1995 | Model 2B |
+| `vstriker` | Virtua Striker | Revision A | 1994 | Model 2B |
+| `vstrikero` | Virtua Striker | — | 1994 | Model 2B |
+| `waverunr` | Wave Runner | Japan, Revision A | 1996 | Model 2C |
+| `zerogun` | Zero Gunner | Export, Model 2B | 1997 | Model 2B |
+| `zeroguna` | Zero Gunner | Export, Model 2A | 1997 | Model 2A |
+| `zerogunaj` | Zero Gunner | Japan, Model 2A | 1997 | Model 2A |
+| `zerogunj` | Zero Gunner | Japan, Model 2B | 1997 | Model 2B |
+
+</details>
+
+<details>
+<summary><b>Sega Model 3</b> (62)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `bassdx` | Sega Bass Fishing | USA, Deluxe | 1997 | Model 3 Step 1.0 |
+| `getbassdx` | Get Bass: Sega Bass Fishing | Japan, Deluxe | 1997 | Model 3 Step 1.0 |
+| `getbassur` | Get Bass: Sega Bass Fishing | Japan, Upright | 1997 | Model 3 Step 1.0 |
+| `getbass` | Get Bass: Sega Bass Fishing | Japan, Standard | 1997 | Model 3 Step 1.0 |
+| `daytona2` | Daytona USA 2 - Battle on the Edge | Japan, Revision A | 1998 | Model 3 Step 2.1 |
+| `dayto2pe` | Daytona USA 2 - Power Edition | Japan | 1998 | Model 3 Step 2.1 |
+| `dirtdvls` | Dirt Devils | Export, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsu` | Dirt Devils | USA, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsau` | Dirt Devils | Australia, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsj` | Dirt Devils | Japan, Revision A | 1998 | Model 3 Step 2.1 |
+| `dirtdvlsg` | Dirt Devils | Export, Ver. G? | 1998 | Model 3 Step 2.1 |
+| `eca` | Emergency Call Ambulance | Export | 1999 | Model 3 Step 2.1 |
+| `ecap` | Emergency Call Ambulance | US location test? | 1999 | Model 3 Step 2.1 |
+| `ecau` | Emergency Call Ambulance | USA | 1999 | Model 3 Step 2.1 |
+| `ecaj` | Emergency Call Ambulance | Japan | 1999 | Model 3 Step 2.1 |
+| `fvipers2` | Fighting Vipers 2 | Japan, Revision A | 1998 | Model 3 Step 2.0 |
+| `fvipers2o` | Fighting Vipers 2 | Japan | 1998 | Model 3 Step 2.0 |
+| `harley` | Harley-Davidson and L.A. Riders | Export, Revision B | 1997 | Model 3 Step 2.0 |
+| `harleya` | Harley-Davidson and L.A. Riders | Export, Revision A | 1997 | Model 3 Step 2.0 |
+| `lamachin` | L.A. Machineguns: Rage of the Machines | Japan | 1998 | Model 3 Step 2.1 |
+| `lemans24` | Le Mans 24 | Japan, Revision B | 1997 | Model 3 Step 1.5 |
+| `lostwsga` | The Lost World | Japan, Revision A | 1997 | Model 3 Step 1.5 |
+| `lostwsgp` | The Lost World | Location Test | 1997 | Model 3 Step 1.5 |
+| `magtruck` | Magical Truck Adventure | Japan | 1998 | Model 3 Step 2.1 |
+| `oceanhun` | The Ocean Hunter | Japan, Revision A | 1998 | Model 3 Step 2.1 |
+| `oceanhuna` | The Ocean Hunter | Japan | 1998 | Model 3 Step 2.1 |
+| `scud` | Scud Race | Export, Twin/DX | 1996 | Model 3 Step 1.5 |
+| `scudau` | Scud Race | Australia, Twin/DX | 1996 | Model 3 Step 1.5 |
+| `scuddx` | Scud Race | Export, Deluxe, Revision A | 1996 | Model 3 Step 1.5 |
+| `scuddxo` | Scud Race | Export, Deluxe | 1996 | Model 3 Step 1.5 |
+| `scudplus` | Scud Race Plus | Export, Twin/DX, Revision A | 1997 | Model 3 Step 1.5 |
+| `scudplusa` | Scud Race Plus | Export, Twin/DX | 1997 | Model 3 Step 1.5 |
+| `skichamp` | Ski Champ | Japan | 1998 | Model 3 Step 2.0 |
+| `spikeofe` | Spikeout Final Edition | Export | 1999 | Model 3 Step 2.1 |
+| `spikeout` | Spikeout | Export, Revision C | 1998 | Model 3 Step 2.1 |
+| `srally2` | Sega Rally 2 | Export | 1998 | Model 3 Step 2.0 |
+| `srally2p` | Sega Rally 2 | Prototype | 1998 | Model 3 Step 2.0 |
+| `srally2pa` | Sega Rally 2 | Prototype Version A | 1998 | Model 3 Step 2.0 |
+| `srally2dx` | Sega Rally 2 | Export, Deluxe | 1998 | Model 3 Step 2.0 |
+| `swtrilgy` | Star Wars Trilogy Arcade | Export, Revision A | 1998 | Model 3 Step 2.1 |
+| `swtrilgya` | Star Wars Trilogy Arcade | Export | 1998 | Model 3 Step 2.1 |
+| `swtrilgyp` | Star Wars Trilogy Arcade | Location Test, 16.09.98 | 1998 | Model 3 Step 2.1 |
+| `vf3` | Virtua Fighter 3 | Japan, Revision D | 1996 | Model 3 Step 1.0 |
+| `vf3a` | Virtua Fighter 3 | Japan, Revision A | 1996 | Model 3 Step 1.0 |
+| `vf3c` | Virtua Fighter 3 | Japan, Revision C | 1996 | Model 3 Step 1.0 |
+| `vf3tb` | Virtua Fighter 3 Team Battle | Japan | 1996 | Model 3 Step 1.0 |
+| `von2` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Revision B | 1998 | Model 3 Step 2.0 |
+| `von254g` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Ver 5.4g | 1998 | Model 3 Step 2.0 |
+| `von2a` | Cyber Troopers Virtual-On Oratorio Tangram | Japan, Revision A | 1998 | Model 3 Step 2.0 |
+| `von2o` | Cyber Troopers Virtual-On Oratorio Tangram | Japan | 1998 | Model 3 Step 2.0 |
+| `vs2` | Virtua Striker 2 | Step 2.0, Export, USA | 1997 | Model 3 Step 2.0 |
+| `vs215` | Virtua Striker 2 | Step 1.5, Export, USA | 1997 | Model 3 Step 1.5 |
+| `vs215o` | Virtua Striker 2 | Step 1.5, Japan (test?) | 1997 | Model 3 Step 1.5 |
+| `vs298` | Virtua Striker 2 '98 | Step 2.0, Japan | 1998 | Model 3 Step 2.0 |
+| `vs29815` | Virtua Striker 2 '98 | Step 1.5, Japan | 1998 | Model 3 Step 1.5 |
+| `vs2v991` | Virtua Striker 2 '99.1 | Export, USA, Revision B | 1999 | Model 3 Step 2.1 |
+| `vs299a` | Virtua Striker 2 '99 | Export, USA, Revision A | 1999 | Model 3 Step 2.1 |
+| `vs299` | Virtua Striker 2 '99 | Export, USA | 1999 | Model 3 Step 2.1 |
+| `vs299j` | Virtua Striker 2 '99.1 | Japan, Revision B | 1999 | Model 3 Step 2.1 |
+| `vs29915` | Virtua Striker 2 '99.1 | Step 1.5 Export, USA, Revision B | 1999 | Model 3 Step 1.5 |
+| `vs29915a` | Virtua Striker 2 '99 | Step 1.5 Export, USA | 1999 | Model 3 Step 1.5 |
+| `vs29915j` | Virtua Striker 2 '99.1 | Step 1.5 Japan, Revision B | 1999 | Model 3 Step 1.5 |
+
+</details>
+
+<details>
+<summary><b>Sega System 32</b> (56)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `jpark` | Jurassic Park | World, Rev A | 1993 | System 32 |
+| `jparkj` | Jurassic Park | Japan, Rev A, Deluxe | 1993 | System 32 |
+| `jparkja` | Jurassic Park | Japan, Deluxe | 1993 | System 32 |
+| `jparkjc` | Jurassic Park | Japan, Rev A, Conversion | 1993 | System 32 |
+| `f1lap` | F1 Super Lap | World | 1993 | System 32 |
+| `f1lapt` | F1 Super Lap | World, Unprotected | 1993 | System 32 |
+| `f1lapj` | F1 Super Lap | Japan | 1993 | System 32 |
+| `ga2` | Golden Axe: The Revenge of Death Adder | World, Rev B | 1992 | System 32 |
+| `ga2u` | Golden Axe: The Revenge of Death Adder | US, Rev A | 1992 | System 32 |
+| `ga2j` | Golden Axe: The Revenge of Death Adder | Japan | 1992 | System 32 |
+| `alien3` | Alien3: The Gun | World | 1993 | System 32 |
+| `alien3u` | Alien3: The Gun | US, Rev A | 1993 | System 32 |
+| `alien3j` | Alien3: The Gun | Japan | 1993 | System 32 |
+| `arescueu` | Air Rescue | US | 1992 | System 32 |
+| `arescue` | Air Rescue | World | 1992 | System 32 |
+| `arescuej` | Air Rescue | Japan | 1992 | System 32 |
+| `arabfgt` | Arabian Fight | World | 1991 | System 32 |
+| `arabfgtu` | Arabian Fight | US | 1991 | System 32 |
+| `arabfgtj` | Arabian Fight | Japan | 1991 | System 32 |
+| `brival` | Burning Rival | World | 1992 | System 32 |
+| `brivalj` | Burning Rival | Japan | 1992 | System 32 |
+| `darkedge` | Dark Edge | World | 1992 | System 32 |
+| `darkedgej` | Dark Edge | Japan | 1992 | System 32 |
+| `holo` | Holosseum | US, Rev A | 1992 | System 32 |
+| `radm` | Rad Mobile | World | 1990 | System 32 |
+| `radmu` | Rad Mobile | US | 1990 | System 32 |
+| `f1en` | F1 Exhaust Note | World, Rev A | 1991 | System 32 ×2 |
+| `f1enu` | F1 Exhaust Note | US, Rev A | 1991 | System 32 ×2 |
+| `f1enj` | F1 Exhaust Note | Japan, Rev A | 1991 | System 32 ×2 |
+| `radr` | Rad Rally | World | 1991 | System 32 |
+| `radru` | Rad Rally | US | 1991 | System 32 |
+| `radrj` | Rad Rally | Japan | 1991 | System 32 |
+| `slipstrm` | Slip Stream | Brazil 950515 | 1995 | System 32 |
+| `slipstrmh` | Slip Stream | Hispanic 950515 | 1995 | System 32 |
+| `sonic` | SegaSonic the Hedgehog | Japan, Rev C | 1992 | System 32 |
+| `sonicp` | SegaSonic the Hedgehog | Japan, prototype | 1992 | System 32 |
+| `harddunk` | Hard Dunk | World | 1994 | Multi 32 |
+| `harddunkj` | Hard Dunk | Japan | 1994 | Multi 32 |
+| `spidman` | Spider-Man: The Videogame | World | 1991 | System 32 |
+| `spidmanu` | Spider-Man: The Videogame | US, Rev A | 1991 | System 32 |
+| `spidmanj` | Spider-Man: The Videogame | Japan | 1991 | System 32 |
+| `svf` | Super Visual Football: European Sega Cup | Rev A | 1994 | System 32 |
+| `svfo` | Super Visual Football: European Sega Cup | Original | 1994 | System 32 |
+| `svs` | Super Visual Soccer: Sega Cup | US, Rev A | 1994 | System 32 |
+| `jleague` | The J.League 1994 | Japan, Rev A | 1994 | System 32 |
+| `jleagueo` | The J.League 1994 | Japan | 1994 | System 32 |
+| `dbzvrvs` | Dragon Ball Z: V.R. V.S. | Japan, Rev A | 1994 | System 32 |
+| `scross` | Stadium Cross | World | 1992 | Multi 32 |
+| `scrossa` | Stadium Cross | World, linkable | 1992 | Multi 32 |
+| `scrossu` | Stadium Cross | US | 1992 | Multi 32 |
+| `titlef` | Title Fight | World | 1992 | Multi 32 |
+| `titlefu` | Title Fight | US | 1992 | Multi 32 |
+| `titlefj` | Title Fight | Japan | 1992 | Multi 32 |
+| `orunners` | OutRunners | World | 1992 | Multi 32 |
+| `orunnersu` | OutRunners | US | 1992 | Multi 32 |
+| `orunnersj` | OutRunners | Japan | 1992 | Multi 32 |
+
+</details>
+
+<details>
+<summary><b>Real3D PRO-1000</b> (1)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `pro1000` | Real3D PRO-1000 | SDK Firmware | 1997 | PRO-1100 |
+
+</details>
+
+## Building from Source
+
+### Windows
+
+The preferred method is GCC and [MSYS2](https://msys2.org). After installing MSYS2, open the MSYS2 shell and install the dependencies:
+
+```
+pacman -S mingw64/mingw-w64-x86_64-gcc
+pacman -S mingw64/mingw-w64-x86_64-make
+pacman -S mingw64/mingw-w64-x86_64-SDL2
+pacman -S mingw64/mingw-w64-x86_64-SDL2_net
+pacman -S mingw32/mingw-w64-i686-gcc
+```
+
+You can then use either the MSYS2 shell or the Windows Command Prompt, as long as `gcc` and `mingw32-make` are in your path. In MSYS2 they are in `/mingw64/bin`. For the Command Prompt, assuming the default MSYS2 location, add `C:\msys64\mingw64\bin` to your `PATH`.
+
+To build Supermodel:
+
+```
+mingw32-make -f Makefiles/Makefile.Win32
+```
+
+This produces `bin64/supermodel.exe` and `bin32/wnaspi32.dll`.
+
+#### wnaspi32.dll
+
+On Windows the build also produces `wnaspi32.dll`, a replacement ASPI driver that connects [PRO-1000](#pro-1000) host programs to Supermodel. Those programs are 32-bit, so the DLL must be too. That is why it needs the separate `mingw-w64-i686-gcc` package above, and goes in its own `bin32` directory. You do not need it to play games.
+
+If the 32-bit compiler is missing, the build skips the DLL with a message and carries on. If yours is somewhere other than `/mingw32/bin/g++` (or `\msys64\mingw32\bin\g++` from the Command Prompt), set `CXX32`:
+
+```
+mingw32-make -f Makefiles/Makefile.Win32 CXX32=/path/to/g++
+```
+
+#### Visual Studio
+
+To build with Visual Studio 2026, run the `Get_Libs.cmd` files in the `Libraries` directory, which pull in the required dependencies. Then build in the IDE, or run `Build.cmd` in the `MSVC` directory. The Visual Studio solution does not build `wnaspi32.dll`.
+
+### Linux
+
+Install SDL2 and the OpenGL utility library. On Ubuntu:
+
+```
+sudo apt install libsdl2-dev libsdl2-net-dev libglu1-mesa-dev
+```
+
+Then build Supermodel, which produces `bin/supermodel`:
+
+```
+make -f Makefiles/Makefile.UNIX
+```
+
+### macOS
+
+Install Apple's Xcode Command Line Tools:
+
+```
+xcode-select --install
+```
+
+Install the latest SDL2 and SDL_net `.dmg` files, following the READMEs inside them (that is, in `/Library/Frameworks`):
+
+- SDL2: https://github.com/libsdl-org/SDL/releases
+- SDL_net: https://github.com/libsdl-org/SDL_net/releases
+
+Then build Supermodel, which produces `bin/supermodel`:
+
+```
+make -f Makefiles/Makefile.OSX
+```
+
+### Build Options
+
+Pass these on the `make` command line, using the Makefile for your platform:
+
+| Option | Effect |
+|---|---|
+| `ENABLE_DEBUGGER=1` | Include the [console debugger](#enabling-the-debugger) |
+| `EXTRA_DEBUG=1` | Add extra debug logging and the legacy 3D engine's render state analyzer. Slows down emulation. |
+| `VERBOSE=1` | Print the full build commands |
+
+### Enabling the Debugger
+
+Supermodel has a built-in console debugger, which is left out of normal builds. To include it, do a clean build with `ENABLE_DEBUGGER=1`. The value must be `1`, as anything else (including `yes`) is ignored. The clean step matters because the option changes how every file is compiled, and `make` won't rebuild existing object files on its own.
+
+Linux:
+
+```
+make -f Makefiles/Makefile.UNIX clean
+make -f Makefiles/Makefile.UNIX ENABLE_DEBUGGER=1
+```
+
+macOS:
+
+```
+make -f Makefiles/Makefile.OSX clean
+make -f Makefiles/Makefile.OSX ENABLE_DEBUGGER=1
+```
+
+Windows:
+
+```
+mingw32-make -f Makefiles/Makefile.Win32 clean
+mingw32-make -f Makefiles/Makefile.Win32 ENABLE_DEBUGGER=1
+```
+
+With Visual Studio, add `SUPERMODEL_DEBUGGER` to the project's preprocessor definitions.
+
+Run Supermodel from a console, because that is where the debugger takes its commands. To enter it:
+
+- Press **Alt+B** at any time during emulation (`InputUIEnterDebugger`).
+- Or start with `-enter-debugger` to enter it as soon as emulation begins.
+
+`-disable-debugger` turns it off entirely for that run. CPU debugging is available for Model 3 and PRO-1000. All the commands are described in [`Src/Debugger/ReadMe.txt`](Src/Debugger/ReadMe.txt).
+
+## Project History
+
+> **TODO (Bart):** Write the story. The table below lists dated events from the repository to build on. Please correct anything I've misread, and add what git can't show: the releases, the people, the web site and forum, and the gaps between bursts of activity.
+
+| Date | Event | Source |
+|---|---|---|
+| 2003-07 | First CVS check-in (July 14) and initial import by trzy (July 18), in a directory named `m3`. Contributors on this branch are trzy, vlinde and sthief. | `origin/cvs` |
+| 2005-03 | Last commit on the CVS branch, by sthief: fixed 64-bit memory access, FP code translation, and new PowerPC and IR instructions needed to boot The Lost World | `origin/cvs` |
+| 2006-07 | First commits by Ville Linde on what is now the main line | `master` |
+| 2011-01 | The manual gives this as the start of development | `Docs/README.txt` |
+| 2011-04 | Original code base moved to `tags/Original` in SVN | `origin/svn/tags/Original` |
+| 2011-09 | `0.1.2a` and `0.2a` tagged | `origin/svn/tags/*` |
+| 2011-12 | Version number set to `0.3a-WIP` | `master` |
+| 2016-03 | New 3D engine by Ian Curtis added, and the old one moved to `Graphics/Legacy3D` | `master` |
+| 2022-06 | First GitHub build bot script | `master` |
+| 2026-10 | Real3D PRO-1000 emulation and `wnaspi32.dll` | `master` |
+| 2026-10 | Sega Model 1 emulation | `master` |
+| 2026-11 | Sega Model 2, 2A, 2B and 2C support, and renamed to "A Sega Model Series Arcade Emulator" | `master` |
+
+## Community and Contributing
+
+<table border="0">
+  <tr>
+    <td><a href="https://discord.gg/XDd7TMMUMz"><img width="32" src="Docs/Images/Discord.svg"></a></td><td><a href="https://discord.gg/XDd7TMMUMz">Join the Discord server</a>.</td>
+  </tr>
+</table>
+
+We lost our web hosting and have no backup of the recent forum. For now, please use this GitHub page for official releases and [Discord](https://discord.gg/XDd7TMMUMz) for asking questions.
+
+> **TODO (Bart):** Decide how you want contributions and bug reports to work. Decide whether to keep the manual's requests: do not ask about ROMs, do not request features, and do not ask about release dates. Also confirm whether `supermodel.emu@gmail.com` stays as a contact.
+
+## Acknowledgments
+
+> **TODO (Bart):** Migrate the thank-you list from `Docs/README.txt` section 15 (line 2115) and add recent contributors. Until the third-party notices move to their own file, keep them in the manual, because 59 source files point there.
+
+## License
+
+Supermodel is distributed under the terms of the [GNU General Public License](Docs/LICENSE.txt), version 3 or later.
+
+Parts of it, mainly the Sega Model 1 and Model 2 support, are based on code from [MAME](https://www.mamedev.org) by Aaron Giles, Andreas Naive, Angelo Salese, Ariane Fugmann, David Haywood, ElSemi, Ernesto Corvi, Farfetch'd, Matthew Daniels, Miguel Angel Horna, Morten Shearman Kirkegaard, Olivier Galibert, Peter Wilhelmsen, R. Belmont, Robbbert, Samuel Neves, smf and Ville Linde. Their code was made available under the BSD 3-Clause License: the full notice is in the Acknowledgments section of [Docs/README.txt](Docs/README.txt).
