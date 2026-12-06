@@ -254,6 +254,11 @@ private:
   uint8_t  m_analog[8] = { 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80 };   // A/D inputs (Multi 32: 4-7 in the second bank)
   uint8_t  m_analogBank = 0;            // Multi 32: channels 2 and 3 from the second bank
   uint32_t m_random = 0x9D14ABD7;       // MAME's running_machine rand seed
+
+  // The 315-5385's memory timing registers (E00000-E0000F): a 2-bit code per
+  // address megabyte, the length of the V60's bus cycles there
+  uint8_t  m_memTiming[16] = {};
+  void     SetMemTiming(unsigned megabyte, uint8_t code);
   uint8_t  m_ppiControl = 0x9B;         // 8255 (4-player board): all ports input
   uint8_t  m_ppiOutput[3] = { 0, 0, 0 }; // 8255: the output latches of ports A-C
   uint8_t  m_extraPorts[3] = { 0xFF, 0xFF, 0xFF };   // EXTRA1-3 (active low)

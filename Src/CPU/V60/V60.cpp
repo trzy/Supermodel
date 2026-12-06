@@ -215,6 +215,7 @@ uint64_t CV60::Space::read_n(uint32_t a, unsigned nbytes)
 		return nbytes >= 8 ? ~uint64_t(0) : ((uint64_t(1) << (nbytes * 8)) - 1);
 	if (a & 1)
 	{
+		Cycle(a);
 		r = bus->Read8(a & V60_ADDR_MASK);
 		shift = 8;
 		a++;
@@ -222,13 +223,17 @@ uint64_t CV60::Space::read_n(uint32_t a, unsigned nbytes)
 	}
 	while (nbytes >= 2)
 	{
+		Cycle(a);
 		r |= uint64_t(bus->Read16(a & V60_ADDR_MASK)) << shift;
 		shift += 16;
 		a += 2;
 		nbytes -= 2;
 	}
 	if (nbytes)
+	{
+		Cycle(a);
 		r |= uint64_t(bus->Read8(a & V60_ADDR_MASK)) << shift;
+	}
 	return r;
 }
 
@@ -238,6 +243,7 @@ void CV60::Space::write_n(uint32_t a, unsigned nbytes, uint64_t d)
 		return;
 	if (a & 1)
 	{
+		Cycle(a);
 		bus->Write8(a & V60_ADDR_MASK, uint8_t(d));
 		d >>= 8;
 		a++;
@@ -245,24 +251,34 @@ void CV60::Space::write_n(uint32_t a, unsigned nbytes, uint64_t d)
 	}
 	while (nbytes >= 2)
 	{
+		Cycle(a);
 		bus->Write16(a & V60_ADDR_MASK, uint16_t(d));
 		d >>= 16;
 		a += 2;
 		nbytes -= 2;
 	}
 	if (nbytes)
+	{
+		Cycle(a);
 		bus->Write8(a & V60_ADDR_MASK, uint8_t(d));
+	}
 }
 
 uint8_t CV60::Space::read_byte(uint32_t a)
 {
-	return bus ? bus->Read8(a & V60_ADDR_MASK) : 0xff;
+	if (!bus)
+		return 0xff;
+	Cycle(a);
+	return bus->Read8(a & V60_ADDR_MASK);
 }
 
 uint16_t CV60::Space::read_word_unaligned(uint32_t a)
 {
 	if (bus && !(a & 1))
+	{
+		Cycle(a);
 		return bus->Read16(a & V60_ADDR_MASK);
+	}
 	return uint16_t(read_n(a, 2));
 }
 
@@ -285,7 +301,10 @@ uint64_t CV60::Space::read_qword_unaligned(uint32_t a)
 void CV60::Space::write_byte(uint32_t a, uint8_t d)
 {
 	if (bus)
+	{
+		Cycle(a);
 		bus->Write8(a & V60_ADDR_MASK, d);
+	}
 }
 
 void CV60::Space::write_word_unaligned(uint32_t a, uint16_t d)
@@ -320,25 +339,42 @@ inline const UINT8 *CV60::FetchPtr(uint32_t a, unsigned n) const
 	return nullptr;
 }
 
+// (Bus timing: the instruction's length is where its fetches end; its bytes
+// are timed by the prefetch queue model, so a fetch through the bus is not a
+// data cycle)
+#define OP_FETCHED(a, n)	do { if (m_timed && (a) + (n) - m_PPC > m_fetchEnd - m_PPC) m_fetchEnd = (a) + (n); } while (0)
+
 uint8_t CV60::OpRead8(uint32_t a)
 {
+	OP_FETCHED(a, 1);
 	if (const UINT8 *p = FetchPtr(a, 1))
 		return p[0];
-	return m_program->read_byte(a);
+	const int saved = m_busClocks;
+	const uint8_t r = m_program->read_byte(a);
+	m_busClocks = saved;
+	return r;
 }
 
 uint16_t CV60::OpRead16(uint32_t a)
 {
+	OP_FETCHED(a, 2);
 	if (const UINT8 *p = FetchPtr(a, 2))
 		return uint16_t(p[0] | (p[1] << 8));
-	return m_program->read_word_unaligned(a);
+	const int saved = m_busClocks;
+	const uint16_t r = m_program->read_word_unaligned(a);
+	m_busClocks = saved;
+	return r;
 }
 
 uint32_t CV60::OpRead32(uint32_t a)
 {
+	OP_FETCHED(a, 4);
 	if (const UINT8 *p = FetchPtr(a, 4))
 		return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
-	return m_program->read_dword_unaligned(a);
+	const int saved = m_busClocks;
+	const uint32_t r = m_program->read_dword_unaligned(a);
+	m_busClocks = saved;
+	return r;
 }
 
 void CV60::FatalError(const char *fmt, ...)
@@ -581,6 +617,17 @@ uint32_t CV60::v60_update_psw_for_exception(int is_interrupt, int target_level)
 // Addressing mode decoding functions
 #include "am.hxx"
 
+// Bus timing: the execution unit's clocks of an instruction, where NEC gave
+// them (see execute_run())
+#define EXEC_CLOCKS(n)	(m_execClocks = (n))
+static inline int PopCount32(uint32_t v)
+{
+	int n = 0;
+	for (; v; v &= v - 1)
+		n++;
+	return n;
+}
+
 // Opcode functions
 #include "op12.hxx"
 #include "op2.hxx"
@@ -674,6 +721,27 @@ void CV60::AttachBus(IBus *mem, IBus *io)
 {
 	m_programSpace.bus = mem;
 	m_ioSpace.bus = io;
+}
+
+void CV60::SetBusTiming(const uint8_t clocks[16])
+{
+	const bool was = m_timed;
+	m_timed = clocks != nullptr;
+	if (m_timed)
+		std::memcpy(m_busTable, clocks, sizeof(m_busTable));
+	if (was && m_timed)
+		return;   // (a change of table: the instruction in progress goes on)
+	// (I/O cycles take the timing of their port's megabyte, as the MiSTer
+	// core's s32_v60bus.sv has it)
+	for (Space *space : { &m_programSpace, &m_ioSpace })
+	{
+		space->clocks = m_timed ? m_busTable : nullptr;
+		space->busClocks = &m_busClocks;
+	}
+	m_busClocks = 0;
+	m_execClocks = 0;
+	m_queueBytes = 0;
+	m_queueIdle = 0;
 }
 
 void CV60::SetFetchRegion(UINT32 base, UINT32 size, const UINT8 *ptr)
@@ -906,10 +974,119 @@ void CV60::SetNMILine(bool asserted)
 	}
 }
 
-// Actual cycles / instruction is unknown
+// Bus timing (SetBusTiming). An instruction costs:
+//
+//   - the clocks its bytes wait for: the prefetch queue holds 16 bytes and
+//     fills a 16-bit word at a time, in the bus cycles of the code's
+//     megabyte, while the execution unit is busy and the bus is free (the
+//     V60 Programmer's Reference p.1-18: it loads the queue "during idle bus
+//     periods"); every jump flushes it (uPD70616 data sheet p.18), so a
+//     jump's target is fetched on demand;
+//   - the execution unit's clocks: NEC's figures where they exist (the V70
+//     column of Komoto, Saito and Mine, "Overview of 32-bit V-Series
+//     Microprocessor", J. Information Processing 13(2) 1990, Tables 4 and
+//     5, less their bus cycles, as the MiSTer core's v60.sv has them; the V60
+//     and V70 share the execution unit), else EXEC_DEFAULT;
+//   - its data bus cycles (the core waits for them; the queue does not fill
+//     meanwhile).
+//
+// An accepted interrupt costs 155 clocks besides its bus cycles (NEC's 165
+// "until handler exec", less five V70 bus cycles).
+//
+// EXEC_DEFAULT: NEC rated the V60 at 3.5 MIPS at 16 MHz, about 4.6 clocks
+// an instruction with the bus cycles included; the shortest instructions
+// take fewer.
+static constexpr int EXEC_DEFAULT = 4;
+static constexpr int EXEC_INTERRUPT = 155;
+
+int CV60::TimedCost(uint32_t pc, bool irq)
+{
+	int len = 0;
+	int exec = EXEC_INTERRUPT;
+	if (!irq)
+	{
+		len = int(m_fetchEnd - m_PPC);
+		len = len < 1 ? 1 : (len > 24 ? 24 : len);
+		exec = m_execClocks ? m_execClocks : EXEC_DEFAULT;
+	}
+	const int fetch = m_busTable[(m_PPC >> 20) & 15];
+	int cost = 0;
+
+	// wait for the instruction's bytes
+	if (m_queueBytes < len)
+	{
+		const int words = (len - m_queueBytes + 1) >> 1;
+		cost += words * fetch;
+		m_queueBytes += words * 2;
+	}
+	m_queueBytes -= len;
+
+	// the queue fills while the execution unit works
+	m_queueIdle += exec;
+	if (fetch > 0)
+	{
+		int words = m_queueIdle / fetch;
+		const int room = (16 - m_queueBytes) >> 1;
+		if (words > room)
+			words = room;
+		if (words > 0)
+		{
+			m_queueBytes += words * 2;
+			m_queueIdle -= words * fetch;
+		}
+	}
+	if (m_queueBytes >= 15)
+		m_queueIdle = 0;   // (a full queue doesn't bank bus time)
+
+	cost += exec + m_busClocks;
+	m_busClocks = 0;
+	m_execClocks = 0;
+
+	// a jump (or the interrupt) flushes the queue
+	if (irq || PC != pc)
+	{
+		m_queueBytes = -int(PC & 1);
+		m_queueIdle = 0;
+	}
+	return cost;
+}
+
+void CV60::TimedTryIRQ()
+{
+	const uint32_t before = PC;
+	m_busClocks = 0;
+	v60_try_irq();
+	if (PC != before)
+		m_icount -= TimedCost(PC, true);
+	else
+		m_busClocks = 0;
+}
 
 void CV60::execute_run()
 {
+	if (m_timed)
+	{
+		if (m_irq_line != CLEAR_LINE)
+			TimedTryIRQ();
+		while (m_icount > 0)
+		{
+			m_PPC = PC;
+			if (m_trace)
+				m_trace(PC);
+			m_busClocks = 0;
+			m_execClocks = 0;
+			m_fetchEnd = PC;
+			const uint32_t inc = (this->*s_OpCodeTable[OpRead8(PC)])();
+			PC += inc;
+			int len = int(m_fetchEnd - m_PPC);
+			len = len < 1 ? 1 : (len > 24 ? 24 : len);
+			m_icount -= TimedCost(m_PPC + uint32_t(len), false);
+			if (m_irq_line != CLEAR_LINE)
+				TimedTryIRQ();
+		}
+		return;
+	}
+
 	if (m_irq_line != CLEAR_LINE)
 		v60_try_irq();
 

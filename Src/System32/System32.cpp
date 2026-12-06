@@ -743,9 +743,37 @@ void CSystem32::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
       if (mask & 0xFF00) IntControlWrite(o + 1, uint8_t(data >> 8));
     }
     break;   // (D80000-DFFFFF: random number seed, ignored)
+  case 0xE:
+    if (addr < 0xE00010)
+    {
+      if (mask & 0x00FF) SetMemTiming(addr & 0xF, uint8_t(data));
+      if (mask & 0xFF00) SetMemTiming((addr & 0xF) + 1, uint8_t(data >> 8));
+    }
+    break;
   default:
     break;
   }
+}
+
+void CSystem32::SetMemTiming(unsigned megabyte, uint8_t code)
+{
+  // The V60's bus cycles in each megabyte, from the 315-5385's code (s32tech,
+  // "Memory timing": 0 moderate, 1 short, 2 moderate, 3 long; "the length of
+  // the wait state portion of a V60 bus access cycle"). The uPD70616 data
+  // sheet has a standard cycle of four clocks and a short one of three; the
+  // 315-5385 drives the V60's BMODE and wait inputs. Long as one wait state
+  // more is the MiSTer core's reading (s32_v60bus.sv), which puts two real
+  // Golden Axe 2 boards' attract load times about right (2.0x MAME's flat 8
+  // clocks an instruction, against 1.7-2.4x on footage). Multi 32: the V70
+  // has a 32-bit bus with two-clock cycles, which this model doesn't do; it
+  // keeps the flat 8.
+  m_memTiming[megabyte & 15] = code & 3;
+  if (m_multi32)
+    return;
+  uint8_t clocks[16];
+  for (unsigned i = 0; i < 16; i++)
+    clocks[i] = m_memTiming[i] == 1 ? 3 : (m_memTiming[i] == 3 ? 5 : 4);
+  m_v60.SetBusTiming(clocks);
 }
 
 UINT8 CSystem32::Read8(UINT32 addr)
@@ -1853,6 +1881,10 @@ void CSystem32::Reset(void)
   m_ppiControl = 0x9B;
   m_ppiOutput[0] = m_ppiOutput[1] = m_ppiOutput[2] = 0;
 
+  // the memory timing codes as the games write them (Golden Axe 2, Spider-Man)
+  static const uint8_t timing[16] = { 0, 0, 3, 2, 2, 0, 0, 2, 0, 0, 0, 0, 3, 2, 0, 0 };
+  for (unsigned i = 0; i < 16; i++)
+    SetMemTiming(i, timing[i]);
   m_v60.Reset();
   m_z80.Reset();
   if (m_hasV25)
@@ -1910,6 +1942,8 @@ void CSystem32::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_random);
   SaveState->Write(m_frameNumber);
   m_v60.SaveState(SaveState, Block("System 32 V60").c_str());
+  SaveState->NewBlock(Block("System 32 memory timing").c_str(), __FILE__);
+  SaveState->Write(m_memTiming, sizeof(m_memTiming));
   m_z80.SaveState(SaveState, Block("System 32 Z80").c_str());
   m_ym[0]->SaveState(SaveState, Block("System 32 YM3438 1").c_str());
   if (m_ym[1])
@@ -2002,6 +2036,13 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_random);
   SaveState->Read(m_frameNumber);
   m_v60.LoadState(SaveState, Block("System 32 V60").c_str());
+  if (Result::OKAY == SaveState->FindBlock(Block("System 32 memory timing").c_str()))
+  {
+    uint8_t timing[16];
+    SaveState->Read(timing, sizeof(timing));
+    for (unsigned i = 0; i < 16; i++)
+      SetMemTiming(i, timing[i]);
+  }
   m_z80.LoadState(SaveState, Block("System 32 Z80").c_str());
   m_ym[0]->LoadState(SaveState, Block("System 32 YM3438 1").c_str());
   if (m_ym[1])

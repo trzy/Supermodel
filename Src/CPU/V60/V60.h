@@ -124,8 +124,19 @@ public:
 	// MAME execute_run(): runs until the cycle budget is used up (8 cycles per instruction,
 	// MAME's "average"), or the timeslice is aborted. Returns cycles actually executed
 	// (can exceed 'cycles' by up to 7 because of the fixed 8-cycle charge, exactly as MAME
-	// overshoots m_icount).
+	// overshoots m_icount; with SetBusTiming, by up to one instruction's or interrupt's
+	// clocks).
 	int Run(int cycles);
+
+	// Bus timing (opt-in; System 32). With it, Run() counts clocks instead of
+	// the flat 8 per instruction: every 16-bit bus cycle costs its address
+	// megabyte's clocks (clocks[addr >> 20], set by the host from its wait
+	// state hardware), instruction bytes come through a model of the 16 byte
+	// prefetch queue (filled while the execution unit is busy, flushed by a
+	// jump), and the execution unit's own clocks are NEC's figures where they
+	// are known (see execute_run()). nullptr turns it off. The table is
+	// copied.
+	void SetBusTiming(const uint8_t clocks[16]);
 
 	// Cycles executed so far in the current Run() (0 outside Run()): with the
 	// cycles of earlier Run()s, the CPU's local time, as MAME's machine().time()
@@ -191,6 +202,9 @@ private:
 	{
 	public:
 		IBus *bus = nullptr;
+		const uint8_t *clocks = nullptr;  // bus timing: clocks per bus cycle, per megabyte
+		int *busClocks = nullptr;         // ... added up here
+		void Cycle(uint32_t a) { if (clocks) *busClocks += clocks[(a >> 20) & 15]; }
 		uint8_t  read_byte(uint32_t a);
 		uint16_t read_word_unaligned(uint32_t a);
 		uint32_t read_dword(uint32_t a);
@@ -244,6 +258,17 @@ private:
 	bool m_fatal;
 	int m_cyclesStolen;
 	int m_runCycles = 0;	// the cycles requested of the current Run()
+
+	// bus timing (SetBusTiming)
+	bool    m_timed = false;
+	uint8_t m_busTable[16] = {};
+	int     m_busClocks = 0;    // data bus cycle clocks of the instruction
+	int     m_execClocks = 0;   // its execution unit clocks (EXEC_CLOCKS), 0 = the default
+	uint32_t m_fetchEnd = 0;    // the end of its bytes (opcode fetches)
+	int     m_queueBytes = 0;   // prefetch queue: bytes valid at PC (-1: a jump to an odd address)
+	int     m_queueIdle = 0;    // bus clocks free for prefetching, not yet used
+	int     TimedCost(uint32_t pc, bool irq);   // pc: where it goes on without a jump
+	void    TimedTryIRQ();
 	std::vector<std::pair<int, int>> m_pendingInputs;
 
 	// ---- MAME v60_device state ----

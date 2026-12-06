@@ -483,6 +483,7 @@ uint32_t CV60::opPOPM()
 
 	// Read the bit register list
 	m_amlength1 = ReadAM();
+	EXEC_CLOCKS(20 + 5 * PopCount32(m_amout));
 
 	for (i = 0;i < 31;i++)
 		if (m_amout & (1 << i))
@@ -509,6 +510,7 @@ uint32_t CV60::opPUSHM()
 
 	// Read the bit register list
 	m_amlength1 = ReadAM();
+	EXEC_CLOCKS(14 + 4 * PopCount32(m_amout));
 
 	if (m_amout & (1 << 31))
 	{
