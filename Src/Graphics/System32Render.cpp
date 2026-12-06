@@ -78,13 +78,13 @@ void main(void)
 // Preceded by "#version" and "#define UPSCALEMODE n".
 static const char s_mixFragmentShader[] = R"glsl(
 
-uniform sampler2DArray layers;            // TEXT, NBG0-3, BITMAP, BACKGROUND (slice 6)
+uniform sampler2DArray layers;            // TEXT, NBG0-3, BITMAP, BACKGROUND (slice 6), pen flags (slice 7, read unfiltered)
 uniform usampler2D     sprTaps;           // sprite frame buffer: the four raw source pixels around each output pixel
 uniform sampler2D      sprWeights;        // ...and the bilinear weights between them
 uniform vec2  sprScale;                   // its pixels per native pixel
 uniform usamplerBuffer palette;           // 0x4000 x 16 bit
 uniform vec2  nativeSize;                 // width, 224
-uniform ivec4 order[128];                 // [group * 8 + i]: slice (7 = sprites), palette base, mixshift | coloroffs << 4 | sprblendmask << 8 | sprabove << 24, blendmask
+uniform ivec4 order[128];                 // [group * 8 + i]: slice (7 = sprites), palette base, mixshift | coloroffs << 4 | sprblendmask << 8 | sprabove << 24, blendmask | penpri << 8
 uniform ivec2 sprPal[16];                 // per sprite group: palette base, mixshift
 uniform ivec4 sprParams;                  // group shift, group mask, shadow mask, pixel mask
 uniform int   sprShadow;
@@ -99,6 +99,7 @@ const int SPRITES = 7;
 const int BACKGROUND = 6;
 
 ivec2 p;
+const int PENFLAGS = 7;                   // the slice of the layers' pen 8-F flags (bit n of red: slice n)
 int sprpix;                               // the sprite pixel (priority group, shadow bits)
 vec3 sprRGB;                              // and its colour
 
@@ -269,10 +270,27 @@ void main(void)
   vec3 rgb;
   int first = FindPixel(group, 0, rgb, shadow);
   ivec4 fe = order[group * 8 + first];
+
+  // pen priority (CSystem32Video::MixLine): a layer's pens 8-F beat the
+  // sprites of its priority, the layers it applies to marked (bit 8 of .w)
+  if (fe.x == SPRITES)
+  {
+    vec3 lrgb;
+    int lshadow = shadow;
+    int l = FindPixel(group, first + 1, lrgb, lshadow);
+    ivec4 le = order[group * 8 + l];
+    if ((le.w & 0x100) != 0 && le.x != SPRITES && le.x != BACKGROUND &&
+        ((int(round(texelFetch(layers, ivec3(p, PENFLAGS), 0).r * 255.0)) >> le.x) & 1) != 0)
+    {
+      first = l;
+      fe = le;
+      rgb = lrgb;
+    }
+  }
   rgb += vec3(rgbOffs[(fe.z >> 4) & 3]);
 
   // blending with the next layer down
-  if (fe.w != 0)
+  if ((fe.w & 0xff) != 0)
   {
     vec3 rgb2;
     int second = FindPixel(group, first + 1, rgb2, shadow);
@@ -576,7 +594,7 @@ bool CSystem32Render::InitGPU()
   const GLint filter = m_upscaleMode == UpscaleMode::Nearest ? GL_NEAREST : GL_LINEAR;
   glGenTextures(1, &m_layers);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_layers);
-  glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 320, 224, GPUFrame::NUM_LAYERS, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
+  glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 320, 224, GPUFrame::NUM_SLICES, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
   m_layersWidth = 320;
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, filter);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, filter);
@@ -789,18 +807,18 @@ void CSystem32Render::DrawGPUFrame(const GPUFrame &f, SpriteState &s, bool flipY
   glBindFramebuffer(GL_FRAMEBUFFER, drawFBO);
   glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 
-  if (!f.displayEnable || !f.palette || f.layers.size() < size_t(GPUFrame::NUM_LAYERS) * f.width * 224)
+  if (!f.displayEnable || !f.palette || f.layers.size() < size_t(GPUFrame::NUM_SLICES) * f.width * 224)
     return;
 
   glActiveTexture(GL_TEXTURE0 + UNIT_LAYERS);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_layers);
   if (f.width != m_layersWidth)   // the texture is the frame's size, so the filters clamp at its edges
   {
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, f.width, 224, GPUFrame::NUM_LAYERS, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, f.width, 224, GPUFrame::NUM_SLICES, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
     m_layersWidth = f.width;
   }
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, f.width, 224, GPUFrame::NUM_LAYERS, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, f.layers.data());
+  glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, f.width, 224, GPUFrame::NUM_SLICES, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, f.layers.data());
   glActiveTexture(GL_TEXTURE0 + UNIT_TAPS);
   glBindTexture(GL_TEXTURE_2D, s.taps[s.front]);
   glActiveTexture(GL_TEXTURE0 + UNIT_WEIGHTS);

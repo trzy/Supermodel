@@ -125,6 +125,7 @@ private:
     int groupShift, groupMask, shadowMask, pixMask, shadow;
     int rgboffs[3][3];
     int blendfactor;
+    bool penPriority;           // a layer's pens 8-F beat sprites of its priority (MixLine)
   };
   void ComputeMixer(uint8_t enablemask, Mixer &m) const;
   uint16_t LayerColor(const MixerLayer &l, int pix) const;
