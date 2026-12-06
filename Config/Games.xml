@@ -1496,7 +1496,7 @@
         <input type="vehicle" />
         <input type="vr4" />
         <input type="shiftupdown" />
-        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
