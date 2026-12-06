@@ -84,7 +84,7 @@ uniform sampler2D      sprWeights;        // ...and the bilinear weights between
 uniform vec2  sprScale;                   // its pixels per native pixel
 uniform usamplerBuffer palette;           // 0x4000 x 16 bit
 uniform vec2  nativeSize;                 // width, 224
-uniform ivec4 order[128];                 // [group * 8 + i]: slice (7 = sprites), palette base, mixshift | coloroffs << 4 | sprblendmask << 8, blendmask
+uniform ivec4 order[128];                 // [group * 8 + i]: slice (7 = sprites), palette base, mixshift | coloroffs << 4 | sprblendmask << 8 | sprabove << 24, blendmask
 uniform ivec2 sprPal[16];                 // per sprite group: palette base, mixshift
 uniform ivec4 sprParams;                  // group shift, group mask, shadow mask, pixel mask
 uniform int   sprShadow;
@@ -280,6 +280,21 @@ void main(void)
     int laynum = se.x == SPRITES ? 6 : (se.x == BACKGROUND ? 7 : se.x);   // the hardware's layer numbers
     int sprblendmask = (fe.z >> 8) & 0xffff;
     if (((fe.w >> laynum) & 1) != 0 && (se.x != SPRITES || ((sprblendmask >> group) & 1) != 0))
+    {
+      rgb2 += vec3(rgbOffs[(se.z >> 4) & 3]);
+      rgb = (rgb * float(7 - blendFactor) + rgb2 * float(blendFactor + 1)) / 8.0;
+#if (UPSCALEMODE == 0)
+      rgb = floor(rgb);
+#endif
+    }
+  }
+  else if (fe.x == SPRITES)
+  {
+    // a sprite above a layer that blends with sprites of its priority
+    vec3 rgb2;
+    int second = FindPixel(group, first + 1, rgb2, shadow);
+    ivec4 se = order[group * 8 + second];
+    if (se.x != SPRITES && se.x != BACKGROUND && (se.z >> 24) == (fe.z >> 24))
     {
       rgb2 += vec3(rgbOffs[(se.z >> 4) & 3]);
       rgb = (rgb * float(7 - blendFactor) + rgb2 * float(blendFactor + 1)) / 8.0;

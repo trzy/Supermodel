@@ -81,7 +81,7 @@ public:
     const uint8_t *spriteROM = nullptr;   // big-endian 32-bit words
     size_t spriteROMSize = 0;
     int order[16 * 8][4] = {};            // per sprite group from the top: slice (SPRITES for the sprites), palette base,
-                                          // mixshift | coloroffs << 4 | sprblendmask << 8, blendmask
+                                          // mixshift | coloroffs << 4 | sprblendmask << 8 | sprabove << 24, blendmask
     int numEntries = 0;
     int groupShift = 15, groupMask = 1, shadowMask = 0, pixMask = 0, shadow = 0;
     int rgbOffs[3][3] = {};

@@ -116,6 +116,7 @@ private:
     uint8_t  effpri;        // effective priority = (priority << 3) | layer priority
     uint8_t  mixshift;      // shift from the control register
     uint8_t  coloroffs;     // colour offset index
+    uint8_t  sprabove;      // a layer: priority + 1 of the sprites above it that blend with it (0 = none); the sprites: their priority + 1
   };
   struct Mixer
   {
