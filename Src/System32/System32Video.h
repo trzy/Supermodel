@@ -93,7 +93,7 @@ private:
   // colour << 4, else NO_PEN0)
   static constexpr uint16_t NO_PEN0 = 0xFFFF;
   void ClipLine(int y, int width, bool enable, bool clipout, int clipmask, bool *draw) const;
-  uint16_t TilePixel(unsigned page, unsigned bank, int x, int y) const;
+  uint16_t TilePixel(unsigned page, unsigned bank, int x, int y, bool *bit13 = nullptr) const;
   void GetPages(int bgnum, uint8_t tilebankExternal, unsigned pages[4], unsigned &bank) const;
   void DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst, uint16_t *pen0);
   void DrawRowscrollLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst, uint16_t *pen0);

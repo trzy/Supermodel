@@ -173,12 +173,15 @@ void CSystem32Video::TilemapFlips(int bgnum, bool &flipx, bool &flipy) const
   flipy = (layerFlip && !prohibitFlipY) ? !globalFlip : globalFlip;
 }
 
-// A pixel of a tilemap page (32x16 tiles of 16x16, 512x256 pixels)
-uint16_t CSystem32Video::TilePixel(unsigned page, unsigned bank, int x, int y) const
+// A pixel of a tilemap page (32x16 tiles of 16x16, 512x256 pixels); bit13 (if
+// given) receives bit 13 of the tile's name word (see OpaquePens)
+uint16_t CSystem32Video::TilePixel(unsigned page, unsigned bank, int x, int y, bool *bit13) const
 {
   x &= 0x1FF;
   y &= 0xFF;
   const uint16_t data = m_mem.videoRAM[((page & 0x7F) << 9) | ((y >> 4) << 5) | (x >> 4)];
+  if (bit13)
+    *bit13 = BIT(data, 13);
   const unsigned code = (bank << 13) | (data & 0x1FFF);
   int px = x & 15, py = y & 15;
   if (BIT(data, 14))
@@ -259,9 +262,10 @@ void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankE
       continue;
     }
     const int col = (srcx >> 20) & 0x3FF;
-    const uint16_t pix = TilePixel(rowPages[(col >> 9) & 1], bank, col, row);
+    bool bit13 = false;
+    const uint16_t pix = TilePixel(rowPages[(col >> 9) & 1], bank, col, row, &bit13);
     dst[x] = (pix & 0x0F) ? pix : 0;
-    pen0[x] = (pix & 0x0F) ? NO_PEN0 : pix;
+    pen0[x] = ((pix & 0x0F) || !bit13) ? NO_PEN0 : pix;   // only tiles with bit 13 can be opaque
   }
 }
 
@@ -304,9 +308,10 @@ void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tile
       pen0[x] = NO_PEN0;
       continue;
     }
-    const uint16_t pix = TilePixel(rowPages[(srcx >> 9) & 1], bank, srcx, srcy);
+    bool bit13 = false;
+    const uint16_t pix = TilePixel(rowPages[(srcx >> 9) & 1], bank, srcx, srcy, &bit13);
     dst[x] = (pix & 0x0F) ? pix : 0;
-    pen0[x] = (pix & 0x0F) ? NO_PEN0 : pix;
+    pen0[x] = ((pix & 0x0F) || !bit13) ? NO_PEN0 : pix;   // only tiles with bit 13 can be opaque
   }
 }
 
@@ -1009,17 +1014,23 @@ uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
 // stays in front of it, the theory in MAME's open questions. On the zoom
 // layers (NBG0-1) it also hides the tilemap layers below it that aren't opaque
 // themselves, and a pixel of value 0 (colour 0, pen 0) stays transparent. The
-// sprites, at any priority, stay in front.
-//  - Dark Edge sets $800 for its skies, which have black holes otherwise,
-//    Rad Rally $800 while driving (the mirror), Dragon Ball Z $400/$C00, Title
-//    Fight $C00 (value 0 pixels opaque: its stats screen's black background).
+// sprites, at any priority, stay in front. Only tiles with bit 13 of the name
+// word set have opaque pens 0 (as the MiSTer core).
+//  - Dark Edge sets $800, but the sky of its snowy night stage (NBG3 pen 0,
+//    dark grey) has no tiles with bit 13: the PCB shows the light background
+//    there, around the skyline and the airship.
+//  - Rad Rally sets $800 while driving (the mirror), Dragon Ball Z $400/$C00,
+//    Title Fight $C00 (value 0 pixels opaque: its stats screen's black
+//    background).
 //  - Rad Rally's course select sets $200: NBG1's pen 0 fills holes in the
 //    pictures and hides NBG3's message (below the scrolling one) in the night
 //    picture's sky.
 //  - SegaSonic's how to play screen sets $A00: the PCB shows the background
 //    in the top left, where NBG1 is value 0 (palette entry 0 is orange). Its
 //    island map sets $B00: NBG0 (the water and the island) shows through NBG1's
-//    pen 0 around the island's pieces, which is debug green.
+//    pen 0 around the island's pieces, which is debug green, and where both
+//    are pen 0 the PCB shows the (brown) background, not specks of NBG1's
+//    green: no tile of either has bit 13.
 //  - Hard Dunk sets $F00: its title text boxes are NBG0-1 pen 0, behind the
 //    sprites, and its title text is on NBG0, below NBG2's value 0 pen 0.
 // under[x] is the palette entry of the highest priority opaque pen 0, or
