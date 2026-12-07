@@ -65,11 +65,10 @@
 
 ## Overview
 
-> **TODO (Bart):** Rewrite for the Model Series. The current README's overview (below) still describes Model 3 only. `Config/Games.xml` now defines 10 Model 1, 90 Model 2, 62 Model 3 and 56 System 32 ROM sets, plus the Real3D PRO-1000.
+**Supermodel** emulates Sega's trailblazing series of polygon-based arcade platforms from the 1990's: Model 1, Model 2, and Model 3. Relive state-of-art 3D arcade gaming as it existed from 1992 to 1999. It uses OpenGL,
+[SDL2](https://libsdl.org), and can run on Windows, Linux, and macOS. It also supports network play on low-latency network connections. The source code is freely available under the terms of the [GNU General Public License](Docs/LICENSE.txt).
 
-**Supermodel** emulates Sega's Model 3 arcade platform, allowing you to relive state-of-the-art 3D arcade gaming as it existed from 1996 through 1999. It uses OpenGL, [SDL2](https://libsdl.org), and can run on Windows, Linux, and macOS. It also supports network play on low-latency network connections. The source code is freely available under the terms of the [GNU General Public License](Docs/LICENSE.txt).
-
-The aim of the Supermodel project is to develop an emulator that is both accurate and playable. As with virtually all arcade hardware, no public documentation for the Model 3 platform exists. What is known so far has been painstakingly reverse engineered from scratch.
+The aim of the Supermodel project is to develop an emulator that is accurate and playable with quality of life enhancements that do not compromise the original experience. Supermodel began as an emulator for Sega Model 3, which was painstakingly reverse engineered from scratch over *decades*. Since then, Supermodel has grown to encompass the rest of the Model series -- Model 1 and 2 -- based on [MAME's](https://www.mamedev.org/) work. As a bonus, it also emulates two closely related platforms, the Real3D PRO-1000 image generator (upon which Model 3 is based), and Sega System 32, which shares a CPU in common with Model 1.
 
 ## The Hardware
 
