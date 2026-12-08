@@ -2014,7 +2014,12 @@ void CModel2::UpdateInputs(void)
     // is the height lever (reversed about the centre, so up raises it)
     m_analog[0] = steer;
     m_analog[1] = accel;
-    m_analog[2] = m_inputs->heightLever ? uint8_t(std::min(0xFF, 0x100 - int(m_inputs->heightLever->value))) : 0x80;
+    // Clamp the lever to 2E-EB (channel 2 then reads 15-D2). Without the
+    // clamp, the barrel moves erratically when it reaches its limits: it can
+    // go back up and stay up. This range is a guess, not verified against
+    // the arcade machine
+    int clampedLever = m_inputs->heightLever ? std::clamp(int(m_inputs->heightLever->value), 0x2E, 0xEB) : 0x80;
+    m_analog[2] = uint8_t(0x100 - clampedLever);
     in0 |= sw(m_inputs->vr[0]) ? 0x20 : 0;
     in0 |= sw(m_inputs->vr[1]) ? 0x40 : 0;
     in0 |= sw(m_inputs->vr[2]) ? 0x80 : 0;
