@@ -35,6 +35,12 @@
     <Filter Include="Header Files\Model1">
       <UniqueIdentifier>{eb70be3c-038b-4311-98aa-220533f8f7a4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\System32">
+      <UniqueIdentifier>{6b2f3a1e-5c4d-4e8f-9a1b-32c0de5a7f10}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\System32">
+      <UniqueIdentifier>{8d4e5b2f-6a3c-4f9e-8b2c-43d1ef6b8a21}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\Model2">
       <UniqueIdentifier>{23e87649-ced2-4c70-b012-029fe8275e6d}</UniqueIdentifier>
     </Filter>
@@ -260,6 +266,18 @@
     <ClCompile Include="..\Src\Model1\I8251.cpp">
       <Filter>Source Files\Model1</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\System32\System32.cpp">
+      <Filter>Source Files\System32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\System32\RF5C68.cpp">
+      <Filter>Source Files\System32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\System32\System32Video.cpp">
+      <Filter>Source Files\System32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\System32\System32Comm.cpp">
+      <Filter>Source Files\System32</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\Model1\YM3438.cpp">
       <Filter>Source Files\Model1</Filter>
     </ClCompile>
@@ -267,6 +285,9 @@
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\V60\V60Disasm.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\V25\V25.cpp">
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\MB86233\MB86233.cpp">
@@ -279,6 +300,9 @@
       <Filter>Source Files\Sound</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\Graphics\Model1Render.cpp">
+      <Filter>Source Files\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\Graphics\System32Render.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opn.cpp">
@@ -760,6 +784,18 @@
     <ClInclude Include="..\Src\Model1\I8251.h">
       <Filter>Header Files\Model1</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\System32\System32.h">
+      <Filter>Header Files\System32</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\System32\RF5C68.h">
+      <Filter>Header Files\System32</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\System32\System32Video.h">
+      <Filter>Header Files\System32</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\System32\System32Comm.h">
+      <Filter>Header Files\System32</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\Model1\YM3438.h">
       <Filter>Header Files\Model1</Filter>
     </ClInclude>
@@ -767,6 +803,24 @@
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\V60\V60Disasm.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\V25\V25.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\V25\endianness.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\V25\necea.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\V25\necmacro.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\V25\necmodrm.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\V25\v25instr.h">
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\MB86233\MB86233.h">
@@ -779,6 +833,9 @@
       <Filter>Header Files\Sound</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Graphics\Model1Render.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\Graphics\System32Render.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm.h">

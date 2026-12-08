@@ -75,6 +75,12 @@ private:
       std::shared_ptr<CSwitchInput> shift1, std::shared_ptr<CSwitchInput> shift2, std::shared_ptr<CSwitchInput> shift3, std::shared_ptr<CSwitchInput> shift4, std::shared_ptr<CSwitchInput> shiftN, std::shared_ptr<CSwitchInput> shiftUp, std::shared_ptr<CSwitchInput> shiftDown);
 
   /*
+   * Adds a lever input (eg throttle) to this collection. Add it after its up and down inputs, so that it polls after them.
+   */
+  std::shared_ptr<CLeverInput> AddLeverInput(const char *id, const char *label, unsigned gameFlags, const char *defaultMapping,
+      std::shared_ptr<CSwitchInput> up, std::shared_ptr<CSwitchInput> down, UINT16 minVal = 0x00, UINT16 restVal = 0x00, UINT16 maxVal = 0xFF);
+
+  /*
    * Adds a lightgun trigger input to this collection.
    */
   std::shared_ptr<CTriggerInput> AddTriggerInput(const char *id, const char *label, unsigned gameFlags,
@@ -227,11 +233,19 @@ public:
   std::shared_ptr<CSwitchInput> fishingSelect;
   std::shared_ptr<CAnalogInput> fishingTension;
 
-  // Throttle lever (Wing War, Star Wars Arcade): an analog axis, or up/down
-  // keys that move the lever and leave it there
-  std::shared_ptr<CAnalogInput> throttle;
+  // Throttle lever (Wing War, Star Wars Arcade): 0-FF, starts at 0
+  std::shared_ptr<CLeverInput> throttle;
   std::shared_ptr<CSwitchInput> throttleUp;
   std::shared_ptr<CSwitchInput> throttleDown;
+
+  // Height lever (Air Rescue; Desert Tank's gun barrel): 0-FF, starts at the centre
+  std::shared_ptr<CLeverInput> heightLever;
+  std::shared_ptr<CSwitchInput> heightLeverUp;
+  std::shared_ptr<CSwitchInput> heightLeverDown;
+
+  // Desert Tank buttons
+  std::shared_ptr<CSwitchInput> desertTankMachineGun;
+  std::shared_ptr<CSwitchInput> desertTankCannon;
 
   // View buttons (Wing War)
   std::shared_ptr<CSwitchInput> flightView[4];

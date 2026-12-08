@@ -28,7 +28,11 @@
 
 #include "InputTypes.h"
 
+#include "InputSystem.h"
 #include "Supermodel.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 /*
  * CSwitchInput
@@ -174,6 +178,68 @@ void CGearShift4Input::Poll()
 	// Also the shift up/down controls can increase/decrease the gears too
 	if      (m_shiftUpInput->Pressed())   value = CInputSource::Clamp(value + 1, 0, 4);
 	else if (m_shiftDownInput->Pressed()) value = CInputSource::Clamp(value - 1, 0, 4);
+}
+
+/*
+ * CLeverInput
+ */
+CLeverInput::CLeverInput(const char *inputId, const char *inputLabel, unsigned inputGameFlags, const char *defaultMapping,
+	std::shared_ptr<CSwitchInput> upInput, std::shared_ptr<CSwitchInput> downInput, UINT16 minVal, UINT16 restVal, UINT16 maxVal) :
+	CInput(inputId, inputLabel, restVal > minVal ? INPUT_FLAGS_AXIS : INPUT_FLAGS_ANALOG, inputGameFlags, defaultMapping, restVal),
+	m_upInput(upInput), m_downInput(downInput), m_minVal(minVal), m_restVal(restVal), m_maxVal(maxVal),
+	m_pos(0), m_axisRef(restVal), m_axisActive(false)
+{
+	m_pos = ToPos(restVal);
+}
+
+// Rounds, so that a value converts to a position and back without change
+int CLeverInput::ToPos(int val) const
+{
+	val = CInputSource::Clamp(val, m_minVal, m_maxVal);
+	return (int)std::lround((double)(val - m_minVal) * POS_RANGE / (m_maxVal - m_minVal));
+}
+
+int CLeverInput::FromPos(int pos) const
+{
+	return m_minVal + (int)std::lround((double)pos * (m_maxVal - m_minVal) / POS_RANGE);
+}
+
+int CLeverInput::ReadAxis()
+{
+	int axisVal = m_restVal;
+	if (m_source != NULL && !m_source->GetValueAsAnalog(axisVal, m_minVal, m_restVal, m_maxVal))
+		axisVal = m_restVal;
+	return axisVal;
+}
+
+void CLeverInput::Poll()
+{
+	prevValue = value;
+
+	int axisVal = ReadAxis();
+	bool up = m_upInput && m_upInput->value;
+	bool down = m_downInput && m_downInput->value;
+	if (up || down)
+	{
+		float speed = GetInputSystem() ? GetInputSystem()->GetLeverSpeed() : DEFAULT_LEVER_SPEED;
+		int step = std::max(1, (int)std::lround(speed * POS_RANGE / 100.0f));
+		if (up)   m_pos += step;
+		if (down) m_pos -= step;
+		m_pos = CInputSource::Clamp(m_pos, 0, POS_RANGE);
+		m_axisActive = false;
+		m_axisRef = axisVal;
+	}
+	else
+	{
+		// The axis takes control only when it moves clearly (not on noise); after that it follows every change
+		int threshold = std::max(1, (m_maxVal - m_minVal) / 64);
+		if (m_axisActive || std::abs(axisVal - m_axisRef) > threshold)
+		{
+			m_axisActive = true;
+			m_pos = ToPos(axisVal);
+		}
+	}
+	value = FromPos(m_pos);
 }
 
 CTriggerInput::CTriggerInput(const char *inputId, const char *inputLabel, unsigned inputGameFlags,

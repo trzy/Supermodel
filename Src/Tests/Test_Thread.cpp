@@ -557,6 +557,13 @@ static void TestSoundBoardWakes()
     sound.Pause();
     sound.Resume();
   }
+
+  // The loop above may never leave the board resumed at the moment a wake
+  // arrives (seen on macOS), so give the audio thread time with it resumed
+  int64_t until = NowSeconds() + 30;
+  while (sound.Bursts() == 0 && NowSeconds() < until)
+    SleepMs(1);
+
   stopAudio = true;
   audio.join();
   sound.Stop();

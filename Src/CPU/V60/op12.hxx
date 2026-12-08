@@ -548,6 +548,7 @@ uint32_t CV60::opCMPW() /* TRUSTED (C too!)*/
 
 uint32_t CV60::opDIVB() /* TRUSTED */
 {
+	EXEC_CLOCKS(19);
 	uint8_t appb;
 	F12DecodeOperands(&CV60::ReadAM, 0,&CV60::ReadAMAddress, 0);
 
@@ -565,6 +566,7 @@ uint32_t CV60::opDIVB() /* TRUSTED */
 
 uint32_t CV60::opDIVH() /* TRUSTED */
 {
+	EXEC_CLOCKS(27);
 	uint16_t apph;
 	F12DecodeOperands(&CV60::ReadAM, 1,&CV60::ReadAMAddress, 1);
 
@@ -582,6 +584,7 @@ uint32_t CV60::opDIVH() /* TRUSTED */
 
 uint32_t CV60::opDIVW() /* TRUSTED */
 {
+	EXEC_CLOCKS(43);
 	uint32_t appw;
 	F12DecodeOperands(&CV60::ReadAM, 2,&CV60::ReadAMAddress, 2);
 
@@ -599,6 +602,7 @@ uint32_t CV60::opDIVW() /* TRUSTED */
 
 uint32_t CV60::opDIVX()
 {
+	EXEC_CLOCKS(43);
 	int32_t a, b;
 	int64_t dv;
 
@@ -650,6 +654,7 @@ uint32_t CV60::opDIVX()
 
 uint32_t CV60::opDIVUX()
 {
+	EXEC_CLOCKS(43);
 	uint32_t a, b;
 	uint64_t dv;
 
@@ -690,6 +695,7 @@ uint32_t CV60::opDIVUX()
 
 uint32_t CV60::opDIVUB() /* TRUSTED */
 {
+	EXEC_CLOCKS(19);
 	uint8_t appb;
 	F12DecodeOperands(&CV60::ReadAM, 0,&CV60::ReadAMAddress, 0);
 
@@ -706,6 +712,7 @@ uint32_t CV60::opDIVUB() /* TRUSTED */
 
 uint32_t CV60::opDIVUH() /* TRUSTED */
 {
+	EXEC_CLOCKS(27);
 	uint16_t apph;
 	F12DecodeOperands(&CV60::ReadAM, 1,&CV60::ReadAMAddress, 1);
 
@@ -722,6 +729,7 @@ uint32_t CV60::opDIVUH() /* TRUSTED */
 
 uint32_t CV60::opDIVUW() /* TRUSTED */
 {
+	EXEC_CLOCKS(43);
 	uint32_t appw;
 	F12DecodeOperands(&CV60::ReadAM, 2,&CV60::ReadAMAddress, 2);
 
@@ -1012,6 +1020,7 @@ uint32_t CV60::opMOVZHW() /* TRUSTED */
 
 uint32_t CV60::opMULB()
 {
+	EXEC_CLOCKS(11);
 	uint8_t appb;
 	uint32_t tmp;
 	F12DecodeOperands(&CV60::ReadAM, 0,&CV60::ReadAMAddress, 0);
@@ -1030,6 +1039,7 @@ uint32_t CV60::opMULB()
 
 uint32_t CV60::opMULH()
 {
+	EXEC_CLOCKS(15);
 	uint16_t apph;
 	uint32_t tmp;
 	F12DecodeOperands(&CV60::ReadAM, 1,&CV60::ReadAMAddress, 1);
@@ -1048,6 +1058,7 @@ uint32_t CV60::opMULH()
 
 uint32_t CV60::opMULW()
 {
+	EXEC_CLOCKS(23);
 	uint32_t appw;
 	uint64_t tmp;
 	F12DecodeOperands(&CV60::ReadAM, 2,&CV60::ReadAMAddress, 2);
@@ -1066,6 +1077,7 @@ uint32_t CV60::opMULW()
 
 uint32_t CV60::opMULUB()
 {
+	EXEC_CLOCKS(11);
 	uint8_t appb;
 	uint32_t tmp;
 	F12DecodeOperands(&CV60::ReadAM, 0,&CV60::ReadAMAddress, 0);
@@ -1084,6 +1096,7 @@ uint32_t CV60::opMULUB()
 
 uint32_t CV60::opMULUH()
 {
+	EXEC_CLOCKS(15);
 	uint16_t apph;
 	uint32_t tmp;
 	F12DecodeOperands(&CV60::ReadAM, 1,&CV60::ReadAMAddress, 1);
@@ -1102,6 +1115,7 @@ uint32_t CV60::opMULUH()
 
 uint32_t CV60::opMULUW()
 {
+	EXEC_CLOCKS(23);
 	uint32_t appw;
 	uint64_t tmp;
 	F12DecodeOperands(&CV60::ReadAM, 2,&CV60::ReadAMAddress, 2);
@@ -1872,6 +1886,7 @@ uint32_t CV60::opSHAH()
 
 uint32_t CV60::opSHAW()
 {
+	EXEC_CLOCKS(17);
 	uint32_t appw;
 	int8_t count;
 
@@ -2319,6 +2334,7 @@ uint32_t CV60::opXORW() /* TRUSTED (C too!) */
 
 uint32_t CV60::opMULX()
 {
+	EXEC_CLOCKS(23);
 	int32_t a, b;
 	int64_t res;
 
@@ -2354,6 +2370,7 @@ uint32_t CV60::opMULX()
 
 uint32_t CV60::opMULUX()
 {
+	EXEC_CLOCKS(23);
 	int32_t a, b;
 	uint64_t res;
 

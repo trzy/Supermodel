@@ -887,16 +887,6 @@ void CModel1::UpdateInputs(void)
     in1 |= sw(m_inputs->flightView[3]) ? 0x01 : 0;
   }
 
-  // Throttle lever: the up/down keys move it (full travel in about a second)
-  // and leave it there; an analog axis, when moved, overrides that
-  if (inputs & Game::INPUT_THROTTLE)
-  {
-    if (sw(m_inputs->throttleUp))
-      m_throttleLever = std::min(255, m_throttleLever + 5);
-    if (sw(m_inputs->throttleDown))
-      m_throttleLever = std::max(0, m_throttleLever - 5);
-  }
-
   if (inputs & Game::INPUT_SHIFTUPDOWN)
   {
     in1 |= sw(m_inputs->gearShiftDown) ? 0x10 : 0;
@@ -910,9 +900,7 @@ void CModel1::UpdateInputs(void)
     uint8_t y = m_inputs->analogJoyY ? (uint8_t) m_inputs->analogJoyY->value : 0x80;
     an[0] = 0xFF - x;
     an[1] = y;
-    unsigned throttle = (unsigned) m_throttleLever;
-    if ((inputs & Game::INPUT_THROTTLE) && m_inputs->throttle && m_inputs->throttle->value)
-      throttle = m_inputs->throttle->value;
+    unsigned throttle = (inputs & Game::INPUT_THROTTLE) && m_inputs->throttle ? m_inputs->throttle->value : 0;
     if (m_game.name.compare(0, 7, "wingwar") == 0)
     {
       // throttle (1-0xFF, idle at 1), machine gun, missile, smoke
@@ -1400,7 +1388,6 @@ void CModel1::Reset(void)
   m_lineEnd = 0;
   m_uartClockFrac = 0;
   m_ioBoardBootFrames = IO_BOARD_BOOT_FRAMES;
-  m_throttleLever = 0;
 
   // NetMerc reads the headset's position and orientation (from the Polhemus
   // tracker board) from the I/O board RAM at 80-8B: x, y, z and three angles

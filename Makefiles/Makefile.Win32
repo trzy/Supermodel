@@ -89,7 +89,7 @@ ifneq (,$(findstring cmd.exe,$(shell echo %COMSPEC%)))
 	MSYS2_ROOT ?= C:/msys64
 	SDL2_INCLUDE_DIR = $(MSYS2_ROOT)/mingw64/include/SDL2
 	SDL2_LIB_DIR = $(MSYS2_ROOT)/mingw64/lib
-	SDL2_LIBS = -lmingw32 -lSDL2main $(SDL2_LIBRARY) -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
+	SDL2_LIBS = -lmingw32 -lSDL2main $(SDL2_LIBRARY) -liconv -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
 	SDL2_CFLAGS =
 else
 	# Use a Windows path: mingw32-make's wildcard cannot resolve /mingw64.
