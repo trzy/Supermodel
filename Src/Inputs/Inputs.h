@@ -238,10 +238,14 @@ public:
   std::shared_ptr<CSwitchInput> throttleUp;
   std::shared_ptr<CSwitchInput> throttleDown;
 
-  // Height lever (Air Rescue): 0-FF, starts at the centre
+  // Height lever (Air Rescue; Desert Tank's gun barrel): 0-FF, starts at the centre
   std::shared_ptr<CLeverInput> heightLever;
   std::shared_ptr<CSwitchInput> heightLeverUp;
   std::shared_ptr<CSwitchInput> heightLeverDown;
+
+  // Desert Tank buttons
+  std::shared_ptr<CSwitchInput> desertTankMachineGun;
+  std::shared_ptr<CSwitchInput> desertTankCannon;
 
   // View buttons (Wing War)
   std::shared_ptr<CSwitchInput> flightView[4];

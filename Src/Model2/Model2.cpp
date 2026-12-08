@@ -2011,20 +2011,18 @@ void CModel2::UpdateInputs(void)
     // 0-1; channel 2 (the input test's TURRET, MAME's BRAKE) raises the gun
     // barrel at 00 and lowers it at FF, level at 80. VR 1-3 in IN0 bits 5-7;
     // shift (toggle) IN1 bit 0, machine gun bit 4, cannon bit 5. The barrel
-    // and guns are the second analog joystick (Y axis, up raises it; its
-    // triggers), whose default keys and axes don't clash with the steering,
-    // pedal and VR buttons as the first's do
+    // is the height lever (reversed about the centre, so up raises it)
     m_analog[0] = steer;
     m_analog[1] = accel;
-    m_analog[2] = axis(m_inputs->analogJoy2Y);
+    m_analog[2] = m_inputs->heightLever ? uint8_t(std::min(0xFF, 0x100 - int(m_inputs->heightLever->value))) : 0x80;
     in0 |= sw(m_inputs->vr[0]) ? 0x20 : 0;
     in0 |= sw(m_inputs->vr[1]) ? 0x40 : 0;
     in0 |= sw(m_inputs->vr[2]) ? 0x80 : 0;
     if (m_inputs->gearShiftUp && m_inputs->gearShiftUp->Pressed())
       m_gearSel ^= 1;
     in1 |= (m_gearSel & 1) ? 0x01 : 0;
-    in1 |= sw(m_inputs->analogJoy2Trigger1) ? 0x10 : 0;
-    in1 |= sw(m_inputs->analogJoy2Trigger2) ? 0x20 : 0;
+    in1 |= sw(m_inputs->desertTankMachineGun) ? 0x10 : 0;
+    in1 |= sw(m_inputs->desertTankCannon) ? 0x20 : 0;
     break;
   }
 

@@ -1702,6 +1702,16 @@ All settings are case sensitive.
 
     ----------------
 
+    Names:          InputDesertTankMachineGun
+                    InputDesertTankCannon
+
+    Argument:       String.
+
+    Description:    Mappings for the 'Desert Tank' gun buttons.  Can only be
+                    set in the 'Global' section.
+
+    ----------------
+
     Name:           InputLongPass
                     InputLongPass2
                     InputShortPass
@@ -1913,10 +1923,11 @@ All settings are case sensitive.
 
     Argument:       String.
 
-    Description:    Mappings for the height lever in 'Air Rescue'.  It works
-                    like the throttle lever, but starts at the centre, and
-                    InputHeightLever is a full analog axis.  Can only be set
-                    in the 'Global' section.
+    Description:    Mappings for the height lever in 'Air Rescue', which
+                    also raises and lowers the gun barrel in 'Desert Tank'.
+                    It works like the throttle lever, but starts at the
+                    centre, and InputHeightLever is a full analog axis.  Can
+                    only be set in the 'Global' section.
 
     ----------------
 
@@ -2035,12 +2046,12 @@ All settings are case sensitive.
     Argument:       Number.
 
     Description:    The rate at which a lever (the throttle in 'Wing War' and
-                    'Star Wars Arcade', and the height lever in 'Air Rescue')
-                    moves while its up or down button is held, as a percentage
-                    of its full range per frame.  Valid range is 0.1-100.  The
-                    default is 2, which moves the lever through its full range
-                    in about a second.  Can only be set in the 'Global'
-                    section.
+                    'Star Wars Arcade', and the height lever in 'Air Rescue'
+                    and 'Desert Tank') moves while its up or down button is
+                    held, as a percentage of its full range per frame.  Valid
+                    range is 0.1-100.  The default is 2, which moves the lever
+                    through its full range in about a second.  Can only be set
+                    in the 'Global' section.
 
     ----------------
 

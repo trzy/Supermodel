@@ -285,6 +285,10 @@ CInputs::CInputs(std::shared_ptr<CInputSystem> system)
 	heightLeverDown = AddSwitchInput("HeightLeverDown", "Height Lever Down", Game::INPUT_HEIGHT_LEVER, "KEY_Z");
 	heightLever     = AddLeverInput ("HeightLever",     "Height Lever",      Game::INPUT_HEIGHT_LEVER, "JOY1_ZAXIS", heightLeverUp, heightLeverDown, 0x00, 0x80, 0xFF);
 
+	// Desert Tank buttons
+	desertTankMachineGun = AddSwitchInput("DesertTankMachineGun", "Machine Gun", Game::INPUT_DESERT_TANK, "KEY_U,JOY2_BUTTON1");
+	desertTankCannon     = AddSwitchInput("DesertTankCannon",     "Cannon",      Game::INPUT_DESERT_TANK, "KEY_O,JOY2_BUTTON2");
+
 	// Flight game view buttons
 	flightView[0] = AddSwitchInput("FlightView1", "View 1", Game::INPUT_FLIGHT_VIEW4, "KEY_Q");
 	flightView[1] = AddSwitchInput("FlightView2", "View 2", Game::INPUT_FLIGHT_VIEW4, "KEY_W");

@@ -1496,7 +1496,8 @@
         <input type="vehicle" />
         <input type="vr4" />
         <input type="shiftupdown" />
-        <input type="analog_joystick2" />
+        <input type="height_lever" />
+        <input type="desert_tank" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
