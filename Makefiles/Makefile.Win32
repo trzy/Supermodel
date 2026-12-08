@@ -88,7 +88,7 @@ ifneq (,$(findstring cmd.exe,$(shell echo %COMSPEC%)))
 	# and library directories
 	SDL2_INCLUDE_DIR = \msys64\mingw64\include\SDL2
 	SDL2_LIB_DIR = \msys64\mingw64\lib
-	SDL2_LIBS = -lmingw32 -lSDL2main -lSDL2 -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
+	SDL2_LIBS = -lmingw32 -lSDL2main -lSDL2 -liconv -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
 	SDL2_CFLAGS =
 else
 	# Must strip out -mwindows so we don't create a GUI app (will not work in Command Prompt)
