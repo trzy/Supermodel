@@ -13,7 +13,7 @@
   <a href="#reference"><b>Options and Settings</b></a>
 </p>
 
-> **TODO (Bart):** One or two lines that sell the project. Replaces the tagline above the images if you prefer.
+Experience your favorite arcade hits from Sega's classic polygon-era. **Supermodel** brings Sega Model 1, Model 2, and Model 3, and more, home to Windows, macOS, and Linux PCs.
 
 ## Table of Contents
 
