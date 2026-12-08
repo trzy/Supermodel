@@ -1857,6 +1857,7 @@ static const struct { const char *game; const char *layout; } s_controlLayouts[]
   { "bel", "analoggun" },
   { "hotd", "gun" },
   { "hotdo", "gun" },
+  { "hotdau", "gun" },
   { "hotdp", "gun" },
   { "overrev", "indy500" },
   { "rascot2", "fighting" },

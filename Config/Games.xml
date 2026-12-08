@@ -2766,6 +2766,83 @@
     </roms>
   </game>
 
+  <game name="hotdau" parent="hotd">
+    <identity>
+      <title>The House of the Dead</title>
+      <version>Australia</version>
+      <manufacturer>Sega</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Sega Model 2</platform>
+      <stepping>2C</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="program" stride="4" chunk_size="2">
+        <file offset="0x0000000" name="epr-19763.15" crc32="0x1C816516" size="0x80000" />
+        <file offset="0x0000002" name="epr-19764.16" crc32="0xAF9B9489" size="0x80000" />
+        <file offset="0x0100000" name="epr-19694.13" crc32="0xE85CA1A3" size="0x80000" />
+        <file offset="0x0100002" name="epr-19695.14" crc32="0xCD52B461" size="0x80000" />
+      </region>
+      <region name="main_data" stride="4" chunk_size="2">
+        <file offset="0x0000000" name="mpr-19704.11" crc32="0xAA80DBB0" size="0x400000" />
+        <file offset="0x0000002" name="mpr-19705.12" crc32="0xF906843B" size="0x400000" />
+        <file offset="0x0800000" name="mpr-19702.9" crc32="0xFC8AA3B7" size="0x400000" />
+        <file offset="0x0800002" name="mpr-19703.10" crc32="0x208D993D" size="0x400000" />
+        <file offset="0x1000000" name="mpr-19700.7" crc32="0x0558CFD3" size="0x400000" />
+        <file offset="0x1000002" name="mpr-19701.8" crc32="0x224A8929" size="0x400000" />
+        <file offset="0x1800000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1800002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1900000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1900002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1A00000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1A00002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1B00000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1B00002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1C00000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1C00002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1D00000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1D00002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1E00000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1E00002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+        <file offset="0x1F00000" name="epr-19698.5" crc32="0xE7A7B6EA" size="0x80000" />
+        <file offset="0x1F00002" name="epr-19699.6" crc32="0x8160B3D9" size="0x80000" />
+      </region>
+      <region name="copro_data" stride="4" chunk_size="2">
+        <file offset="0x0000000" name="epr-19707.29" crc32="0x384FD133" size="0x80000" />
+        <file offset="0x0000002" name="epr-19706.30" crc32="0x1277531C" size="0x80000" />
+      </region>
+      <region name="polygons" stride="4" chunk_size="2">
+        <file offset="0x0000000" name="mpr-19715.17" crc32="0x3FF7DDA7" size="0x400000" />
+        <file offset="0x0000002" name="mpr-19711.21" crc32="0x080D13F1" size="0x400000" />
+        <file offset="0x0800000" name="mpr-19714.18" crc32="0x3E55AB49" size="0x400000" />
+        <file offset="0x0800002" name="mpr-19710.22" crc32="0x80DF1036" size="0x400000" />
+        <file offset="0x1000000" name="mpr-19713.19" crc32="0x4D092CD3" size="0x400000" />
+        <file offset="0x1000002" name="mpr-19709.23" crc32="0xD08937BF" size="0x400000" />
+        <file offset="0x1800000" name="mpr-19712.20" crc32="0x41577943" size="0x400000" />
+        <file offset="0x1800002" name="mpr-19708.24" crc32="0x5CB790F2" size="0x400000" />
+      </region>
+      <region name="textures" stride="4" chunk_size="2">
+        <file offset="0x0000000" name="mpr-19718.27" crc32="0xA9DE5924" size="0x400000" />
+        <file offset="0x0000002" name="mpr-19716.25" crc32="0x45C7DCCE" size="0x400000" />
+        <file offset="0x0800000" name="mpr-19719.28" crc32="0x838F8343" size="0x400000" />
+        <file offset="0x0800002" name="mpr-19717.26" crc32="0x393E440B" size="0x400000" />
+      </region>
+      <region name="sound_program" stride="1" chunk_size="1">
+        <file offset="0x0000000" name="epr-19720.31" crc32="0xB367D21D" size="0x80000" />
+      </region>
+      <region name="samples" stride="1" chunk_size="1">
+        <file offset="0x0000000" name="mpr-19721.32" crc32="0xF5D8FA9A" size="0x400000" />
+        <file offset="0x0400000" name="mpr-19722.34" crc32="0xA56FA539" size="0x400000" />
+      </region>
+    </roms>
+  </game>
+
   <game name="hotdp" parent="hotd">
     <identity>
       <title>The House of the Dead</title>
