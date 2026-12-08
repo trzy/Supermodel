@@ -174,7 +174,7 @@ void CSystem32Video::TilemapFlips(int bgnum, bool &flipx, bool &flipy) const
 }
 
 // A pixel of a tilemap page (32x16 tiles of 16x16, 512x256 pixels); bit13 (if
-// given) receives bit 13 of the tile's name word (see OpaquePens)
+// given) receives bit 13 of the tile's name word (see NBGPixel)
 uint16_t CSystem32Video::TilePixel(unsigned page, unsigned bank, int x, int y, bool *bit13) const
 {
   x &= 0x1FF;
@@ -211,8 +211,38 @@ void CSystem32Video::GetPages(int bgnum, uint8_t tilebankExternal, unsigned page
   pages[3] = (b >> 8) & 0x7F;
 }
 
+// Opaque NBG layers (1FF8E bits 8-11, NBG0-3; MAME doesn't draw them). Pen 0
+// of a tile with bit 13 of its name word set is an ordinary pixel, palette
+// entry 0 of the tile's colour, at its layer's priority (as the MiSTer core,
+// and mahoneyt944's mame2003-plus). Pen 0 of the other tiles stays transparent.
+//  - Rad Mobile, raining (Round 4 and 7): the windscreen's wiper sweep. The
+//    PCB shows the scenery hazy through it, the opaque pen 0 blending with
+//    the layers below, not the clear scenery of a pen 0 that only replaced
+//    the background colour.
+//  - Rad Rally's course select sets $200: NBG1's pen 0 fills holes in the
+//    pictures and hides NBG3's message (below the scrolling one) in the night
+//    picture's sky. It sets $800 while driving (the mirror).
+//  - Title Fight sets $C00: its stats screen's black background is value 0
+//    pixels (colour 0, pen 0).
+//  - Dark Edge sets $800, but the sky of its snowy night stage (NBG3 pen 0,
+//    dark grey) has no tiles with bit 13: the PCB shows the light background
+//    there, around the skyline and the airship.
+//  - SegaSonic's how to play screen sets $A00: the PCB shows the background
+//    in the top left, where NBG1 is pen 0 (palette entry 0 is orange) in tiles
+//    without bit 13. Its island map sets $B00: where NBG0 and NBG1 are both pen
+//    0 the PCB shows the (brown) background, not specks of NBG1's debug green;
+//    no tile of either has bit 13.
+//  - Dragon Ball Z sets $400/$C00, and Hard Dunk $F00 (its title text boxes
+//    are NBG0-1 pen 0).
+uint16_t CSystem32Video::NBGPixel(int bgnum, uint16_t pix, bool bit13) const
+{
+  if (pix & 0x0F)
+    return pix;
+  return (bit13 && BIT(VRAM(0x1FF8E), 8 + bgnum)) ? uint16_t(pix | OPAQUE_PEN0) : 0;
+}
+
 // NBG0/1: zoom (MAME's update_tilemap_zoom), source coordinates in 12.20
-void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst, uint16_t *pen0)
+void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst)
 {
   const uint16_t *vram = m_mem.videoRAM;
   unsigned pages[4], bank;
@@ -258,19 +288,17 @@ void CSystem32Video::DrawZoomLine(int bgnum, int y, int width, uint8_t tilebankE
     if (!draw[x])
     {
       dst[x] = 0;
-      pen0[x] = NO_PEN0;
       continue;
     }
     const int col = (srcx >> 20) & 0x3FF;
     bool bit13 = false;
     const uint16_t pix = TilePixel(rowPages[(col >> 9) & 1], bank, col, row, &bit13);
-    dst[x] = (pix & 0x0F) ? pix : 0;
-    pen0[x] = ((pix & 0x0F) || !bit13) ? NO_PEN0 : pix;   // only tiles with bit 13 can be opaque
+    dst[x] = NBGPixel(bgnum, pix, bit13);
   }
 }
 
 // NBG2/3: row scroll and row select (MAME's update_tilemap_rowscroll)
-void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst, uint16_t *pen0)
+void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tilebankExternal, uint16_t *dst)
 {
   const uint16_t *vram = m_mem.videoRAM;
   unsigned pages[4], bank;
@@ -305,13 +333,11 @@ void CSystem32Video::DrawRowscrollLine(int bgnum, int y, int width, uint8_t tile
     if (!draw[x])
     {
       dst[x] = 0;
-      pen0[x] = NO_PEN0;
       continue;
     }
     bool bit13 = false;
     const uint16_t pix = TilePixel(rowPages[(srcx >> 9) & 1], bank, srcx, srcy, &bit13);
-    dst[x] = (pix & 0x0F) ? pix : 0;
-    pen0[x] = ((pix & 0x0F) || !bit13) ? NO_PEN0 : pix;   // only tiles with bit 13 can be opaque
+    dst[x] = NBGPixel(bgnum, pix, bit13);
   }
 }
 
@@ -1009,60 +1035,7 @@ uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
   return m_mem.paletteRAM[m_screen][(l.palbase + ((pix >> l.mixshift) & 0xFFF0) + (pix & 0x0F)) & 0x3FFF];
 }
 
-// Opaque NBG layers (1FF8E bits 8-11, NBG0-3; MAME doesn't draw them). A pen
-// 0 pixel of an opaque layer replaces the background colour; everything else
-// stays in front of it, the theory in MAME's open questions. On the zoom
-// layers (NBG0-1) it also hides the tilemap layers below it that aren't opaque
-// themselves. The sprites, at any priority, stay in front. Only tiles with bit
-// 13 of the name word set have opaque pens 0 (as the MiSTer core).
-//  - Dark Edge sets $800, but the sky of its snowy night stage (NBG3 pen 0,
-//    dark grey) has no tiles with bit 13: the PCB shows the light background
-//    there, around the skyline and the airship.
-//  - Rad Rally sets $800 while driving (the mirror), Dragon Ball Z $400/$C00,
-//    Title Fight $C00 (value 0 pixels opaque: its stats screen's black
-//    background).
-//  - Rad Rally's course select sets $200: NBG1's pen 0 fills holes in the
-//    pictures and hides NBG3's message (below the scrolling one) in the night
-//    picture's sky.
-//  - SegaSonic's how to play screen sets $A00: the PCB shows the background
-//    in the top left, where NBG1 is value 0 (palette entry 0 is orange) in
-//    tiles without bit 13. Its island map sets $B00: NBG0 (the water and the island) shows through NBG1's
-//    pen 0 around the island's pieces, which is debug green, and where both
-//    are pen 0 the PCB shows the (brown) background, not specks of NBG1's
-//    green: no tile of either has bit 13.
-//  - Hard Dunk sets $F00: its title text boxes are NBG0-1 pen 0, behind the
-//    sprites, and its title text is on NBG0, below NBG2's value 0 pen 0.
-// under[x] is the palette entry of the highest priority opaque pen 0, or
-// 0xFFFF.
-void CSystem32Video::OpaquePens(int width, const uint16_t *const pen0[4], const Mixer &m, uint16_t r8E, uint16_t *const layers[NUM_LAYERS], uint16_t *under) const
-{
-  std::fill_n(under, width, uint16_t(0xFFFF));
-  if ((r8E & 0x0F00) == 0)
-    return;
-  for (int i = m.numEntries - 1; i >= 0; i--)   // from the bottom up, the top one wins
-  {
-    const MixerLayer &l = m.order[0][i];
-    if (l.index < NBG0 || l.index > NBG3 || !BIT(r8E, 8 + l.index - NBG0) || !pen0[l.index - NBG0])
-      continue;
-    const bool zoom = l.index <= NBG1;
-    const uint16_t *src = pen0[l.index - NBG0];
-    for (int x = 0; x < width; x++)
-    {
-      if (src[x] == NO_PEN0)
-        continue;
-      under[x] = uint16_t((l.palbase + ((src[x] >> l.mixshift) & 0xFFF0)) & 0x3FFF);
-      for (int j = i + 1; zoom && j < m.numEntries; j++)
-      {
-        const int below = m.order[0][j].index;
-        const bool belowOpaque = below >= NBG0 && below <= NBG3 && BIT(r8E, 8 + below - NBG0);
-        if (below != SPRITES && below != BACKGROUND && !belowOpaque && layers[below])
-          layers[below][x] = 0;
-      }
-    }
-  }
-}
-
-void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const uint16_t *under, const Mixer &m, uint32_t *dest) const
+void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_LAYERS], const Mixer &m, uint32_t *dest) const
 {
   const uint8_t *ctrl = m_mem.spriteControlLatched;
 
@@ -1080,7 +1053,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
       if (l->index != SPRITES)
       {
         pix = layers[l->index][x] & 0x1FFF;
-        if (pix != 0 || l->index == BACKGROUND)
+        if (pix != 0 || (layers[l->index][x] & OPAQUE_PEN0) || l->index == BACKGROUND)
           return l;
       }
       else
@@ -1123,10 +1096,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
       }
     }
 
-    // an opaque pen 0 replaces the background colour but keeps the background's
-    // colour offset and blending (none); the blend below uses the same under[x],
-    // the highest priority opaque pen 0 even when it is above the first layer
-    firstpix = (first->index == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[m_screen][under[x]] : LayerColor(*first, firstpix);
+    firstpix = LayerColor(*first, firstpix);
     const int *rgbdelta = m.rgboffs[first->coloroffs];
     int r = ((firstpix >> 0) & 0x1F) + rgbdelta[0];
     int g = ((firstpix >> 5) & 0x1F) + rgbdelta[1];
@@ -1140,7 +1110,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
       const int laynum = second->index;
       if (BIT(first->blendmask, laynum) && (laynum != SPRITES || BIT(first->sprblendmask, sprgroup)))
       {
-        secondpix = (laynum == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[m_screen][under[x]] : LayerColor(*second, secondpix);
+        secondpix = LayerColor(*second, secondpix);
         rgbdelta = m.rgboffs[second->coloroffs];
         r = (r * (7 - m.blendfactor) + (((secondpix >> 0) & 0x1F) + rgbdelta[0]) * (m.blendfactor + 1)) >> 3;
         g = (g * (7 - m.blendfactor) + (((secondpix >> 5) & 0x1F) + rgbdelta[1]) * (m.blendfactor + 1)) >> 3;
@@ -1252,17 +1222,14 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
       DrawTextLine(y, width, lines[TEXT]);
       layers[TEXT] = lines[TEXT];
     }
-    static uint16_t pen0Lines[4][MAX_WIDTH];
-    const uint16_t *pen0[4] = {};
     for (int bg = 0; bg < 4; bg++)
       if (enable[NBG0 + bg])
       {
         if (bg < 2)
-          DrawZoomLine(bg, y, width, tilebankExternal, lines[NBG0 + bg], pen0Lines[bg]);
+          DrawZoomLine(bg, y, width, tilebankExternal, lines[NBG0 + bg]);
         else
-          DrawRowscrollLine(bg, y, width, tilebankExternal, lines[NBG0 + bg], pen0Lines[bg]);
+          DrawRowscrollLine(bg, y, width, tilebankExternal, lines[NBG0 + bg]);
         layers[NBG0 + bg] = lines[NBG0 + bg];
-        pen0[bg] = pen0Lines[bg];
       }
     if (enable[BITMAP])
     {
@@ -1271,12 +1238,10 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
     }
     std::fill_n(lines[BACKGROUND], width, BackgroundColor(flip ? HEIGHT - 1 - y : y));
     layers[BACKGROUND] = lines[BACKGROUND];
-    static uint16_t under[MAX_WIDTH];
-    OpaquePens(width, pen0, mixer, r8E, layers, under);
 
     if (!gpu)
     {
-      MixLine(y, width, layers, under, mixer, &image[size_t(y) * width]);
+      MixLine(y, width, layers, mixer, &image[size_t(y) * width]);
       continue;
     }
     for (int laynum = 0; laynum < NUM_LAYERS; laynum++)
@@ -1289,9 +1254,9 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
       for (int x = 0; x < width; x++)
       {
         const int pix = layers[laynum][x] & 0x1FFF;
-        if (pix == 0 && laynum != BACKGROUND)
+        if (pix == 0 && !(layers[laynum][x] & OPAQUE_PEN0) && laynum != BACKGROUND)
           continue;
-        const uint16_t c = (laynum == BACKGROUND && under[x] != 0xFFFF) ? m_mem.paletteRAM[screen][under[x]] : LayerColor(*layerInfo[laynum], pix);
+        const uint16_t c = LayerColor(*layerInfo[laynum], pix);
         dst[x] = 0xFF000000 | (uint32_t((c & 0x1F) << 3) << 16) | (uint32_t(((c >> 5) & 0x1F) << 3) << 8) | uint32_t(((c >> 10) & 0x1F) << 3);
         if (laynum != BACKGROUND && (pix & 8))
           penflags[x] |= (1u << slice) << 16;   // (red)
