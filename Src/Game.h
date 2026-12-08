@@ -149,7 +149,9 @@ struct Game
     INPUT_THROTTLE        = 0x00400000, // throttle lever (Model 1 flight games)
     INPUT_ANALOG_JOYSTICK2= 0x00800000, // second analog joystick (Star Wars Arcade gunner)
     INPUT_FLIGHT_VIEW4    = 0x01000000, // four view buttons (Wing War)
-    INPUT_ALL             = 0x01FFFFFF
+    INPUT_HEIGHT_LEVER    = 0x02000000, // height lever (Air Rescue, Desert Tank's gun barrel)
+    INPUT_DESERT_TANK     = 0x04000000, // Desert Tank buttons
+    INPUT_ALL             = 0x07FFFFFF
   };
   uint32_t inputs = 0;
 

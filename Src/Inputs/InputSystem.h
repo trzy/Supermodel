@@ -58,6 +58,7 @@ class CInputSource;
 // Default keyboard, mouse and joystick settings
 #define DEFAULT_DIGITAL_SENSITIVITY 25
 #define DEFAULT_DIGITAL_DECAYSPEED 50
+#define DEFAULT_LEVER_SPEED 2
 #define DEFAULT_MSE_DEADZONE 0
 #define DEFAULT_JOY_AXISMINVAL -32768
 #define DEFAULT_JOY_AXISOFFVAL 0
@@ -324,8 +325,8 @@ struct JoyPartsStruct
 struct KeySettings
 {
   int kbdNum;             // Keyboard number (or ANY_KEYBOARD for settings that apply to all keyboards)
-  unsigned sensitivity;   // Key sensitivity for analog controls as percentage 1-100, where 100 is extremely responsive
-    unsigned decaySpeed;    // Decay speed as percentage 1-200 of on speed
+  float sensitivity;      // Key sensitivity for analog controls as percentage 1-100, where 100 is extremely responsive
+  float decaySpeed;       // Decay speed as percentage 1-200 of on speed
 
   /*
    * Creates a KeySettings with default settings
@@ -457,8 +458,9 @@ private:
   CMultiInputSource *m_emptySource;
 
   // Common settings (not bound to any specific input device instance)
-  unsigned m_digitalSensitivity;
-  unsigned m_digitalDecaySpeed;
+  float m_digitalSensitivity;
+  float m_digitalDecaySpeed;
+  float m_leverSpeed;     // Lever travel per frame while its up or down switch is held, as percentage of full range
 
   //
   // Helper methods
@@ -869,6 +871,14 @@ public:
   void SetDisplayGeom(unsigned dispX, unsigned dispY, unsigned dispW, unsigned dispH);
 
   /*
+   * Returns the lever speed (InputLeverSpeed): percentage of full range per frame.
+   */
+  float GetLeverSpeed() const
+  {
+    return m_leverSpeed;
+  }
+
+  /*
    * Returns the number of attached keyboards (or 0 if the system cannot handle keyboards at all or ANY_KEYBOARD if the system cannot
    * handle multiple keyboards).
    */
@@ -1024,7 +1034,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog key value
 
   public:
-    CKeyInputSource(CInputSystem *system, int kbdNum, int keyIndex, unsigned sensitivity, unsigned decaySpeed);
+    CKeyInputSource(CInputSystem *system, int kbdNum, int keyIndex, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
@@ -1071,7 +1081,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog value
 
   public:
-    CMseButInputSource(CInputSystem *system, int mseNum, int butNum, unsigned sensitivity, unsigned decaySpeed);
+    CMseButInputSource(CInputSystem *system, int mseNum, int butNum, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
@@ -1129,7 +1139,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog value
 
   public:
-    CJoyPOVInputSource(CInputSystem *system, int joyNum, int povNum, int povDir, unsigned sensitivity, unsigned decaySpeed);
+    CJoyPOVInputSource(CInputSystem *system, int joyNum, int povNum, int povDir, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
@@ -1151,7 +1161,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog value
 
   public:
-    CJoyButInputSource(CInputSystem *system, int joyNum, int butNum, unsigned sensivity, unsigned decaySpeed);
+    CJoyButInputSource(CInputSystem *system, int joyNum, int butNum, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 

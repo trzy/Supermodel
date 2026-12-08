@@ -1071,9 +1071,11 @@ controllers.
 Keyboard Settings:
 
 The rate at which analog controls' values increase or decrease when controlled
-by a key can be set with the InputyKeySensitivity option.  It takes a value in
+by a key can be set with the InputKeySensitivity option.  It takes a value in
 the range 1-100, with 100 being the most sensitive (fastest response) and 1
-being the least sensitive (slowest response).  The default value is 25.
+being the least sensitive (slowest response).  The value is the percentage of
+the full range that the control moves in each frame, and can have decimals.
+The default value is 25.
 
 The speed with which analog controls return to their rest or 'off' values after
 a key has been released is configured with InputKeyDecaySpeed.  This takes a
@@ -1700,6 +1702,16 @@ All settings are case sensitive.
 
     ----------------
 
+    Names:          InputDesertTankMachineGun
+                    InputDesertTankCannon
+
+    Argument:       String.
+
+    Description:    Mappings for the 'Desert Tank' gun buttons.  Can only be
+                    set in the 'Global' section.
+
+    ----------------
+
     Name:           InputLongPass
                     InputLongPass2
                     InputShortPass
@@ -1900,7 +1912,22 @@ All settings are case sensitive.
                     'Wing War' and 'Star Wars Arcade'.  InputThrottle is an
                     analog axis; the up and down buttons move the lever and
                     leave it where it is (the axis takes over when moved).
-                    Can only be set in the 'Global' section.
+                    The lever starts at its minimum.  Can only be set in the
+                    'Global' section.
+
+    ----------------
+
+    Name:           InputHeightLever
+                    InputHeightLeverUp
+                    InputHeightLeverDown
+
+    Argument:       String.
+
+    Description:    Mappings for the height lever in 'Air Rescue', which
+                    also raises and lowers the gun barrel in 'Desert Tank'.
+                    It works like the throttle lever, but starts at the
+                    centre, and InputHeightLever is a full analog axis.  Can
+                    only be set in the 'Global' section.
 
     ----------------
 
@@ -1990,18 +2017,19 @@ All settings are case sensitive.
 
     Name:           InputKeySensitivity
 
-    Argument:       Integer.
+    Argument:       Number.
 
     Description:    The rate at which analog control values increase/decrease
-                    when controlled by a key.  Valid range is 1-100, with 1
-                    being the least sensitive (slowest response).  The default
-                    is 25.  Can only be set in the 'Global' section.
+                    when controlled by a key, as a percentage of the full range
+                    per frame.  Valid range is 1-100, with 1 being the least
+                    sensitive (slowest response).  The default is 25.  Can only
+                    be set in the 'Global' section.
 
     ----------------
 
     Name:           InputKeyDecaySpeed
 
-    Argument:       Integer.
+    Argument:       Number.
 
     Description:    The rate at which analog control values return to their
                     rest or 'off' position after a key has been released.  The
@@ -2010,6 +2038,20 @@ All settings are case sensitive.
                     controls take twice as long to return to their rest state
                     as they do to reach their minimum/maximum values.  Can only
                     be set in the 'Global' section.
+
+    ----------------
+
+    Name:           InputLeverSpeed
+
+    Argument:       Number.
+
+    Description:    The rate at which a lever (the throttle in 'Wing War' and
+                    'Star Wars Arcade', and the height lever in 'Air Rescue'
+                    and 'Desert Tank') moves while its up or down button is
+                    held, as a percentage of its full range per frame.  Valid
+                    range is 0.1-100.  The default is 2, which moves the lever
+                    through its full range in about a second.  Can only be set
+                    in the 'Global' section.
 
     ----------------
 

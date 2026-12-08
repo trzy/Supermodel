@@ -1496,7 +1496,8 @@
         <input type="vehicle" />
         <input type="vr4" />
         <input type="shiftupdown" />
-        <input type="analog_joystick2" />
+        <input type="height_lever" />
+        <input type="desert_tank" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
@@ -10610,12 +10611,12 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, throttle for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2) -->
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
-        <input type="throttle" />
+        <input type="height_lever" />
       </inputs>
     </hardware>
     <roms>
@@ -10674,12 +10675,12 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, throttle for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2) -->
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
-        <input type="throttle" />
+        <input type="height_lever" />
       </inputs>
     </hardware>
     <roms>
@@ -10705,12 +10706,12 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, throttle for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2) -->
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
-        <input type="throttle" />
+        <input type="height_lever" />
       </inputs>
     </hardware>
     <roms>

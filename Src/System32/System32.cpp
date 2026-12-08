@@ -1300,15 +1300,8 @@ void CSystem32::UpdateInputs()
     {
       service12 |= sw(m_inputs->service[0]) ? 0x01 : 0;
       service12 |= sw(m_inputs->test[0]) ? 0x02 : 0;
-      // Z: the lever (Throttle Up/Down), or the throttle axis when it's mapped and moved
-      if (sw(m_inputs->throttleUp))
-        m_throttleLever = std::min(0xFF, m_throttleLever + 5);
-      if (sw(m_inputs->throttleDown))
-        m_throttleLever = std::max(0, m_throttleLever - 5);
-      int z = m_throttleLever;
-      if (m_inputs->throttle && m_inputs->throttle->value)
-        z = int(m_inputs->throttle->value);
-      m_analog[2] = uint8_t(z);
+      // Z: the height lever
+      m_analog[2] = m_inputs->heightLever ? uint8_t(m_inputs->heightLever->value) : 0x80;
     }
     else
       m_analog[2] = 0x80;
@@ -1868,7 +1861,6 @@ void CSystem32::Reset(void)
   for (auto &t : m_trackball)
     t = Trackball();
   m_trackballAxisValid = false;
-  m_throttleLever = 0x80;
   m_highGear = false;
 
   m_spriteRenderCount = 0;
@@ -1997,7 +1989,9 @@ void CSystem32::SaveState(CBlockFile *SaveState)
     SaveState->NewBlock("System 32 dual", __FILE__);
     SaveState->Write(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
     SaveState->Write(m_arescueDSPIO);
-    SaveState->Write(m_throttleLever);
+    // Unused (was the Air Rescue lever position, now an input). Always 0; keeps old save states loadable. Do not reuse.
+    int32_t unused = 0;
+    SaveState->Write(unused);
     m_sub->SaveState(SaveState);
   }
 }
@@ -2100,7 +2094,9 @@ void CSystem32::LoadState(CBlockFile *SaveState)
   {
     SaveState->Read(m_dualCommsRAM.data(), uint32_t(m_dualCommsRAM.size() * 2));
     SaveState->Read(m_arescueDSPIO);
-    SaveState->Read(m_throttleLever);
+    // Unused (see SaveState); do not reuse
+    int32_t unused;
+    SaveState->Read(unused);
     m_sub->LoadState(SaveState);
   }
   UpdateIRQState();
