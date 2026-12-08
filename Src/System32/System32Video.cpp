@@ -1013,9 +1013,8 @@ uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
 // 0 pixel of an opaque layer replaces the background colour; everything else
 // stays in front of it, the theory in MAME's open questions. On the zoom
 // layers (NBG0-1) it also hides the tilemap layers below it that aren't opaque
-// themselves, and a pixel of value 0 (colour 0, pen 0) stays transparent. The
-// sprites, at any priority, stay in front. Only tiles with bit 13 of the name
-// word set have opaque pens 0 (as the MiSTer core).
+// themselves. The sprites, at any priority, stay in front. Only tiles with bit
+// 13 of the name word set have opaque pens 0 (as the MiSTer core).
 //  - Dark Edge sets $800, but the sky of its snowy night stage (NBG3 pen 0,
 //    dark grey) has no tiles with bit 13: the PCB shows the light background
 //    there, around the skyline and the airship.
@@ -1026,8 +1025,8 @@ uint16_t CSystem32Video::LayerColor(const MixerLayer &l, int pix) const
 //    pictures and hides NBG3's message (below the scrolling one) in the night
 //    picture's sky.
 //  - SegaSonic's how to play screen sets $A00: the PCB shows the background
-//    in the top left, where NBG1 is value 0 (palette entry 0 is orange). Its
-//    island map sets $B00: NBG0 (the water and the island) shows through NBG1's
+//    in the top left, where NBG1 is value 0 (palette entry 0 is orange) in
+//    tiles without bit 13. Its island map sets $B00: NBG0 (the water and the island) shows through NBG1's
 //    pen 0 around the island's pieces, which is debug green, and where both
 //    are pen 0 the PCB shows the (brown) background, not specks of NBG1's
 //    green: no tile of either has bit 13.
@@ -1049,7 +1048,7 @@ void CSystem32Video::OpaquePens(int width, const uint16_t *const pen0[4], const 
     const uint16_t *src = pen0[l.index - NBG0];
     for (int x = 0; x < width; x++)
     {
-      if (src[x] == NO_PEN0 || (zoom && src[x] == 0))
+      if (src[x] == NO_PEN0)
         continue;
       under[x] = uint16_t((l.palbase + ((src[x] >> l.mixshift) & 0xFFF0)) & 0x3FFF);
       for (int j = i + 1; zoom && j < m.numEntries; j++)
