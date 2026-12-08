@@ -527,6 +527,7 @@ CInputSystem::CInputSystem(const char *systemName)
     m_defJoySettings(),
     m_digitalSensitivity(DEFAULT_DIGITAL_SENSITIVITY),
     m_digitalDecaySpeed(DEFAULT_DIGITAL_DECAYSPEED),
+    m_leverSpeed(DEFAULT_LEVER_SPEED),
     m_dispX(0),
     m_dispY(0),
     m_dispW(0),
@@ -1178,15 +1179,17 @@ CInputSource *CInputSystem::ParseSingleSource(string str)
 
 void CInputSystem::PrintCommonSettings() const
 {
-  printf(" Sensitivity = %u %%\n", m_digitalSensitivity);
-  printf(" Decay Speed = %u %%\n", m_digitalDecaySpeed);
+  printf(" Sensitivity = %g %%\n", m_digitalSensitivity);
+  printf(" Decay Speed = %g %%\n", m_digitalDecaySpeed);
+  printf(" Lever Speed = %g %%\n", m_leverSpeed);
 }
 
 void CInputSystem::LoadCommonSettings(const Util::Config::Node &config)
 {
   // Read from ini file
-  m_digitalSensitivity = config["InputDigitalSensitivity"].ValueAsDefault<unsigned>(DEFAULT_DIGITAL_SENSITIVITY);
-  m_digitalDecaySpeed = config["InputDigitalDecaySpeed"].ValueAsDefault<unsigned>(DEFAULT_DIGITAL_DECAYSPEED);
+  m_digitalSensitivity = config["InputDigitalSensitivity"].ValueAsDefault<float>(DEFAULT_DIGITAL_SENSITIVITY);
+  m_digitalDecaySpeed = config["InputDigitalDecaySpeed"].ValueAsDefault<float>(DEFAULT_DIGITAL_DECAYSPEED);
+  m_leverSpeed = config["InputLeverSpeed"].ValueAsDefault<float>(DEFAULT_LEVER_SPEED);
 }
 
 void CInputSystem::StoreCommonSettings(Util::Config::Node *config)
@@ -1194,12 +1197,13 @@ void CInputSystem::StoreCommonSettings(Util::Config::Node *config)
   // Always write these (no reason not to)
   config->Set("InputDigitalSensitivity", m_digitalSensitivity);
   config->Set("InputDigitalDecaySpeed", m_digitalDecaySpeed);
+  config->Set("InputLeverSpeed", m_leverSpeed);
 }
 
 void CInputSystem::PrintKeySettings(int kbdNum, KeySettings *settings)
 {
-  printf(" Sensitivity = %u %%\n", settings->sensitivity);
-  printf(" Decay Speed = %u %%\n", settings->decaySpeed);
+  printf(" Sensitivity = %g %%\n", settings->sensitivity);
+  printf(" Decay Speed = %g %%\n", settings->decaySpeed);
 }
 
 KeySettings *CInputSystem::LoadKeySettings(const Util::Config::Node &config, int kbdNum)
@@ -1217,7 +1221,7 @@ KeySettings *CInputSystem::LoadKeySettings(const Util::Config::Node &config, int
   auto *node = config.TryGet(baseKey + "Sensitivity");
   if (node)
   {
-    settings->sensitivity = node->ValueAs<unsigned>();
+    settings->sensitivity = node->ValueAs<float>();
     read |= true;
   }
   else
@@ -1229,7 +1233,7 @@ KeySettings *CInputSystem::LoadKeySettings(const Util::Config::Node &config, int
   node = config.TryGet(baseKey + "DecaySpeed");
   if (node)
   {
-    settings->decaySpeed = node->ValueAs<unsigned>();
+    settings->decaySpeed = node->ValueAs<float>();
     read |= true;
   }
   else
@@ -2462,18 +2466,23 @@ void CInputSystem::PrintDevices()
   }
 }
 
+// Sets the per-frame increment and decrement of a digital source's analog value (0-10000) from its sensitivity
+// (percentage 1-100 of full range per frame) and decay speed (percentage 1-200 of the increment).
+static void DigitalRates(float sensitivity, float decaySpeed, int &incr, int &decr)
+{
+  float s = std::clamp(sensitivity, 1.0f, 100.0f);
+  float d = std::clamp(decaySpeed, 1.0f, 200.0f);
+  incr = std::max(1, (int)std::lround(100.0f * s));
+  decr = std::max(1, (int)std::lround(d * s));
+}
+
 /*
  * CInputSystem::CKeyInputSource
  */
-CInputSystem::CKeyInputSource::CKeyInputSource(CInputSystem *system, int kbdNum, int keyIndex, unsigned sensitivity, unsigned decaySpeed) :
+CInputSystem::CKeyInputSource::CKeyInputSource(CInputSystem *system, int kbdNum, int keyIndex, float sensitivity, float decaySpeed) :
   CInputSource(SourceSwitch), m_system(system), m_kbdNum(kbdNum), m_keyIndex(keyIndex), m_val(0)
 {
-  // Calculate max value and incr and decr values (sensitivity is given as percentage 1-100, with 100 being most sensitive, and
-  // decay speed given as percentage 1-200 of attack speed)
-  int s = Clamp((int)sensitivity, 1, 100);
-  int d = Clamp((int)decaySpeed, 1, 200);
-  m_incr = 100 * s;
-  m_decr = d * s;
+  DigitalRates(sensitivity, decaySpeed, m_incr, m_decr);
 }
 
 bool CInputSystem::CKeyInputSource::GetValueAsSwitch(bool &val) const
@@ -2585,15 +2594,10 @@ bool CInputSystem::CMseAxisInputSource::GetValueAsAnalog(int &val, int minVal, i
 /*
  * CInputSystem::CMseButInputSource
  */
-CInputSystem::CMseButInputSource::CMseButInputSource(CInputSystem *system, int mseNum, int butNum, unsigned sensitivity, unsigned decaySpeed) :
+CInputSystem::CMseButInputSource::CMseButInputSource(CInputSystem *system, int mseNum, int butNum, float sensitivity, float decaySpeed) :
   CInputSource(SourceSwitch), m_system(system), m_mseNum(mseNum), m_butNum(butNum), m_val(0)
 {
-  // Calculate max value and incr and decr values (sensitivity is given as percentage 1-100, with 100 being most sensitive, and
-  // decay speed given as percentage 1-200 of attack speed)
-  int s = Clamp((int)sensitivity, 1, 100);
-  int d = Clamp((int)decaySpeed, 1, 200);
-  m_incr = 100 * s;
-  m_decr = d * s;
+  DigitalRates(sensitivity, decaySpeed, m_incr, m_decr);
 }
 
 bool CInputSystem::CMseButInputSource::GetValueAsSwitch(bool &val) const
@@ -2688,15 +2692,10 @@ bool CInputSystem::CJoyAxisInputSource::SendForceFeedbackCmd(ForceFeedbackCmd ff
 /*
  * CInputSystem::CJoyPOVInputSource
  */
-CInputSystem::CJoyPOVInputSource::CJoyPOVInputSource(CInputSystem *system, int joyNum, int povNum, int povDir, unsigned sensitivity, unsigned decaySpeed) :
+CInputSystem::CJoyPOVInputSource::CJoyPOVInputSource(CInputSystem *system, int joyNum, int povNum, int povDir, float sensitivity, float decaySpeed) :
   CInputSource(SourceSwitch), m_system(system), m_joyNum(joyNum), m_povNum(povNum), m_povDir(povDir), m_val(0)
 {
-  // Calculate max value and incr and decr values (sensitivity is given as percentage 1-100, with 100 being most sensitive, and
-  // decay speed given as percentage 1-200 of attack speed)
-  int s = Clamp((int)sensitivity, 1, 100);
-  int d = Clamp((int)decaySpeed, 1, 200);
-  m_incr = 100 * s;
-  m_decr = d * s;
+  DigitalRates(sensitivity, decaySpeed, m_incr, m_decr);
 }
 
 bool CInputSystem::CJoyPOVInputSource::GetValueAsSwitch(bool &val) const
@@ -2722,15 +2721,10 @@ bool CInputSystem::CJoyPOVInputSource::GetValueAsAnalog(int &val, int minVal, in
 /*
  * CInputSystem::CJoyButInputSource
  */
-CInputSystem::CJoyButInputSource::CJoyButInputSource(CInputSystem *system, int joyNum, int butNum, unsigned sensitivity, unsigned decaySpeed) :
+CInputSystem::CJoyButInputSource::CJoyButInputSource(CInputSystem *system, int joyNum, int butNum, float sensitivity, float decaySpeed) :
   CInputSource(SourceSwitch), m_system(system), m_joyNum(joyNum), m_butNum(butNum), m_val(0)
 {
-  // Calculate max value and incr and decr values (sensitivity is given as percentage 1-100, with 100 being most sensitive, and
-  // decay speed given as percentage 1-200 of attack speed)
-  int s = Clamp((int)sensitivity, 1, 100);
-  int d = Clamp((int)decaySpeed, 1, 200);
-  m_incr = 100 * s;
-  m_decr = d * s;
+  DigitalRates(sensitivity, decaySpeed, m_incr, m_decr);
 }
 
 bool CInputSystem::CJoyButInputSource::GetValueAsSwitch(bool &val) const

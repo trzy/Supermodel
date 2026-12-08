@@ -395,6 +395,7 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "magtruck",         Game::INPUT_MAGTRUCK },
     { "fishing",          Game::INPUT_FISHING },
     { "throttle",         Game::INPUT_THROTTLE },
+    { "height_lever",     Game::INPUT_HEIGHT_LEVER },
     { "analog_joystick2", Game::INPUT_ANALOG_JOYSTICK2 },
     { "flight_view4",     Game::INPUT_FLIGHT_VIEW4 }
   };
