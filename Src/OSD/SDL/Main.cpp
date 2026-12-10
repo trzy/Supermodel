@@ -1580,13 +1580,6 @@ static void PrintGameList(const std::string &xml_file, const std::map<std::strin
   }
 }
 
-// Checks the settings that need a check before they are used, and replaces
-// an invalid value with a valid one. Each check logs what it changed.
-static void ValidateConfig(Util::Config::Node &config)
-{
-  RefreshRate::CheckConfig(config);
-}
-
 static void LogConfig(const Util::Config::Node &config)
 {
   InfoLog("Runtime configuration:");
@@ -2549,7 +2542,6 @@ int main(int argc, char **argv)
       config4 = config3;
     Util::Config::MergeINISections(&s_runtime_config, config4, cmd_line.config);  // apply command line overrides once more
   }
-  ValidateConfig(s_runtime_config);
   LogConfig(s_runtime_config);
 
   // Initialize SDL (individual subsystems get initialized later)

@@ -27,71 +27,26 @@
 
 #include "RefreshRate.h"
 #include "OSD/Logger.h"
-#include "Util/Format.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
-#include <cstdlib>
 
 namespace RefreshRate
 {
-  static void LogInvalid(const std::string &value, const char *problem, double used)
-  {
-    ErrorLog("RefreshRate=%s %s. Use 0 (the system's own rate) or %g to %g Hz. Using %g Hz.", value.c_str(), problem, MIN_HZ, MAX_HZ, used);
-  }
-
-  float Check(double hz, bool logErrors)
-  {
-    if (!std::isfinite(hz) || hz < 0.0)
-    {
-      if (logErrors)
-        LogInvalid(Util::Format() << hz, "is not valid", DEFAULT_HZ);
-      return DEFAULT_HZ;
-    }
-    if (hz == NATIVE)
-      return NATIVE;
-    float valid = std::clamp(float(hz), MIN_HZ, MAX_HZ);
-    if (valid != float(hz) && logErrors)
-      LogInvalid(Util::Format() << hz, "is out of range", valid);
-    return valid;
-  }
-
-  float Check(const std::string &value, bool logErrors)
-  {
-    const char *start = value.c_str();
-    char *end = nullptr;
-    double hz = std::strtod(start, &end);
-    while (*end == ' ' || *end == '\t')
-      end++;
-    if (end == start || *end != '\0')
-    {
-      if (logErrors)
-        LogInvalid(value, "is not a number", DEFAULT_HZ);
-      return DEFAULT_HZ;
-    }
-    return Check(hz, logErrors);
-  }
-
-  // The setting as a float is exact; as text it is parsed and checked
-  static float CheckNode(const Util::Config::Node &node, bool logErrors)
-  {
-    if (node.GetValue()->Is<float>())
-      return Check(double(node.ValueAs<float>()), logErrors);
-    return Check(node.ValueAs<std::string>(), logErrors);
-  }
-
-  void CheckConfig(Util::Config::Node &config)
-  {
-    if (config["RefreshRate"].Empty())
-      return;
-    config.Set("RefreshRate", CheckNode(config["RefreshRate"], true));
-  }
+  // Set when an invalid value was logged; GetHz() is called by more than one
+  // thread (the sound board can run on its own thread)
+  static std::atomic<bool> s_warned = false;
 
   double GetHz(const Util::Config::Node &config)
   {
-    const Util::Config::Node &node = config["RefreshRate"];
-    if (node.Empty())
+    float hz = config["RefreshRate"].ValueAsDefault<float>(DEFAULT_HZ);
+    if (hz == NATIVE)
       return DEFAULT_HZ;
-    float hz = CheckNode(node, false);
-    return hz == NATIVE ? DEFAULT_HZ : hz;
+    float valid = (!std::isfinite(hz) || hz < 0.0f) ? DEFAULT_HZ : std::clamp(hz, MIN_HZ, MAX_HZ);
+    if (valid == hz)
+      s_warned = false;
+    else if (!s_warned.exchange(true))
+      ErrorLog("RefreshRate=%g is not valid. Use 0 (the system's own rate) or %g to %g Hz. Using %g Hz.", hz, MIN_HZ, MAX_HZ, valid);
+    return valid;
   }
 }

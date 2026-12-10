@@ -34,29 +34,20 @@
 #define INCLUDED_REFRESHRATE_H
 
 #include "Util/NewConfig.h"
-#include <string>
 
 namespace RefreshRate
 {
   constexpr float NATIVE = 0.0f;        // the system's own rate
-  constexpr float DEFAULT_HZ = 60.0f;   // used for a value that is not valid
+  constexpr float DEFAULT_HZ = 60.0f;
   constexpr float MIN_HZ = 50.0f;
   constexpr float MAX_HZ = 120.0f;
 
-  // Returns a valid setting for the value: NATIVE, or a rate in
-  // MIN_HZ..MAX_HZ. A rate out of range is limited to the range. A negative
-  // value, or text that is not a number, gives DEFAULT_HZ. If logErrors is
-  // set, an invalid value writes a message to the error log.
-  float Check(double hz, bool logErrors);
-  float Check(const std::string &value, bool logErrors);
-
-  // Replaces the RefreshRate setting in the config with a valid value, and
-  // logs an invalid value.
-  void CheckConfig(Util::Config::Node &config);
-
-  // The rate to use, in Hz, from the RefreshRate setting in the config. Main
-  // replaces NATIVE with the system's own rate before the emulator starts. If
-  // the setting is still NATIVE, or is missing, gives DEFAULT_HZ.
+  // The rate to use, in Hz, from the RefreshRate setting in the config. A
+  // rate out of range is limited to MIN_HZ..MAX_HZ, and a negative value gives
+  // DEFAULT_HZ. The setting is not changed. An invalid value is logged once,
+  // and again only after a valid value was seen. Main replaces NATIVE with the
+  // system's own rate before the emulator starts; if the setting is still
+  // NATIVE, or is missing, gives DEFAULT_HZ.
   double GetHz(const Util::Config::Node &config);
 }
 
