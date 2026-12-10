@@ -2730,6 +2730,12 @@ void CModel2::BuildVideoFrame(bool tilemapsDrawn)
     c |= 0xFF000000;
 }
 
+// 16 MHz pixel clock, 656 x 424 pixels: 57.52 Hz
+double CModel2::GetNativeRefreshRateHz(void) const
+{
+  return 800000000.0 / (double(LINE_TIME) * TOTAL_LINES);   // time units of 1.25 ns
+}
+
 void CModel2::RunFrame(void)
 {
   UpdateInputs();

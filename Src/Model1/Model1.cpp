@@ -1268,6 +1268,12 @@ void CModel1::BuildVideoFrame(void)
   }
 }
 
+// 16 MHz pixel clock, 656 x 424 pixels: 57.52 Hz
+double CModel1::GetNativeRefreshRateHz(void) const
+{
+  return 16000000.0 * V60_TIME / (double(LINE_TIME) * TOTAL_LINES);
+}
+
 void CModel1::RunFrame(void)
 {
   // Debugging aid: stop after one frame (e.g. to compare renderers on one frame of a save state)

@@ -2180,6 +2180,8 @@ void CModel3::UpdateSoundIRQ()
   }
 }
 
+static constexpr double REFRESH_RATE_HZ = 57.524160;
+
 void CModel3::RunMainBoardFrame(void)
 {
 	UINT32 start = GetTicks();
@@ -2195,7 +2197,7 @@ void CModel3::RunMainBoardFrame(void)
    * 424 lines total: 384 display and 40 blanking/vsync.
 	 */ 
 	unsigned ppcCycles		= GetCPUClockFrequencyInHz(m_game, m_config);
-	unsigned frameCycles	= (unsigned)((float)ppcCycles / 57.524160f);
+	unsigned frameCycles	= (unsigned)((float)ppcCycles / (float)REFRESH_RATE_HZ);
 
     m_ppcHz = ppcCycles;
 
@@ -2758,6 +2760,11 @@ void CModel3::Reset(void)
 const Game &CModel3::GetGame() const
 {
   return m_game;
+}
+
+double CModel3::GetNativeRefreshRateHz() const
+{
+  return REFRESH_RATE_HZ;
 }
 
 void CModel3::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)

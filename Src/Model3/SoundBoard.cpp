@@ -58,6 +58,7 @@
 
 #include "Supermodel.h"
 #include "OSD/Audio.h"
+#include "OSD/RefreshRate.h"
 #include "Sound/SCSP.h"
 #include <algorithm>
 #include <cmath>
@@ -366,9 +367,7 @@ int CSoundBoard::NextFrameSamples(void)
 {
 	// The fraction left over from each frame is carried to the next one, so on average a frame is exactly
 	// 44100 / refresh rate samples long
-	double refreshHz = std::abs(m_config["RefreshRate"].ValueAsDefault<float>(60.0f));
-	refreshHz = (std::max)(45.0, (std::min)(120.0, refreshHz));
-	double samples = 44100.0 / refreshHz + m_sampleRemainder;
+	double samples = 44100.0 / RefreshRate::GetHz(m_config) + m_sampleRemainder;
 	int numSamples = (std::min)((int)samples, MAX_SAMPLES_PER_FRAME);
 	m_sampleRemainder = samples - numSamples;
 	return numSamples;

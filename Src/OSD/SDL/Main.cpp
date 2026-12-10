@@ -107,6 +107,7 @@
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
+#include "OSD/RefreshRate.h"
 #include "Graphics/New3D/VBO.h"
 #include "Graphics/SuperAA.h"
 #include "Sound/MPEG/MpegAudio.h"
@@ -232,9 +233,9 @@ static Result SetGLGeometry(unsigned *xOffsetPtr, unsigned *yOffsetPtr, unsigned
 // If it doesn't exist, then it'll probably just default to 60 or whatever your refresh rate is.
 static void SetFullScreenRefreshRate()
 {
-    float refreshRateHz = std::abs(s_runtime_config["RefreshRate"].ValueAs<float>());
+    double refreshRateHz = RefreshRate::GetHz(s_runtime_config);
 
-    if (refreshRateHz > 57.f && refreshRateHz < 58.f) {
+    if (refreshRateHz > 57.0 && refreshRateHz < 58.0) {
 
         int display_in_use = 0; /* Only using first display */
 
@@ -255,7 +256,7 @@ static void SetFullScreenRefreshRate()
                 if (mode.refresh_rate == 57 || mode.refresh_rate == 58) {       // nvidia is fairly flexible in what refresh rate windows will show, so we can match either 57 or 58,
                     int result = SDL_SetWindowDisplayMode(s_window, &mode);     // both are totally non standard frequencies and shouldn't be set incorrectly
                     if (result == 0) {
-                        printf("Custom fullscreen mode set: %ix%i@57.524 Hz\n", mode.w, mode.h);
+                        printf("Custom fullscreen mode set: %ix%i@%d Hz\n", mode.w, mode.h, mode.refresh_rate);
                     }
                     break;
                 }
@@ -899,7 +900,7 @@ static uint64_t GetDesiredRefreshRateMilliHz()
 {
   // The refresh rate is expressed as mHz (millihertz -- Hz * 1000) in order to
   // be expressable as an integer. E.g.: 57.524 Hz -> 57524 mHz.
-  float refreshRateHz = std::abs(s_runtime_config["RefreshRate"].ValueAs<float>());
+  double refreshRateHz = RefreshRate::GetHz(s_runtime_config);
   uint64_t refreshRateMilliHz = uint64_t(1000.0 * refreshRateHz);
   return refreshRateMilliHz;
 }
@@ -986,6 +987,14 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   bool        quit = false;
   bool        paused = false;
   bool        dumpTimings = false;
+
+  // RefreshRate = 0 selects the system's own rate. Everything that reads the
+  // setting (frame limiter, sound boards) then gets that rate.
+  if (s_runtime_config["RefreshRate"].ValueAsDefault<float>(RefreshRate::DEFAULT_HZ) == RefreshRate::NATIVE)
+  {
+    s_runtime_config.Set("RefreshRate", float(Emu->GetNativeRefreshRateHz()));
+    InfoLog("RefreshRate=0: using the system's own rate, %g Hz.", Emu->GetNativeRefreshRateHz());
+  }
 
   // Initialize and load ROMs
   if (Result::OKAY != Emu->Init(game, *rom_set))
@@ -1571,6 +1580,13 @@ static void PrintGameList(const std::string &xml_file, const std::map<std::strin
   }
 }
 
+// Checks the settings that need a check before they are used, and replaces
+// an invalid value with a valid one. Each check logs what it changed.
+static void ValidateConfig(Util::Config::Node &config)
+{
+  RefreshRate::CheckConfig(config);
+}
+
 static void LogConfig(const Util::Config::Node &config)
 {
   InfoLog("Runtime configuration:");
@@ -1657,8 +1673,8 @@ Util::Config::Node DefaultConfig()
   config.Set("WideBackground", false, "Video");
   config.Set("VSync", true, "Video");
   config.Set("Throttle", true, "Video");
-  config.Set("RefreshRate", 60.0f, "Video", 0.0f, 0.0f, { 57.524f, 60.f });
-  SetLabels("RefreshRate", { "57.524 Hz (original hardware)", "60 Hz" });
+  config.Set("RefreshRate", RefreshRate::DEFAULT_HZ, "Video", 0.0f, 0.0f, { RefreshRate::NATIVE, 57.524f, 60.f });
+  SetLabels("RefreshRate", { "Original system rate", "57.524 Hz", "60 Hz" });
   config.Set("ShowFrameRate", false, "Video");
   config.Set("Crosshairs", int(0), "Video", 0, 0, { 0,1,2,3 });
   SetLabels("Crosshairs", { "None", "Player 1 only", "Player 2 only", "Players 1 & 2" });
@@ -1997,7 +2013,8 @@ static void Help(void)
   puts("  -no-throttle            Disable frame rate lock");
   puts("  -vsync                  Lock to vertical refresh rate [Default]");
   puts("  -no-vsync               Do not lock to vertical refresh rate");
-  puts("  -true-hz                Use true Model 3 refresh rate of 57.524 Hz");
+  puts("  -true-hz                Use the original system refresh rate (57.524 Hz on");
+  puts("                          Model 1/2/3, 60 Hz on System 32)");
   puts("  -show-fps               Display frame rate in window title bar");
   puts("  -crosshairs=<n>         Crosshairs configuration for gun games:");
   puts("                          0=none [Default], 1=P1 only, 2=P2 only, 3=P1 & P2");
@@ -2364,7 +2381,7 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
           }
       }
       else if (arg == "-true-hz")
-        cmd_line.config.Set("RefreshRate", 57.524f);
+        cmd_line.config.Set("RefreshRate", RefreshRate::NATIVE);
       else if (arg == "-print-gl-info")
         cmd_line.print_gl_info = true;
       else if (arg == "-config-inputs")
@@ -2532,6 +2549,7 @@ int main(int argc, char **argv)
       config4 = config3;
     Util::Config::MergeINISections(&s_runtime_config, config4, cmd_line.config);  // apply command line overrides once more
   }
+  ValidateConfig(s_runtime_config);
   LogConfig(s_runtime_config);
 
   // Initialize SDL (individual subsystems get initialized later)
