@@ -107,6 +107,8 @@ private:
   bool FileExistsInZipArchive(const File::ptr_t &file, const ZipArchive &zip) const;
   bool LoadZippedFile(std::shared_ptr<uint8_t> *buffer, uint32_t *file_size, const GameLoader::File::ptr_t &file, const ZipArchive &zip) const;
   static bool MissingAttrib(const GameLoader &loader, const Util::Config::Node &node, const std::string &attribute);
+  bool ParsePatch(PatchesByRegion_t *patches_by_region, const Util::Config::Node &patch_node, const std::string &game_name) const;
+  void ParsePatchSet(Game *game, const Util::Config::Node &patchset_node) const;
   bool LoadGamesFromXML(const Util::Config::Node &xml);
   bool MergeChildrenWithParents();
   bool CheckFileNamesInFamilies() const;
@@ -153,6 +155,21 @@ public:
 
   // Returns the ROM sets in the order of the XML file
   std::vector<ROMSetFiles> GetROMSetFiles() const;
+
+  // Returns the names of the game's active patch sets. changes is the
+  // "Patches" setting: a list of changes to the defaults, separated by commas.
+  // "+name" or "name" turns a patch set on and "-name" turns it off. A later
+  // change to the same patch set overrides an earlier one. With log_errors,
+  // unknown names are logged.
+  static std::set<std::string> ResolvePatchSets(const Game &game, const std::string &changes, bool log_errors);
+
+  // Returns the "Patches" setting that makes the given patch sets active: only
+  // the differences from the defaults, empty if there are none.
+  static std::string PatchSetChanges(const Game &game, const std::set<std::string> &active);
+
+  // Adds the patches of the active patch sets to the ROM regions and logs the
+  // active patch sets.
+  static void ApplyPatchSets(ROMSet *rom_set, const Game &game, const std::string &changes);
 
   // True if the XML file could not be loaded or has errors
   bool HasXMLErrors() const

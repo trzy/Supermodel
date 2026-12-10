@@ -422,6 +422,75 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   return true;
 }
 
+// Returns false if the patch is not valid (prints the error)
+bool GameLoader::ParsePatch(PatchesByRegion_t *patches_by_region, const Util::Config::Node &patch_node, const std::string &game_name) const
+{
+  if (MissingAttrib(*this, patch_node, "region") ||
+      MissingAttrib(*this, patch_node, "bits") ||
+      MissingAttrib(*this, patch_node, "offset") ||
+      MissingAttrib(*this, patch_node, "value"))
+    return false;
+  std::string region = patch_node["region"].ValueAs<std::string>();
+  unsigned bits = patch_node["bits"].ValueAs<unsigned>();
+  uint32_t offset = patch_node["offset"].ValueAs<uint32_t>();
+  uint64_t value = patch_node["value"].ValueAs<uint64_t>();
+  if (bits != 8 && bits != 16 && bits != 32 && bits != 64)
+  {
+    ErrorLog("%s: Ignoring ROM patch in '%s' with invalid bit length. Must be 8, 16, 32, or 64!", m_xml_filename.c_str(), game_name.c_str());
+    return false;
+  }
+  (*patches_by_region)[region].push_back(ROM::BigEndianPatch(offset, value, bits));
+  return true;
+}
+
+static bool IsValidPatchSetName(const std::string &name)
+{
+  if (name.empty())
+    return false;
+  for (char c: name)
+  {
+    if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_')
+      return false;
+  }
+  return true;
+}
+
+void GameLoader::ParsePatchSet(Game *game, const Util::Config::Node &patchset_node) const
+{
+  if (MissingAttrib(*this, patchset_node, "name"))
+    return;
+  Game::PatchSet patch_set;
+  patch_set.name = patchset_node["name"].ValueAs<std::string>();
+  if (!IsValidPatchSetName(patch_set.name))
+  {
+    ErrorLog("%s: Ignoring patch set '%s' in '%s'. Names can only have letters, digits, and '_'.", m_xml_filename.c_str(), patch_set.name.c_str(), game->name.c_str());
+    return;
+  }
+  for (auto &other: game->patch_sets)
+  {
+    if (other.name == patch_set.name)
+    {
+      ErrorLog("%s: Ignoring redefinition of patch set '%s' in '%s'.", m_xml_filename.c_str(), patch_set.name.c_str(), game->name.c_str());
+      return;
+    }
+  }
+  patch_set.description = patchset_node["description"].ValueAsDefault<std::string>("");
+  std::string default_state = patchset_node["default"].ValueAsDefault<std::string>("off");
+  if (default_state == "on")
+    patch_set.default_on = true;
+  else if (default_state != "off")
+    ErrorLog("%s: Patch set '%s' in '%s' has invalid default '%s'. Must be 'on' or 'off'. Using 'off'.", m_xml_filename.c_str(), patch_set.name.c_str(), game->name.c_str(), default_state.c_str());
+
+  for (auto &patch_node: patchset_node)
+  {
+    if (patch_node.Key() == "patch")
+      ParsePatch(&patch_set.patches_by_region, patch_node, game->name);
+  }
+  if (patch_set.patches_by_region.empty())
+    ErrorLog("%s: Patch set '%s' in '%s' has no patches.", m_xml_filename.c_str(), patch_set.name.c_str(), game->name.c_str());
+  game->patch_sets.push_back(patch_set);
+}
+
 bool GameLoader::LoadGamesFromXML(const Util::Config::Node &xml)
 {
   for (auto it = xml.begin(); it != xml.end(); ++it)
@@ -511,21 +580,13 @@ bool GameLoader::LoadGamesFromXML(const Util::Config::Node &xml)
           if (patches_node.Key() != "patches")
             continue;
 
+          // A loose <patch> is always applied, a <patchset> only when active
           for (auto &patch_node: patches_node)
           {
-            if (MissingAttrib(*this, patch_node, "region") ||
-                MissingAttrib(*this, patch_node, "bits") ||
-                MissingAttrib(*this, patch_node, "offset") ||
-                MissingAttrib(*this, patch_node, "value"))
-              continue;
-            std::string region = patch_node["region"].ValueAs<std::string>();
-            unsigned bits = patch_node["bits"].ValueAs<unsigned>();
-            uint32_t offset = patch_node["offset"].ValueAs<uint32_t>();
-            uint64_t value = patch_node["value"].ValueAs<uint64_t>();
-            if (bits != 8 && bits != 16 && bits != 32 && bits != 64)
-              ErrorLog("%s: Ignoring ROM patch in '%s' with invalid bit length. Must be 8, 16, 32, or 64!", m_xml_filename.c_str(), game_name.c_str());
+            if (patch_node.Key() == "patchset")
+              ParsePatchSet(&m_game_info_by_game[game_name], patch_node);
             else
-              patches_by_region[region].push_back(ROM::BigEndianPatch(offset, value, bits));
+              ParsePatch(&patches_by_region, patch_node, game_name);
           }
         }
       }
@@ -1153,7 +1214,98 @@ bool GameLoader::LoadROMs(ROMSet *rom_set, const std::string &game_name, const Z
     else if (rom_set->rom_by_region.find(region_name) != rom_set->rom_by_region.end())
       rom_set->rom_by_region[region_name].patches = patches;
   }
+
+  // Patch sets are added later (ApplyPatchSets), when the settings are known
+  for (auto &patch_set: it->second.patch_sets)
+  {
+    for (auto &v: patch_set.patches_by_region)
+    {
+      if (regions_by_name.find(v.first) == regions_by_name.end())
+        ErrorLog("%s: Ignoring ROM patch in patch set '%s' for undefined region '%s' in '%s'.", m_xml_filename.c_str(), patch_set.name.c_str(), v.first.c_str(), game_name.c_str());
+    }
+  }
   return error;
+}
+
+std::set<std::string> GameLoader::ResolvePatchSets(const Game &game, const std::string &changes, bool log_errors)
+{
+  std::set<std::string> active;
+  for (auto &patch_set: game.patch_sets)
+  {
+    if (patch_set.default_on)
+      active.insert(patch_set.name);
+  }
+
+  // Changes are separated by commas and white space
+  size_t pos = 0;
+  while (pos < changes.size())
+  {
+    size_t end = changes.find_first_of(", \t", pos);
+    if (end == std::string::npos)
+      end = changes.size();
+    std::string change = changes.substr(pos, end - pos);
+    pos = end + 1;
+    if (change.empty())
+      continue;
+
+    bool on = change[0] != '-';
+    std::string name = (change[0] == '+' || change[0] == '-') ? change.substr(1) : change;
+    auto it = std::find_if(game.patch_sets.begin(), game.patch_sets.end(), [&name](const Game::PatchSet &p) { return p.name == name; });
+    if (it == game.patch_sets.end())
+    {
+      if (log_errors)
+        ErrorLog("Ignoring unknown patch set '%s' for '%s' in the Patches setting.", name.c_str(), game.name.c_str());
+      continue;
+    }
+    if (on)
+      active.insert(name);
+    else
+      active.erase(name);
+  }
+  return active;
+}
+
+std::string GameLoader::PatchSetChanges(const Game &game, const std::set<std::string> &active)
+{
+  std::string changes;
+  for (auto &patch_set: game.patch_sets)
+  {
+    bool on = active.count(patch_set.name) != 0;
+    if (on == patch_set.default_on)
+      continue;
+    if (!changes.empty())
+      changes += ", ";
+    changes += (on ? "+" : "-") + patch_set.name;
+  }
+  return changes;
+}
+
+void GameLoader::ApplyPatchSets(ROMSet *rom_set, const Game &game, const std::string &changes)
+{
+  if (game.patch_sets.empty())
+  {
+    if (!changes.empty())
+      ErrorLog("Ignoring the Patches setting: '%s' has no patch sets.", game.name.c_str());
+    return;
+  }
+
+  std::set<std::string> active = ResolvePatchSets(game, changes, true);
+  std::string names;
+  for (auto &patch_set: game.patch_sets)
+  {
+    if (active.count(patch_set.name) == 0)
+      continue;
+    names += (names.empty() ? "" : ", ") + patch_set.name;
+    for (auto &v: patch_set.patches_by_region)
+    {
+      // An undefined region was reported when the game was loaded. An optional
+      // region may not have been loaded.
+      auto rom_it = rom_set->rom_by_region.find(v.first);
+      if (rom_it != rom_set->rom_by_region.end())
+        rom_it->second.patches.insert(rom_it->second.patches.end(), v.second.begin(), v.second.end());
+    }
+  }
+  InfoLog("Active patch sets: %s", names.empty() ? "none" : names.c_str());
 }
 
 std::string StripFilename(const std::string &filepath)

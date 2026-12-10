@@ -1596,6 +1596,9 @@ Util::Config::Node DefaultConfig()
 
   config.Set("GameXMLFile", s_gameXMLFilePath);
   config.Set("InitStateFile", "");
+  // Changes to the game's default patch sets. The GUI shows it with its own
+  // controls, because the patch sets depend on the game: no tab has this group.
+  config.Set<std::string>("Patches", "", "Patches", "", "");
   // CModel3
   config.Set("PowerPCFrequency", 0u, "Core", 0u, 200u);
   config["PowerPCFrequency"].GetValue()->GetValueRange()->SetSliderFormat("%u MHz", "Auto"); // 0 = chosen by default game stepping
@@ -1977,6 +1980,9 @@ static void Help(void)
   puts("  -no-high-level-geometrizer  Model 1/2 only: run the geometrizer DSP programs");
   puts("                          (more accurate, slower; Model 2: 2B games only)");
   puts("  -load-state=<file>      Load save state after starting");
+  puts("  -patches=<list>         Turn the game's optional ROM patch sets on (+name) or");
+  puts("                          off (-name), e.g. -patches=+forest_course. Replaces");
+  puts("                          the Patches setting of the config file");
   puts("");
   puts("Video Options:");
   puts("  -res=<x>,<y>            Resolution [Default: 496,384]");
@@ -2100,6 +2106,7 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
   { // -option=value
     { "-game-xml-file",         "GameXMLFile"             },
     { "-load-state",            "InitStateFile"           },
+    { "-patches",               "Patches"                 },
     { "-ppc-frequency",         "PowerPCFrequency"        },
     { "-crosshairs",            "Crosshairs"              },
     { "-crosshair-style",       "CrosshairStyle"          },
@@ -2533,6 +2540,8 @@ int main(int argc, char **argv)
     Util::Config::MergeINISections(&s_runtime_config, config4, cmd_line.config);  // apply command line overrides once more
   }
   LogConfig(s_runtime_config);
+  if (rom_specified)
+    GameLoader::ApplyPatchSets(&rom_set, game, s_runtime_config["Patches"].ValueAs<std::string>());
 
   // Initialize SDL (individual subsystems get initialized later)
   if (SDL_Init(0) != 0)

@@ -27,7 +27,8 @@
  * two different files with the same name in a parent/clone family: a merged ROM
  * set keeps the parent and its clones in one zip file, so a clone must not use
  * a parent's file name for a file with other contents. A few small definitions
- * check that GameLoader still detects that case.
+ * check that GameLoader still detects that case. Other small definitions check
+ * that GameLoader reads patch sets and resolves the Patches setting.
  *
  * "make tests" builds and runs it with the other unit tests, from the top
  * directory. The path of the XML file to check can be given as an argument. The
@@ -41,7 +42,9 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -109,6 +112,7 @@ struct LoadResult
 {
   bool xml_errors = true;
   size_t num_games = 0;
+  std::map<std::string, Game> games;
   CErrorCollector log;
 };
 
@@ -121,8 +125,23 @@ static LoadResult LoadXMLFile(const std::string &filename)
   SetLogger(nullptr);
   result.xml_errors = loader.HasXMLErrors();
   result.num_games = loader.GetGames().size();
+  result.games = loader.GetGames();
   result.log = *collector;
   return result;
+}
+
+// Returns the game's patch set with the given name, or nullptr
+static const Game::PatchSet *FindPatchSet(const LoadResult &result, const std::string &game, const std::string &name)
+{
+  auto it = result.games.find(game);
+  if (it == result.games.end())
+    return nullptr;
+  for (auto &patch_set: it->second.patch_sets)
+  {
+    if (patch_set.name == name)
+      return &patch_set;
+  }
+  return nullptr;
 }
 
 /******************************************************************************
@@ -140,6 +159,21 @@ static void TestGamesXMLLoads()
   printf("  %zu games in %s\n", result.num_games, s_gamesXMLFile.c_str());
 }
 
+static void TestGamesXMLPatchSets()
+{
+  // The optional patches of Games.xml are patch sets with these defaults
+  LoadResult result = LoadXMLFile(s_gamesXMLFile);
+  const Game::PatchSet *forest = FindPatchSet(result, "srally2", "forest_course");
+  const Game::PatchSet *region = FindPatchSet(result, "magtruck", "region_change");
+  const Game::PatchSet *debug = FindPatchSet(result, "scudau", "debug_menu");
+  Check("srally2 has forest_course", forest != nullptr);
+  Check("forest_course is off by default", forest && !forest->default_on);
+  Check("forest_course has its 35 patches", forest && forest->patches_by_region.count("crom") && forest->patches_by_region.at("crom").size() == 35);
+  Check("magtruck has region_change", region != nullptr);
+  Check("region_change is on by default", region && region->default_on);
+  Check("scudau has debug_menu", debug != nullptr);
+}
+
 /******************************************************************************
  File names in a parent/clone family
 ******************************************************************************/
@@ -150,8 +184,9 @@ struct ROMFile
   const char *crc32;
 };
 
-// A Model 1 game with one region, as in Games.xml
-static std::string GameXML(const std::string &name, const std::string &parent, const std::vector<ROMFile> &files)
+// A Model 1 game with one region, as in Games.xml. patches is the contents of
+// a <patches> element, if not empty.
+static std::string GameXML(const std::string &name, const std::string &parent, const std::vector<ROMFile> &files, const std::string &patches = "")
 {
   std::string xml = "  <game name=\"" + name + "\"" + (parent.empty() ? "" : " parent=\"" + parent + "\"") + ">\n";
   xml += "    <identity>\n";
@@ -164,6 +199,8 @@ static std::string GameXML(const std::string &name, const std::string &parent, c
   xml += "      <platform>Sega Model 1</platform>\n";
   xml += "    </hardware>\n";
   xml += "    <roms>\n";
+  if (!patches.empty())
+    xml += "      <patches>\n" + patches + "      </patches>\n";
   xml += "      <region name=\"rom_main\" stride=\"2\" chunk_size=\"1\">\n";
   int offset = 0;
   for (auto &file: files)
@@ -256,6 +293,130 @@ static void TestUnrelatedGamesShareName()
   Check("the definitions load without errors", !result.xml_errors && result.log.errors.empty());
 }
 
+/******************************************************************************
+ Patch sets
+******************************************************************************/
+
+static const std::string s_patchSetsXML =
+  "        <patch region=\"rom_main\" bits=\"16\" offset=\"0x10\" value=\"0x1234\" />\n"
+  "        <patchset name=\"on_set\" default=\"on\" description=\"On by default\">\n"
+  "          <patch region=\"rom_main\" bits=\"32\" offset=\"0x100\" value=\"0x60000000\" />\n"
+  "          <patch region=\"rom_main\" bits=\"8\" offset=\"0x200\" value=\"0x12\" />\n"
+  "        </patchset>\n"
+  "        <patchset name=\"off_set\">\n"
+  "          <patch region=\"rom_main\" bits=\"32\" offset=\"0x300\" value=\"0xDEADBEEF\" />\n"
+  "        </patchset>\n";
+
+static void TestPatchSets()
+{
+  LoadResult result = LoadGames({ GameXML("vr", "", s_parentFiles, s_patchSetsXML) });
+  result.log.Print();
+  Check("the definitions load without errors", !result.xml_errors && result.log.errors.empty());
+  Check("the game has two patch sets", result.games.count("vr") && result.games["vr"].patch_sets.size() == 2);
+  const Game::PatchSet *on_set = FindPatchSet(result, "vr", "on_set");
+  const Game::PatchSet *off_set = FindPatchSet(result, "vr", "off_set");
+  Check("on_set is defined", on_set != nullptr);
+  Check("off_set is defined", off_set != nullptr);
+  if (!on_set || !off_set)
+    return;
+  Check("the order is the order of the XML file", result.games["vr"].patch_sets[0].name == "on_set");
+  Check("default=\"on\" is on", on_set->default_on);
+  Check("no default is off", !off_set->default_on);
+  Check("the description is read", on_set->description == "On by default");
+  Check("no description is empty", off_set->description.empty());
+  Check("on_set has two patches", on_set->patches_by_region.count("rom_main") && on_set->patches_by_region.at("rom_main").size() == 2);
+  if (on_set->patches_by_region.count("rom_main") && on_set->patches_by_region.at("rom_main").size() == 2)
+  {
+    auto &patch = on_set->patches_by_region.at("rom_main")[0];
+    Check("the patch is read", patch.offset == 0x100 && patch.value == 0x60000000 && patch.bits == 32);
+  }
+  Check("off_set has one patch", off_set->patches_by_region.count("rom_main") && off_set->patches_by_region.at("rom_main").size() == 1);
+}
+
+static void TestInvalidPatchSets()
+{
+  LoadResult result = LoadGames({ GameXML("vr", "", s_parentFiles,
+    "        <patchset name=\"a\" default=\"on\">\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"0\" value=\"0\" />\n"
+    "        </patchset>\n"
+    "        <patchset name=\"a\">\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"1\" value=\"0\" />\n"
+    "        </patchset>\n"
+    "        <patchset name=\"bad-name\">\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"2\" value=\"0\" />\n"
+    "        </patchset>\n"
+    "        <patchset name=\"bad_default\" default=\"yes\">\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"3\" value=\"0\" />\n"
+    "        </patchset>\n"
+    "        <patchset name=\"empty\" />\n"
+    "        <patchset default=\"on\" />\n") });
+  Check("a redefinition is reported", result.log.HasErrorContaining("redefinition of patch set 'a'"));
+  Check("an invalid name is reported", result.log.HasErrorContaining("patch set 'bad-name'"));
+  Check("an invalid default is reported", result.log.HasErrorContaining("invalid default 'yes'"));
+  Check("an empty patch set is reported", result.log.HasErrorContaining("'empty' in 'vr' has no patches"));
+  Check("a missing name is reported", result.log.HasErrorContaining("<patchset> tag is missing required attribute 'name'"));
+  const Game::PatchSet *a = FindPatchSet(result, "vr", "a");
+  const Game::PatchSet *bad_default = FindPatchSet(result, "vr", "bad_default");
+  Check("the first definition is kept", a && a->default_on && a->patches_by_region.at("rom_main")[0].offset == 0);
+  Check("the patch set with the invalid name is ignored", FindPatchSet(result, "vr", "bad-name") == nullptr);
+  Check("an invalid default is off", bad_default && !bad_default->default_on);
+  Check("only valid names are kept", result.games["vr"].patch_sets.size() == 3);
+}
+
+static void TestCloneDoesNotInheritPatchSets()
+{
+  LoadResult result = LoadGames({
+    GameXML("vr", "", s_parentFiles, s_patchSetsXML),
+    GameXML("vrext", "vr", { { "vrext-epr-14882.14", "0x696B7146" } })
+  });
+  result.log.Print();
+  Check("the definitions load without errors", !result.xml_errors && result.log.errors.empty());
+  Check("the parent has patch sets", result.games["vr"].patch_sets.size() == 2);
+  Check("the clone has none", result.games["vrext"].patch_sets.empty());
+}
+
+static void TestResolvePatchSets()
+{
+  LoadResult result = LoadGames({ GameXML("vr", "", s_parentFiles, s_patchSetsXML) });
+  const Game &game = result.games["vr"];
+  using Names = std::set<std::string>;
+
+  auto collector = std::make_shared<CErrorCollector>();
+  SetLogger(collector);
+  Check("no changes give the defaults", GameLoader::ResolvePatchSets(game, "", true) == Names{ "on_set" });
+  Check("+name turns a patch set on", GameLoader::ResolvePatchSets(game, "+off_set", true) == Names{ "on_set", "off_set" });
+  Check("a bare name turns a patch set on", GameLoader::ResolvePatchSets(game, "off_set", true) == Names{ "on_set", "off_set" });
+  Check("-name turns a patch set off", GameLoader::ResolvePatchSets(game, "-on_set", true) == Names{});
+  Check("commas and spaces separate changes", GameLoader::ResolvePatchSets(game, " -on_set ,+off_set", true) == Names{ "off_set" });
+  Check("a later change overrides an earlier one", GameLoader::ResolvePatchSets(game, "-on_set, +on_set", true) == Names{ "on_set" });
+  Check("no unknown names were reported yet", collector->errors.empty());
+  Check("an unknown name is ignored", GameLoader::ResolvePatchSets(game, "+unknown", true) == Names{ "on_set" });
+  Check("an unknown name is reported", collector->HasErrorContaining("unknown patch set 'unknown'"));
+  collector->errors.clear();
+  GameLoader::ResolvePatchSets(game, "+unknown", false);
+  Check("without log_errors, nothing is reported", collector->errors.empty());
+  SetLogger(nullptr);
+
+  Check("the defaults need no changes", GameLoader::PatchSetChanges(game, Names{ "on_set" }).empty());
+  Check("changes are relative to the defaults", GameLoader::PatchSetChanges(game, Names{ "off_set" }) == "-on_set, +off_set");
+  Check("changes resolve to the same patch sets", GameLoader::ResolvePatchSets(game, GameLoader::PatchSetChanges(game, Names{ "off_set" }), false) == Names{ "off_set" });
+}
+
+static void TestApplyPatchSets()
+{
+  LoadResult result = LoadGames({ GameXML("vr", "", s_parentFiles, s_patchSetsXML) });
+  const Game &game = result.games["vr"];
+  auto collector = std::make_shared<CErrorCollector>();
+  SetLogger(collector);
+  ROMSet rom_set;
+  rom_set.rom_by_region["rom_main"].patches.push_back(ROM::BigEndianPatch(0x10, 0x1234, 16));  // the loose patch
+  GameLoader::ApplyPatchSets(&rom_set, game, "+off_set");
+  SetLogger(nullptr);
+  auto &patches = rom_set.rom_by_region["rom_main"].patches;
+  Check("the patches of both sets are added after the loose patch", patches.size() == 4 && patches[0].offset == 0x10 && patches[1].offset == 0x100 && patches[3].offset == 0x300);
+  Check("no errors are reported", collector->errors.empty());
+}
+
 int main(int argc, char **argv)
 {
   if (argc > 1)
@@ -267,6 +428,12 @@ int main(int argc, char **argv)
   Test("Clone uses a parent's file name for another file", TestCloneReusesParentName);
   Test("Two clones use one file name for different files", TestClonesReuseOneName);
   Test("Unrelated games use one file name", TestUnrelatedGamesShareName);
+  Test("Games.xml patch sets", TestGamesXMLPatchSets);
+  Test("Patch sets are read", TestPatchSets);
+  Test("Invalid patch sets are reported", TestInvalidPatchSets);
+  Test("Clone does not inherit patch sets", TestCloneDoesNotInheritPatchSets);
+  Test("Patches setting selects patch sets", TestResolvePatchSets);
+  Test("Patch sets are added to the ROM regions", TestApplyPatchSets);
 
   printf("%s: %d failed checks\n", s_failures == 0 ? "ALL PASSED" : "FAILED", s_failures);
   return s_failures == 0 ? 0 : 1;
