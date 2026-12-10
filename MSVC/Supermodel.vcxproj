@@ -676,6 +676,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\Util\ConfigBuilders.h" />
     <ClInclude Include="..\Src\Util\Format.h" />
     <ClInclude Include="..\Src\Util\GenericValue.h" />
+    <ClInclude Include="..\Src\Util\MemoryDump.h" />
     <ClInclude Include="..\Src\Util\NewConfig.h" />
   </ItemGroup>
   <ItemGroup>

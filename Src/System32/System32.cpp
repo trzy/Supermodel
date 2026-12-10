@@ -92,6 +92,7 @@
 #include "OSD/Audio.h"
 #include "OSD/Outputs.h"
 #include "Sound/MultiPCM.h"
+#include "Util/MemoryDump.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -2401,6 +2402,24 @@ CSystem32::CSystem32(Util::Config::Node &config, CInputs *inputs, COutputs *outp
 
 CSystem32::~CSystem32(void)
 {
+  if (m_config["DumpMemory"].ValueAsDefault<bool>(false))
+  {
+    // The second board of a two-board game (m_sub) adds the prefix "sub_"
+    const std::string prefix = m_dualRole == 1 ? "sub_" : "";
+    auto dump = [&](const char *name, const char *file, const auto &buf)
+    {
+      std::string path = prefix + file;
+      Util::DumpMemory(name, path.c_str(), buf);
+    };
+    dump("work RAM", "work_ram.bin", m_workRAM);
+    dump("video RAM", "video_ram.bin", m_videoRAM);
+    dump("sprite RAM", "sprite_ram.bin", m_spriteRAM);
+    dump("palette RAM 0", "palette_ram_0.bin", m_paletteRAM[0]);
+    dump("palette RAM 1", "palette_ram_1.bin", m_paletteRAM[1]);
+    dump("shared RAM", "shared_ram.bin", m_sharedRAM);
+    dump("dual comms RAM", "dual_comms_ram.bin", m_dualCommsRAM);
+  }
+
   for (CSystem32 *&board : s_boards)
     if (board == this)
       board = nullptr;
