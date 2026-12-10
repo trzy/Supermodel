@@ -37,11 +37,14 @@ namespace RefreshRate
   // thread (the sound board can run on its own thread)
   static std::atomic<bool> s_warned = false;
 
-  double GetHz(const Util::Config::Node &config)
+  double GetHz(const Util::Config::Node &config, double nativeHz)
   {
     float hz = config["RefreshRate"].ValueAsDefault<float>(DEFAULT_HZ);
     if (hz == NATIVE)
-      return DEFAULT_HZ;
+    {
+      s_warned = false;
+      return nativeHz;
+    }
     float valid = (!std::isfinite(hz) || hz < 0.0f) ? DEFAULT_HZ : std::clamp(hz, MIN_HZ, MAX_HZ);
     if (valid == hz)
       s_warned = false;

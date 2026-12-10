@@ -81,8 +81,9 @@ static int Model1SoundIRQAck(int irqLevel)
  Construction
 ******************************************************************************/
 
-CModel1SoundBoard::CModel1SoundBoard(const Util::Config::Node &config)
+CModel1SoundBoard::CModel1SoundBoard(const Util::Config::Node &config, double nativeRefreshHz)
 	: m_config(config),
+	  m_nativeRefreshHz(nativeRefreshHz),
 	  m_in68K(false),
 	  m_sliceStart(0),
 	  m_sampleROM{ nullptr, nullptr },
@@ -467,7 +468,7 @@ void CModel1SoundBoard::WriteMIDI(UINT8 data)
 // program is ready for it, and half of it would be lost.
 void CModel1SoundBoard::WriteMIDI(UINT8 data, double frameFraction)
 {
-	double refreshHz = RefreshRate::GetHz(m_config);
+	double refreshHz = RefreshRate::GetHz(m_config, m_nativeRefreshHz);
 	frameFraction = (std::max)(0.0, (std::min)(1.0, frameFraction));
 	uint64_t at = m_now + (uint64_t)(frameFraction * (double)TICK_HZ / refreshHz);
 	if (!m_midiInTimed.empty() && at < m_midiInTimed.back().first)
@@ -508,7 +509,7 @@ bool CModel1SoundBoard::ReadMIDI(UINT8 *data)
 int CModel1SoundBoard::NextFrameSamples()
 {
 	// As CSoundBoard: the fraction left over from each frame is carried to the next one
-	double samples = (double)OUTPUT_RATE / RefreshRate::GetHz(m_config) + m_sampleRemainder;
+	double samples = (double)OUTPUT_RATE / RefreshRate::GetHz(m_config, m_nativeRefreshHz) + m_sampleRemainder;
 	int numSamples = (std::min)((int)samples, MAX_SAMPLES_PER_FRAME);
 	m_sampleRemainder = samples - numSamples;
 	return numSamples;

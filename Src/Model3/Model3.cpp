@@ -3105,7 +3105,7 @@ CModel3::CModel3(Util::Config::Node &config, CInputs *inputs, COutputs *outputs,
     sndBrdWakeNotify(false),
     TileGen(config),
     GPU(config),
-    SoundBoard(config),
+    SoundBoard(config, REFRESH_RATE_HZ),
     m_jtag(GPU),
     m_superAA(nullptr),
     m_server(std::move(server))

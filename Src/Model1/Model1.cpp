@@ -1777,7 +1777,7 @@ Result CModel1::Init(const Game &game, const ROMSet &rom_set)
   ROM mpcm2 = rom_set.get_rom("mpcm2");
   if (soundProgram.size)
   {
-    m_soundBoard = std::make_unique<CModel1SoundBoard>(m_config);
+    m_soundBoard = std::make_unique<CModel1SoundBoard>(m_config, GetNativeRefreshRateHz());
     // The board keeps pointers to the sample ROMs
     m_sampleROM1.assign(0x400000, 0);
     m_sampleROM2.assign(0x400000, 0);

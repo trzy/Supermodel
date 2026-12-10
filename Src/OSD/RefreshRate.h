@@ -42,13 +42,12 @@ namespace RefreshRate
   constexpr float MIN_HZ = 50.0f;
   constexpr float MAX_HZ = 120.0f;
 
-  // The rate to use, in Hz, from the RefreshRate setting in the config. A
-  // rate out of range is limited to MIN_HZ..MAX_HZ, and a negative value gives
-  // DEFAULT_HZ. The setting is not changed. An invalid value is logged once,
-  // and again only after a valid value was seen. Main replaces NATIVE with the
-  // system's own rate before the emulator starts; if the setting is still
-  // NATIVE, or is missing, gives DEFAULT_HZ.
-  double GetHz(const Util::Config::Node &config);
+  // The rate to use, in Hz, from the RefreshRate setting in the config.
+  // NATIVE gives nativeHz, the system's own rate. A rate out of range is
+  // limited to MIN_HZ..MAX_HZ, and a negative value gives DEFAULT_HZ. The
+  // setting is not changed. An invalid value is logged once, and again only
+  // after a valid value was seen. A missing setting gives DEFAULT_HZ.
+  double GetHz(const Util::Config::Node &config, double nativeHz);
 }
 
 #endif  // INCLUDED_REFRESHRATE_H

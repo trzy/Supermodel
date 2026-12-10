@@ -231,10 +231,8 @@ static Result SetGLGeometry(unsigned *xOffsetPtr, unsigned *yOffsetPtr, unsigned
 // This also allows you to set a totally custom refresh rate. Apparently you can drive most monitors at
 // 57.5fps with no issues. Anyway this code will automatically pick up your custom refresh rate, and set it if it exists.
 // If it doesn't exist, then it'll probably just default to 60 or whatever your refresh rate is.
-static void SetFullScreenRefreshRate()
+static void SetFullScreenRefreshRate(double refreshRateHz)
 {
-    double refreshRateHz = RefreshRate::GetHz(s_runtime_config);
-
     if (refreshRateHz > 57.0 && refreshRateHz < 58.0) {
 
         int display_in_use = 0; /* Only using first display */
@@ -896,11 +894,10 @@ void EndFrameVideo()
 
 static uint64_t s_perfCounterFrequency = 0;
 
-static uint64_t GetDesiredRefreshRateMilliHz()
+static uint64_t GetDesiredRefreshRateMilliHz(double refreshRateHz)
 {
   // The refresh rate is expressed as mHz (millihertz -- Hz * 1000) in order to
   // be expressable as an integer. E.g.: 57.524 Hz -> 57524 mHz.
-  double refreshRateHz = RefreshRate::GetHz(s_runtime_config);
   uint64_t refreshRateMilliHz = uint64_t(1000.0 * refreshRateHz);
   return refreshRateMilliHz;
 }
@@ -988,13 +985,9 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   bool        paused = false;
   bool        dumpTimings = false;
 
-  // RefreshRate = 0 selects the system's own rate. Everything that reads the
-  // setting (frame limiter, sound boards) then gets that rate.
-  if (s_runtime_config["RefreshRate"].ValueAsDefault<float>(RefreshRate::DEFAULT_HZ) == RefreshRate::NATIVE)
-  {
-    s_runtime_config.Set("RefreshRate", float(Emu->GetNativeRefreshRateHz()));
-    InfoLog("RefreshRate=0: using the system's own rate, %g Hz.", Emu->GetNativeRefreshRateHz());
-  }
+  // The frame limiter and the fullscreen mode read the rate once
+  const double refreshRateHz = RefreshRate::GetHz(s_runtime_config, Emu->GetNativeRefreshRateHz());
+  InfoLog("Refresh rate: %g Hz (system's own rate: %g Hz).", refreshRateHz, Emu->GetNativeRefreshRateHz());
 
   // Initialize and load ROMs
   if (Result::OKAY != Emu->Init(game, *rom_set))
@@ -1029,7 +1022,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   // (see the main loop)
   SDL_SetWindowResizable(s_window, SDL_TRUE);
 
-  SetFullScreenRefreshRate();
+  SetFullScreenRefreshRate(refreshRateHz);
 
   bool stretch = s_runtime_config["Stretch"].ValueAs<bool>();
   bool fullscreen = s_runtime_config["FullScreen"].ValueAs<bool>();
@@ -1056,7 +1049,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
 
   // Frame timing
   s_perfCounterFrequency = SDL_GetPerformanceFrequency();
-  uint64_t perfCountPerFrame = s_perfCounterFrequency * 1000 / GetDesiredRefreshRateMilliHz();
+  uint64_t perfCountPerFrame = s_perfCounterFrequency * 1000 / GetDesiredRefreshRateMilliHz(refreshRateHz);
   uint64_t nextTime = 0;
 
   // Initialize the renderers

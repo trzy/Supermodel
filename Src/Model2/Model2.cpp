@@ -3557,7 +3557,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   if (m_original && rom_set.get_rom("sound_program").size)
   {
     // The Model 1 sound board, linked through the UART both ways
-    m_m1SoundBoard = std::make_unique<CModel1SoundBoard>(m_config);
+    m_m1SoundBoard = std::make_unique<CModel1SoundBoard>(m_config, GetNativeRefreshRateHz());
     if (Result::OKAY != m_m1SoundBoard->Init(m_soundProgram.data(), m_soundProgram.size(), m_mpcm1.data(), m_mpcm1.size(), m_mpcm2.data(), m_mpcm2.size()))
       return Result::FAIL;
     m_uart.OnTransmit = [this](uint8_t data)
@@ -3572,7 +3572,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   // sends goes to the SCSP's MIDI input
   else if (!m_original && !m_soundProgram.empty() && rom_set.get_rom("sound_program").size)
   {
-    m_soundBoard = std::make_unique<CSoundBoard>(m_config);
+    m_soundBoard = std::make_unique<CSoundBoard>(m_config, GetNativeRefreshRateHz());
     if (Result::OKAY != m_soundBoard->Init(m_soundProgram.data(), m_samples.data()))
       return Result::FAIL;
     // A second sound board, the Model 1 one (Manx TT DX, MAME's manxttdx):
@@ -3581,7 +3581,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
     // like a DSB, it runs when the SCSP board does
     if (!m_m1SoundProgram.empty())
     {
-      m_m1SoundBoard = std::make_unique<CModel1SoundBoard>(m_config);
+      m_m1SoundBoard = std::make_unique<CModel1SoundBoard>(m_config, GetNativeRefreshRateHz());
       if (Result::OKAY != m_m1SoundBoard->Init(m_m1SoundProgram.data(), m_m1SoundProgram.size(), m_mpcm1.data(), m_mpcm1.size(), m_mpcm2.data(), m_mpcm2.size()))
         return Result::FAIL;
       m_m1SoundBoard->SetMIDIOutCallback([this](UINT8 data) { m_uart.ReceiveByte(data); });

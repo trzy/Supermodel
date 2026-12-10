@@ -367,7 +367,7 @@ int CSoundBoard::NextFrameSamples(void)
 {
 	// The fraction left over from each frame is carried to the next one, so on average a frame is exactly
 	// 44100 / refresh rate samples long
-	double samples = 44100.0 / RefreshRate::GetHz(m_config) + m_sampleRemainder;
+	double samples = 44100.0 / RefreshRate::GetHz(m_config, m_nativeRefreshHz) + m_sampleRemainder;
 	int numSamples = (std::min)((int)samples, MAX_SAMPLES_PER_FRAME);
 	m_sampleRemainder = samples - numSamples;
 	return numSamples;
@@ -575,8 +575,9 @@ CDSB *CSoundBoard::GetDSB(void)
 	return DSB;
 }
 
-CSoundBoard::CSoundBoard(const Util::Config::Node &config)
-  : m_config(config)
+CSoundBoard::CSoundBoard(const Util::Config::Node &config, double nativeRefreshHz)
+  : m_config(config),
+    m_nativeRefreshHz(nativeRefreshHz)
 {
 	DSB = NULL;
 	memoryPool = NULL;

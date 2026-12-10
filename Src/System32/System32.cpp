@@ -1065,7 +1065,7 @@ void CSystem32::UpdateStream(int stream)
 // leaves the output 4% short, and it runs dry every second or so.)
 static double OutputRefreshHz(Util::Config::Node &config)
 {
-  return RefreshRate::GetHz(config);
+  return RefreshRate::GetHz(config, FRAME_HZ);
 }
 
 // The streams restart at the current time (power on, reset and state load:
