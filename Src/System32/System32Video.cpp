@@ -82,6 +82,9 @@ void CSystem32Video::Reset()
   for (auto &screen : m_sprites)
     for (auto &b : screen)
       b.assign(size_t(MAX_WIDTH) * HEIGHT, 0);
+  for (auto &screen : m_spriteBlend)
+    for (auto &b : screen)
+      b.assign(size_t(MAX_WIDTH) * HEIGHT, 0);
   m_front = 0;
   m_list = SpriteList();
   m_resync[0] = m_resync[1] = true;
@@ -426,6 +429,7 @@ void CSystem32Video::EraseSpriteBuffer()
   for (int s = 0; s < Screens(); s++)
   {
     std::fill(m_sprites[s][m_front].begin(), m_sprites[s][m_front].end(), 0xFFFF);
+    std::fill(m_spriteBlend[s][m_front].begin(), m_spriteBlend[s][m_front].end(), 0);
     if (m_record)
       m_ops[s].push_back({ System32GPUFrame::SpriteOp::ERASE });
   }
@@ -534,6 +538,7 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
   const int screen = (m_mem.multi32 && BIT(data[3], 11)) ? 1 : 0;   // the Multi 32's second screen
   const uint16_t *mixer = m_mem.mixerControl[screen];
   uint16_t *bitmap = m_sprites[screen][m_front ^ 1].data();
+  uint8_t *blendmap = m_spriteBlend[screen][m_front ^ 1].data();
   const unsigned numBanks = unsigned(m_mem.spriteROMSize >> 22);
 
   const bool indirect = BIT(data[0], 13);
@@ -565,6 +570,9 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
 
   // sprite group modes 0-3 take the top group bit from palette bit 15, the other modes use pixel bit 15 for shadows
   color |= ((mixer[0x4C / 2] & 0x0C) == 0) ? (data[7] & 0x8000) : 0x8000;
+
+  // palette bit 15 clear: the sprite blends with a layer under it that asks for its priority (SpriteAbove)
+  const uint8_t blendAbove = BIT(data[7], 15) ? 0 : 1;
 
   int transmask = transparencyMasks[ctrl[4] & 3][ctrl[5] & 3];
   if (bpp8)
@@ -628,7 +636,7 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
       return consumed;
   }
   if (m_record)
-    RecordSprite(screen, data, left, top, clipIn, clipOut, color, transmask, indtable, bank, addr, hzoom, vzoom);
+    RecordSprite(screen, data, left, top, clipIn, clipOut, color | (blendAbove << 16), transmask, indtable, bank, addr, hzoom, vzoom);
 
   const int pixelsPerWord = bpp8 ? 4 : 8;
   const int bits = bpp8 ? 8 : 4;
@@ -640,6 +648,7 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
     {
       const bool doClipOut = y >= clipOut[2] && y <= clipOut[3];
       uint16_t *dest = &bitmap[size_t(y) * MAX_WIDTH];
+      uint8_t *destBlend = &blendmap[size_t(y) * MAX_WIDTH];
       int xacc = 0;
       uint32_t curaddr = addr - 1;
       unsigned pix = 0;
@@ -659,13 +668,21 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
               if (!indirect)
               {
                 if (pix != 0)
+                {
                   dest[x] = shadow ? uint16_t(dest[x] & 0x7FFF) : uint16_t(color | pix);
+                  if (!shadow)
+                    destBlend[x] = blendAbove;
+                }
               }
               else
               {
                 const int indpix = bpp8 ? (indtable[pix >> 4] | (pix & 0x0F)) : indtable[pix];
                 if ((indpix & transmask) != transmask)
+                {
                   dest[x] = shadow ? uint16_t(dest[x] & 0x7FFF) : uint16_t(indpix);
+                  if (!shadow)
+                    destBlend[x] = blendAbove;
+                }
               }
             }
             x += xdelta;
@@ -931,20 +948,32 @@ namespace
   }
 
   // Sprites above a layer that blend with it (MAME doesn't draw this): a layer
-  // that blends with the sprites (blend register bit 12) of exactly one value
-  // (bits 4-5 = 0) also blends with the sprites of that priority above it, the
-  // sprite's colour mixed with the layer's as when the layer is on top. The
-  // value is a priority here, not a sprite group. Returns priority + 1, or 0.
-  //  - Rad Mobile's title (regs 100E, sprite groups 0, 1 and 8 at priority E):
+  // that blends with the sprites (blend register bit 12) by a comparison
+  // (bits 4-5 = 0-2: priority ==, <= or >= the value) also blends with the
+  // sprites above it whose priority passes it, the sprite's colour mixed with
+  // the layer's as when the layer is on top; but only sprites with bit 15 of
+  // their palette word (sprite entry +E) clear, which the sprite list documents
+  // call unused. "Always" (bits 4-5 = 3) never does. Returns 1 if the layer
+  // blends with sprites above it (their priorities in sprblendmask), or 0.
+  //  - Rad Mobile's title (reg 100E, priority == E, the logo's bit 15 clear):
   //    the logo flies in translucent over the street, as on the PCB.
   //  - Dark Edge's title (100E): the logo zooms in translucent, as on the PCB.
-  //  - F1 Super Lap's attract asks for all sprites (1030) with the car above
-  //    the road: the car stays solid, as on the PCB.
+  //    In the fights (NBG3 521A, priority <= A) the distant airship, moon and
+  //    towers, sprites, are misty against the sky, as on the PCB (and the
+  //    Astro City Mini); the fighters, at a higher priority, stay solid.
+  //  - Dragon Ball Z V.R.V.S.'s title (NBG2 102B, priority >= B): the dragon
+  //    is solid until the game clears its sprites' bit 15 and ramps the blend
+  //    factor up, and then fades out over a second, as on the PCB.
+  //  - "Always" doesn't count, whatever mixer 4C bit 15: Alien 3's title (NBG2
+  //    103C, 4C bit 15 set) has dark blocks under the title with bit 15 clear,
+  //    and F1 Super Lap's title (1030, 4C bit 15 clear) a chrome logo with bit
+  //    15 clear that flies in over the car; both solid on the PCB, as is F1
+  //    Super Lap's car above the road in its attract. (Counted, the SegaSonic
+  //    prototype's INSERT COIN and some of the players' HUD icons would go
+  //    translucent and others not.)
   uint8_t SpriteAbove(bool blendenable, uint16_t reg)
   {
-    if (!blendenable || !BIT(reg, 12) || ((reg >> 4) & 3) != 0)
-      return 0;
-    return uint8_t((reg & 0xF) + 1);
+    return (blendenable && BIT(reg, 12) && ((reg >> 4) & 3) != 3) ? 1 : 0;
   }
 }
 
@@ -1024,7 +1053,7 @@ void CSystem32Video::ComputeMixer(uint8_t enablemask, Mixer &m) const
     s.mixshift = (mixer[group] >> 8) & 3;
     s.blendmask = 0;
     s.sprblendmask = 0;
-    s.sprabove = uint8_t(priority + 1);
+    s.sprabove = uint8_t(priority);
     s.coloroffs = ColorOffsets(mixer, BIT(mixer[0x3E / 2], 6), BIT(mixer[0x4C / 2], 15));
   }
 }
@@ -1044,6 +1073,7 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
   const int sprdx = BIT(ctrl[2], 0) ? -1 : 1;
   const int spry = BIT(ctrl[2], 1) ? (HEIGHT - 1 - y) : y;
   const uint16_t *sprites = &m_sprites[m_screen][m_front][size_t(spry) * MAX_WIDTH];
+  const uint8_t *spriteBlend = &m_spriteBlend[m_screen][m_front][size_t(spry) * MAX_WIDTH];
 
   // the topmost non-transparent pixel at or below a layer
   auto findPixel = [&](const MixerLayer *from, int x, int sprpix, int &pix, int &shadow) -> const MixerLayer *
@@ -1108,6 +1138,10 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
       int secondpix = 0;
       const MixerLayer *second = findPixel(first + 1, x, sprpix, secondpix, shadow);
       const int laynum = second->index;
+      // A sprite below is compared by its group, as MAME draws it, though a
+      // sprite above is compared by its priority (SpriteAbove) and MAME's
+      // hardware notes say priority for both. Unconfirmed: in the attract
+      // modes the two differ only in one frame of Air Rescue (map markers).
       if (BIT(first->blendmask, laynum) && (laynum != SPRITES || BIT(first->sprblendmask, sprgroup)))
       {
         secondpix = LayerColor(*second, secondpix);
@@ -1117,12 +1151,12 @@ void CSystem32Video::MixLine(int y, int width, const uint16_t *const layers[NUM_
         b = (b * (7 - m.blendfactor) + (((secondpix >> 10) & 0x1F) + rgbdelta[2]) * (m.blendfactor + 1)) >> 3;
       }
     }
-    else if (first->index == SPRITES)
+    else if (first->index == SPRITES && spriteBlend[sprx])
     {
       // a sprite above a layer that blends with sprites of its priority (SpriteAbove)
       int secondpix = 0;
       const MixerLayer *second = findPixel(first + 1, x, sprpix, secondpix, shadow);
-      if (second->index < SPRITES && second->sprabove == first->sprabove)
+      if (second->index < SPRITES && second->sprabove && BIT(second->sprblendmask, first->sprabove))
       {
         secondpix = LayerColor(*second, secondpix);
         rgbdelta = m.rgboffs[second->coloroffs];
@@ -1174,6 +1208,8 @@ void CSystem32Video::DrawFrame(int screen, std::vector<uint32_t> &image, int &wi
     m_ramWords[screen].clear();
     gpu->spriteBuffers[0] = m_sprites[screen][0];
     gpu->spriteBuffers[1] = m_sprites[screen][1];
+    gpu->spriteBlend[0] = m_spriteBlend[screen][0];
+    gpu->spriteBlend[1] = m_spriteBlend[screen][1];
     gpu->spriteFront = m_front;
     gpu->spriteROM = m_mem.spriteROM;
     gpu->spriteROMSize = m_mem.spriteROMSize;
@@ -1351,6 +1387,10 @@ void CSystem32Video::SaveState(CBlockFile *StateFile, const std::string &prefix)
   }
   StateFile->NewBlock((prefix + "System 32 sprite list").c_str(), __FILE__);
   StateFile->Write(&m_list, uint32_t(sizeof(m_list)));
+  StateFile->NewBlock((prefix + "System 32 sprite blend").c_str(), __FILE__);
+  for (int s = 0; s < Screens(); s++)
+    for (auto &b : m_spriteBlend[s])
+      StateFile->Write(b.data(), uint32_t(b.size()));
 }
 
 void CSystem32Video::LoadState(CBlockFile *StateFile, const std::string &prefix)
@@ -1372,6 +1412,14 @@ void CSystem32Video::LoadState(CBlockFile *StateFile, const std::string &prefix)
     StateFile->Read(&m_list, uint32_t(sizeof(m_list)));
   if (m_list.waiting != 2)
     m_list.budget = 0;
+  // (older states don't have it: no sprite blends until the buffers are drawn again)
+  for (auto &screen : m_spriteBlend)
+    for (auto &b : screen)
+      std::fill(b.begin(), b.end(), 0);
+  if (Result::OKAY == StateFile->FindBlock((prefix + "System 32 sprite blend").c_str()))
+    for (int s = 0; s < Screens(); s++)
+      for (auto &b : m_spriteBlend[s])
+        StateFile->Read(b.data(), uint32_t(b.size()));
   m_resync[0] = m_resync[1] = true;
   ClearRecords();
 }

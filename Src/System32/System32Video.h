@@ -116,7 +116,7 @@ private:
     uint8_t  effpri;        // effective priority = (priority << 3) | layer priority
     uint8_t  mixshift;      // shift from the control register
     uint8_t  coloroffs;     // colour offset index
-    uint8_t  sprabove;      // a layer: priority + 1 of the sprites above it that blend with it (0 = none); the sprites: their priority + 1
+    uint8_t  sprabove;      // a layer: 1 = it blends with the sprites above it of the priorities in sprblendmask (SpriteAbove); the sprites: their priority
   };
   struct Mixer
   {
@@ -137,6 +137,7 @@ private:
   int m_width = 320;              // the visible width of the frame being drawn
   int m_screen = 0;               // the screen being drawn (its mixer, palette and sprites)
   std::vector<uint16_t> m_sprites[2][2];  // per screen, MAX_WIDTH x HEIGHT each, 0xFFFF = transparent
+  std::vector<uint8_t>  m_spriteBlend[2][2];  // per pixel of m_sprites: 1 = drawn by a sprite with palette bit 15 clear (SpriteAbove)
   int m_front = 0;                // the visible sprite buffer (of both screens)
 
   // recorded sprite commands (System32GPUFrame), per screen, since its last frame

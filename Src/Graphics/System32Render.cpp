@@ -100,7 +100,7 @@ const int BACKGROUND = 6;
 
 ivec2 p;
 const int PENFLAGS = 7;                   // the slice of the layers' pen 8-F flags (bit n of red: slice n)
-int sprpix;                               // the sprite pixel (priority group, shadow bits)
+int sprpix;                               // the sprite pixel (priority group, shadow bits; bit 16: it blends with a layer under it)
 vec3 sprRGB;                              // and its colour
 
 vec3 Palette(int index)
@@ -308,11 +308,12 @@ void main(void)
   }
   else if (fe.x == SPRITES)
   {
-    // a sprite above a layer that blends with sprites of its priority
+    // a sprite above a layer that blends with sprites of its priority (CSystem32Video::MixLine)
     vec3 rgb2;
     int second = FindPixel(group, first + 1, rgb2, shadow);
     ivec4 se = order[group * 8 + second];
-    if (se.x != SPRITES && se.x != BACKGROUND && (se.z >> 24) == (fe.z >> 24))
+    if ((sprpix & 0x10000) != 0 && se.x != SPRITES && se.x != BACKGROUND && (se.z >> 24) != 0 &&
+        ((se.z >> (8 + (fe.z >> 24))) & 1) != 0)
     {
       rgb2 += vec3(rgbOffs[(se.z >> 4) & 3]);
       rgb = (rgb * float(7 - blendFactor) + rgb2 * float(blendFactor + 1)) / 8.0;
@@ -345,7 +346,7 @@ void main(void)
 //  2  source width (words), height (rows), address, ROM bank
 //  3  inclusive clip left, right, top, bottom
 //  4  exclusive clip left, right, top, bottom
-//  5  colour, indirect transparency mask, row end table offset (-1: none), sprite RAM snapshot base
+//  5  colour (bit 16: palette bit 15 clear, SpriteAbove), indirect transparency mask, row end table offset (-1: none), sprite RAM snapshot base
 //  6, 7  the indirect palette (16 x 16 bit)
 //  8, 9  the sprites it joins edge to edge (record numbers, -1: none), filtered across
 static const char s_spriteVertexShader[] = R"glsl(
@@ -439,7 +440,7 @@ int Pixel(Rec R, int s, int row)
   if ((flags & 16) == 0)
     return pix == 0 ? -1 : (R.r5.x | pix);
   int ind = bpp8 ? (Indirect(R, pix >> 4) | (pix & 0x0f)) : Indirect(R, pix);
-  return (ind & R.r5.y) == R.r5.y ? -1 : ind;
+  return (ind & R.r5.y) == R.r5.y ? -1 : (ind | (R.r5.x & 0x10000));
 }
 
 // A filter tap at source pixel a. Past the sprite's edge: the pixel of a
@@ -515,17 +516,18 @@ void main(void)
       discard;
   }
 
-  // shadow sprites clear bit 15 of what is there (drawn with a logical AND)
+  // shadow sprites clear bit 15 of what is there (drawn with a logical AND),
+  // and leave the rest, bit 16 (the sprite blends with a layer under it) too
   bool shadow = (R1.x & 32) != 0;
   uvec4 taps;
   for (int i = 0; i < 4; i++)
-    taps[i] = v[i] < 0 ? 0xffffu : (shadow ? 0x7fffu : uint(v[i]));
+    taps[i] = shadow ? (v[i] < 0 ? 0xffffffffu : 0xffff7fffu) : (v[i] < 0 ? 0xffffu : uint(v[i]));
   outTaps = taps;
   outWeights = shadow ? vec2(1.0) : f;
 }
 )glsl";
 
-// The engine's frame buffer (416 x 224, R16UI) into a sprite target, unfiltered
+// The engine's frame buffer (416 x 224, R32UI: the pixels and the blend flags) into a sprite target, unfiltered
 static const char s_copyFragmentShader[] = R"glsl(
 #version 410 core
 
@@ -604,7 +606,7 @@ bool CSystem32Render::InitGPU()
 
   glGenTextures(1, &m_sprites);
   glBindTexture(GL_TEXTURE_2D, m_sprites);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 416, 224, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, nullptr);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_R32UI, 416, 224, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, nullptr);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glBindTexture(GL_TEXTURE_2D, 0);
@@ -646,7 +648,7 @@ void CSystem32Render::SpriteTargets(SpriteState &s, int width, int viewW, int vi
       glGenTextures(1, &s.weights[i]);
     }
     glBindTexture(GL_TEXTURE_2D, s.taps[i]);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, w, h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, w, h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glBindTexture(GL_TEXTURE_2D, s.weights[i]);
@@ -686,16 +688,19 @@ void CSystem32Render::SpriteCommands(SpriteState &s, const GPUFrame &f)
     glActiveTexture(GL_TEXTURE0 + UNIT_SPRITES);
     glBindTexture(GL_TEXTURE_2D, m_sprites);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+    std::vector<uint32_t> pixels(size_t(416) * 224);
     for (int i = 0; i < 2; i++)
     {
-      if (f.spriteBuffers[i].size() < size_t(416) * 224)
+      if (f.spriteBuffers[i].size() < pixels.size())
         continue;
-      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 416, 224, GL_RED_INTEGER, GL_UNSIGNED_SHORT, f.spriteBuffers[i].data());
+      // the pixels, with the blend flags in bit 16 (as the sprite shader draws them)
+      const bool blend = f.spriteBlend[i].size() >= pixels.size();
+      for (size_t k = 0; k < pixels.size(); k++)
+        pixels[k] = f.spriteBuffers[i][k] | ((blend && f.spriteBlend[i][k]) ? 0x10000u : 0u);
+      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 416, 224, GL_RED_INTEGER, GL_UNSIGNED_INT, pixels.data());
       glBindFramebuffer(GL_FRAMEBUFFER, s.fbo[i]);
       glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     m_copyShader.DisableShader();
     s.front = f.spriteFront;
     s.valid = true;

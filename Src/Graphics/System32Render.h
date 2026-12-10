@@ -78,11 +78,12 @@ public:
     std::vector<uint16_t> spriteRowEnds;  // per source row: the last word drawn (end codes), 0xFFFF = all
     std::vector<uint32_t> spriteRAMWords; // sprite RAM as graphics (SPRITE_RAM_WORDS per DRAW)
     std::vector<uint16_t> spriteBuffers[2];   // 416 x 224 each, the engine's frame buffers
+    std::vector<uint8_t>  spriteBlend[2];     // ...and per pixel, 1 = the sprite blends with a layer under it (bit 16 of a sprite pixel)
     int spriteFront = 0;                  // the visible one
     const uint8_t *spriteROM = nullptr;   // big-endian 32-bit words
     size_t spriteROMSize = 0;
     int order[16 * 8][4] = {};            // per sprite group from the top: slice (SPRITES for the sprites), palette base,
-                                          // mixshift | coloroffs << 4 | sprblendmask << 8 | sprabove << 24,
+                                          // mixshift | coloroffs << 4 | sprblendmask << 8 | sprabove << 24 (see MixerLayer),
                                           // blendmask | penpri << 8 (the layer's pens 8-F beat the group's sprites)
     int numEntries = 0;
     int groupShift = 15, groupMask = 1, shadowMask = 0, pixMask = 0, shadow = 0;
