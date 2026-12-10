@@ -1980,9 +1980,7 @@ static void Help(void)
   puts("  -no-high-level-geometrizer  Model 1/2 only: run the geometrizer DSP programs");
   puts("                          (more accurate, slower; Model 2: 2B games only)");
   puts("  -load-state=<file>      Load save state after starting");
-  puts("  -patches=<list>         Turn the game's optional ROM patch sets on (+name) or");
-  puts("                          off (-name), e.g. -patches=+forest_course. Replaces");
-  puts("                          the Patches setting of the config file");
+  puts("  -patches=<list>         Turn optional ROM patch sets on (+name) or off (-name)");
   puts("");
   puts("Video Options:");
   puts("  -res=<x>,<y>            Resolution [Default: 496,384]");
