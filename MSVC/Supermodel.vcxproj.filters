@@ -1072,6 +1072,9 @@
     <ClInclude Include="..\Src\Util\ByteSwap.h">
       <Filter>Header Files\Util</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\Util\MemoryDump.h">
+      <Filter>Header Files\Util</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\Util\ConfigBuilders.h">
       <Filter>Header Files\Util</Filter>
     </ClInclude>

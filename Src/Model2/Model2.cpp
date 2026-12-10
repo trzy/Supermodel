@@ -41,6 +41,8 @@
 #include "OSD/Video.h"
 #include "Graphics/SuperAA.h"
 #include "Util/Format.h"
+#include "Util/MemoryDump.h"
+#include "Util/BMPFile.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -3678,6 +3680,51 @@ CModel2::CModel2(Util::Config::Node &config, CInputs *inputs, COutputs *outputs,
 {
 }
 
+void CModel2::DumpTextures() const
+{
+  constexpr int width = 2048, height = 1024;
+  std::vector<uint8_t> image(width * height * 4);
+  for (int sheet = 0; sheet < 2; sheet++)
+  {
+    if (m_textureRAM[sheet].empty())
+      continue;
+    uint8_t *p = image.data();
+    for (int y = 0; y < height; y++)
+    {
+      for (int x = 0; x < width; x++)
+      {
+        uint8_t luma = uint8_t(Model2::CVideo::get_texel(0, 0, x, y, m_textureRAM[sheet].data()) * 17);
+        *p++ = luma;
+        *p++ = luma;
+        *p++ = luma;
+        *p++ = 0xFF;
+      }
+    }
+    std::string file = Util::Format() << "textures_" << sheet << ".bmp";
+    if (!Util::WriteSurfaceToBMP<Util::RGBA8>(file, image.data(), width, height, false))   // returns true on error
+      printf("Wrote texture sheet %d to '%s'\n", sheet, file.c_str());
+  }
+}
+
 CModel2::~CModel2(void)
 {
+  if (m_config["DumpMemory"].ValueAsDefault<bool>(false))
+  {
+    Util::DumpMemory("RAM", "ram.bin", m_ram);
+    Util::DumpMemory("work RAM", "work_ram.bin", m_workRAM);
+    Util::DumpMemory("buffer RAM", "buffer_ram.bin", m_bufferRAM);
+    Util::DumpMemory("backup RAM", "backup_ram.bin", m_backupRAM);
+    Util::DumpMemory("palette RAM", "palette_ram.bin", m_paletteRAM);
+    Util::DumpMemory("color translation RAM", "color_xlat.bin", m_colorXlat);
+    Util::DumpMemory("texture RAM 0", "texture_ram_0.bin", m_textureRAM[0]);
+    Util::DumpMemory("texture RAM 1", "texture_ram_1.bin", m_textureRAM[1]);
+    Util::DumpMemory("luma RAM", "luma_ram.bin", m_lumaRAM);
+    Util::DumpMemory("frame buffer 0", "fb_vram_0.bin", m_fbVRAM[0]);
+    Util::DumpMemory("frame buffer 1", "fb_vram_1.bin", m_fbVRAM[1]);
+    Util::DumpMemory("TGP program", "tgp_program.bin", m_tgpProgram);
+    Util::DumpMemory("geometrizer program", "geo_program.bin", m_geoProgram);
+    Util::DumpMemory("I/O board RAM", "dpram.bin", m_dpram);
+  }
+  if (m_config["DumpTextures"].ValueAsDefault<bool>(false))
+    DumpTextures();
 }

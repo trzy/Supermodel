@@ -198,6 +198,7 @@ private:
   uint32_t GeoFeed();
   void   RunGeometrizer();
   void   CompareGeometrizers(const std::vector<uint32_t> &hle, const std::vector<uint32_t> &lle);
+  void   DumpTextures() const;   // writes the texture RAM sheets as BMP files
   uint32_t copro_sincos_r(unsigned offset);
   uint32_t copro_inv_r(unsigned offset);
   uint32_t copro_isqrt_r(unsigned offset);

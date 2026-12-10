@@ -71,6 +71,7 @@
 #include "OSD/Video.h"
 #include "Graphics/SuperAA.h"
 #include "Util/Format.h"
+#include "Util/MemoryDump.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -1888,4 +1889,15 @@ CModel1::CModel1(Util::Config::Node &config, CInputs *inputs, COutputs *outputs,
 
 CModel1::~CModel1(void)
 {
+  if (m_config["DumpMemory"].ValueAsDefault<bool>(false))
+  {
+    Util::DumpMemory("RAM A", "ram_a.bin", m_ramA);
+    Util::DumpMemory("RAM B", "ram_b.bin", m_ramB);
+    Util::DumpMemory("display list 0", "display_list_0.bin", m_displayList0);
+    Util::DumpMemory("display list 1", "display_list_1.bin", m_displayList1);
+    Util::DumpMemory("palette RAM", "palette_ram.bin", m_paletteRAM);
+    Util::DumpMemory("color translation RAM", "color_xlat.bin", m_colorXlat);
+    Util::DumpMemory("coprocessor RAM", "copro_ram.bin", m_coproRAM);
+    Util::DumpMemory("I/O board RAM", "dpram.bin", m_dpram);
+  }
 }

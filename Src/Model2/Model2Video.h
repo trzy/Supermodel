@@ -110,6 +110,10 @@ namespace Model2
     // calls redraw the same image (MAME's m_render_done).
     void Render(uint32_t *dest, int width, int height);
 
+    // The 4-bit texel at (base_x + x, base_y + y) of a texture sheet (texture
+    // RAM, 2048x1024 texels)
+    static uint16_t get_texel(uint32_t base_x, uint32_t base_y, int x, int y, const uint32_t *sheet);
+
     // The same frame for the GPU: the polygons as triangles, back to front
     // (the reverse of MAME's front-to-back order with a fill buffer, so the
     // result is the same without one)
@@ -263,7 +267,6 @@ namespace Model2
     template <bool Translucent> void draw_scanline_solid(int32_t scanline, const extent_t &extent, const m2_poly_extra_data &object, int threadid);
     template <bool Translucent> void draw_scanline_tex(int32_t scanline, const extent_t &extent, const m2_poly_extra_data &object, int threadid);
     template <bool Translucent> uint32_t fetch_bilinear_texel(const m2_poly_extra_data &object, int32_t miplevel, int32_t fu, int32_t fv);
-    static uint16_t get_texel(uint32_t base_x, uint32_t base_y, int x, int y, const uint32_t *sheet);
   };
 }
 
