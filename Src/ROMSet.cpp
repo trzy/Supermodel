@@ -73,7 +73,7 @@ bool ROM::Read(uint64_t *value, uint32_t offset, unsigned bits) const
   return true;
 }
 
-ROM ROMSet::get_rom(const std::string &region) const
+ROM ROMSet::GetROM(const std::string &region) const
 {
   auto it = rom_by_region.find(region);
   return it == rom_by_region.end() ? ROM() : it->second;

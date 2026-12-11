@@ -59,7 +59,7 @@ struct ROMSet
 {
   std::map<std::string, ROM> rom_by_region;
   
-  ROM get_rom(const std::string &region) const;
+  ROM GetROM(const std::string &region) const;
 };
 
 #endif  // INCLUDED_ROMSET_H

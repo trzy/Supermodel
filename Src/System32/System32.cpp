@@ -2147,7 +2147,7 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
   auto load = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required, bool mirror = false) -> bool
   {
     dest.assign(size, 0xFF);
-    ROM rom = rom_set.get_rom(region);
+    ROM rom = rom_set.GetROM(region);
     if (!rom.size)
     {
       if (required)
@@ -2169,11 +2169,11 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
   if (!load("maincpu", m_maincpu, 0x200000, true))
     return false;
   // the 16-bit data ROMs at 100000 (MAME's ROM_LOAD16_BYTE pairs)
-  ROM data = rom_set.get_rom("maincpu_data");
+  ROM data = rom_set.GetROM("maincpu_data");
   if (data.size)
     data.CopyTo(&m_maincpu[0x100000], std::min<size_t>(data.size, 0x100000));
   // the V25 protection CPU (Golden Axe 2), its ROM's address lines scrambled
-  ROM mcu = rom_set.get_rom("mcu");
+  ROM mcu = rom_set.GetROM("mcu");
   m_hasV25 = mcu.size != 0;
   if (m_hasV25)
   {
@@ -2185,7 +2185,7 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
   }
   // a default EEPROM image (MAME's ROM_REGION16_BE "eeprom": big-endian
   // words), used when there is no NVRAM file
-  ROM eeprom = rom_set.get_rom("eeprom");
+  ROM eeprom = rom_set.GetROM("eeprom");
   m_eepromDefault.clear();
   if (eeprom.size >= 2)
   {
@@ -2195,7 +2195,7 @@ bool CSystem32::LoadROMs(const ROMSet &rom_set)
       m_eepromDefault.push_back(uint16_t((raw[i] << 8) | raw[i + 1]));
   }
   // the Z80's ROM: its size (a power of 2) is where the banks wrap
-  ROM sound = rom_set.get_rom("soundcpu");
+  ROM sound = rom_set.GetROM("soundcpu");
   size_t soundSize = 0x2000;
   while (soundSize < sound.size && soundSize < 0x400000)
     soundSize <<= 1;
