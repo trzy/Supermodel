@@ -177,7 +177,7 @@ If you run a macOS binary that was downloaded from the internet or built on a di
 
 #### Twin Joysticks
 
-> **TODO:** Virtual On controls.
+> **TODO:** *Virtual On* controls.
 
 #### Light Guns
 
@@ -219,7 +219,7 @@ Each machine connects to the next, and the last connects back to the first. All 
 
 ### Game-Specific Tips
 
-> **TODO (Bart):** Migrate from `Docs/README.txt` section 9 (line 678): Virtual-On Oratorio Tangram, Dirt Devils, Emergency Call Ambulance, Get Bass / Sega Bass Fishing, Magical Truck Adventure, Ski Champ, Spikeout, Spikeout Final Edition, Star Wars Trilogy, The Lost World, The Ocean Hunter. Add Model 1 and Model 2 titles as needed.
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 9 (line 678): *Virtual-On Oratorio Tangram*, *Dirt Devils*, *Emergency Call Ambulance*, *Get Bass* / *Sega Bass Fishing*, *Magical Truck Adventure*, *Ski Champ*, *Spikeout*, *Spikeout Final Edition*, *Star Wars Trilogy*, *The Lost World*, *The Ocean Hunter*. Add Model 1 and Model 2 titles as needed.
 
 ### System 32
 
@@ -235,24 +235,24 @@ All 56 ROM sets are listed under [Supported Games](#supported-games).
 
 #### Two-Screen Games
 
-Hard Dunk, OutRunners, Stadium Cross and Title Fight run on the System Multi 32, which drives two monitors. Supermodel shows the two screens side by side in one window.
+*Hard Dunk*, *OutRunners*, *Stadium Cross* and *Title Fight* run on the System Multi 32, which drives two monitors. Supermodel shows the two screens side by side in one window.
 
-F1 Exhaust Note runs on two System 32 boards joined by shared memory, one screen each. Supermodel emulates both boards, shows the second board's screen to the right of the first, and mixes their sound together.
+*F1 Exhaust Note* runs on two System 32 boards joined by shared memory, one screen each. Supermodel emulates both boards, shows the second board's screen to the right of the first, and mixes their sound together.
 
 #### Controls
 
 System 32 games use the same inputs as the Model games. A few need a note:
 
-- **SegaSonic the Hedgehog:** the trackballs follow the movement of the analog joystick axes, so a mouse works as a trackball. The digital directions turn them too.
-- **Jurassic Park** and **Alien3: The Gun:** see [Light Guns](#light-guns).
-- **Title Fight:** see [Twin Joysticks](#twin-joysticks).
-- **Air Rescue:** two analog joysticks and a height lever. The lever starts at the centre. See `InputLeverSpeed` under [Input Options](#input-options).
+- **_SegaSonic the Hedgehog_:** the trackballs follow the movement of the analog joystick axes, so a mouse works as a trackball. The digital directions turn them too.
+- **_Jurassic Park_** and **_Alien3: The Gun_:** see [Light Guns](#light-guns).
+- **_Title Fight_:** see [Twin Joysticks](#twin-joysticks).
+- **_Air Rescue_:** two analog joysticks and a height lever. The lever starts at the centre. See `InputLeverSpeed` under [Input Options](#input-options).
 
 #### Linked Cabinets
 
-Rad Rally, F1 Super Lap, OutRunners and Stadium Cross can link cabinets for races between players. Supermodel simulates the link board, and the machines form a ring through the same options as Model 1 and Model 2: each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options).
+*Rad Rally*, *F1 Super Lap*, *OutRunners* and *Stadium Cross* can link cabinets for races between players. Supermodel simulates the link board, and the machines form a ring through the same options as Model 1 and Model 2: each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options).
 
-Without `-net`, the board is linked to itself and the game runs alone. For example, two linked copies of Rad Rally on one PC:
+Without `-net`, the board is linked to itself and the game runs alone. For example, two linked copies of *Rad Rally* on one PC:
 
 ```
 supermodel radr.zip -net -port-in=1970 -port-out=1971
@@ -261,7 +261,7 @@ supermodel radr.zip -net -port-in=1971 -port-out=1970
 
 To keep the machines' frames in step, set `System32CommFrameSync` in the configuration file (see [Advanced Settings](#advanced-settings)).
 
-> **TODO (Bart):** Only Rad Rally has been tested linked, as two copies on one PC. F1 Super Lap, OutRunners and Stadium Cross are untested.
+> **TODO (Bart):** Only *Rad Rally* has been tested linked, as two copies on one PC. *F1 Super Lap*, *OutRunners* and *Stadium Cross* are untested.
 
 #### Video
 
@@ -274,7 +274,7 @@ System 32 games support save states. Each board's EEPROM, where the games keep t
 
 #### Notes
 
-- **Jurassic Park:** the seat's drive board is not emulated. As in MAME, Supermodel patches the game's program so that it runs without one.
+- **_Jurassic Park_:** the seat's drive board is not emulated. As in MAME, Supermodel patches the game's program so that it runs without one.
 
 > **TODO (Bart):** Add known limitations and the status of each game.
 
@@ -457,7 +457,7 @@ Sensitivity settings are read only from the `[ Global ]` section.
 | — | `InputKeyDecaySpeed` | `50` | How fast analog controls return to rest after a key is released, as a percentage of the attack speed, from `1` to `200`. Decimals are allowed. |
 | — | `InputDigitalSensitivity` | `25` | As `InputKeySensitivity`, for mouse buttons and joystick buttons and hats. |
 | — | `InputDigitalDecaySpeed` | `50` | As `InputKeyDecaySpeed`, for mouse buttons and joystick buttons and hats. |
-| — | `InputLeverSpeed` | `2` | How fast a lever moves while its up or down button is held, as the percentage of its full range it moves each frame, from `0.1` to `100`. The default moves the lever through its full range in about a second. *The throttle in Wing War and Star Wars Arcade, and the height lever in Air Rescue and Desert Tank.* |
+| — | `InputLeverSpeed` | `2` | How fast a lever moves while its up or down button is held, as the percentage of its full range it moves each frame, from `0.1` to `100`. The default moves the lever through its full range in about a second. Applies to the throttle in *Wing War* and *Star Wars Arcade*, and the height lever in *Air Rescue* and *Desert Tank*. |
 | — | `InputMouseXDeadZone`<br>`InputMouseYDeadZone`<br>`InputMouseZDeadZone` | `0` | Region at the center of the display in which the mouse is inactive, as a percentage from `0` to `99`. |
 | — | `InputJoy<axis>DeadZone` | `3` | Dead zone of an axis as a percentage of its range, from `0` to `99`. |
 | — | `InputJoy<axis>Saturation` | `100` | Axis position treated as fully pressed, as a percentage of its range, from `1` to `200`. |
@@ -602,7 +602,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Spikeout Buttons</b> (4)</summary>
+<summary><b><i>Spikeout</i> Buttons</b> (4)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -614,7 +614,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Virtua Striker Buttons</b> (6)</summary>
+<summary><b><i>Virtua Striker</i> Buttons</b> (6)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -686,7 +686,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Harley-Davidson</b> (2)</summary>
+<summary><b><i>Harley-Davidson</i></b> (2)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -696,7 +696,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Virtual On Twin Joysticks</b> (20)</summary>
+<summary><b><i>Virtual On</i> Twin Joysticks</b> (20)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -790,7 +790,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Ski Champ</b> (11)</summary>
+<summary><b><i>Ski Champ</i></b> (11)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -809,7 +809,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Magical Truck Adventure</b> (8)</summary>
+<summary><b><i>Magical Truck Adventure</i></b> (8)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -825,7 +825,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Sega Bass Fishing</b> (16)</summary>
+<summary><b><i>Sega Bass Fishing</i></b> (16)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -871,7 +871,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Desert Tank Buttons</b> (2)</summary>
+<summary><b><i>Desert Tank</i> Buttons</b> (2)</summary>
 
 | Setting | Control | Default |
 |---|---|---|
@@ -1296,7 +1296,7 @@ Run Supermodel from a console, because that is where the debugger takes its comm
 | Date | Event | Source |
 |---|---|---|
 | 2003-07 | First CVS check-in (July 14) and initial import by trzy (July 18), in a directory named `m3`. Contributors on this branch are trzy, vlinde and sthief. | `origin/cvs` |
-| 2005-03 | Last commit on the CVS branch, by sthief: fixed 64-bit memory access, FP code translation, and new PowerPC and IR instructions needed to boot The Lost World | `origin/cvs` |
+| 2005-03 | Last commit on the CVS branch, by sthief: fixed 64-bit memory access, FP code translation, and new PowerPC and IR instructions needed to boot *The Lost World* | `origin/cvs` |
 | 2006-07 | First commits by Ville Linde on what is now the main line | `master` |
 | 2011-01 | The manual gives this as the start of development | `Docs/README.txt` |
 | 2011-04 | Original code base moved to `tags/Original` in SVN | `origin/svn/tags/Original` |
