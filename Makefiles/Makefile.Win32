@@ -1,6 +1,6 @@
 ##
 ## Supermodel
-## A Sega Model 3 Arcade Emulator.
+## A Sega Model Series Arcade Emulator.
 ## Copyright 2003-2025 The Supermodel Team
 ##
 ## This file is part of Supermodel.
@@ -88,7 +88,7 @@ ifneq (,$(findstring cmd.exe,$(shell echo %COMSPEC%)))
 	# and library directories
 	SDL2_INCLUDE_DIR = \msys64\mingw64\include\SDL2
 	SDL2_LIB_DIR = \msys64\mingw64\lib
-	SDL2_LIBS = -lmingw32 -lSDL2main -lSDL2 -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
+	SDL2_LIBS = -lmingw32 -lSDL2main -lSDL2 -liconv -Wl,--no-undefined -lshell32 -lsetupapi -ladvapi32 -luuid -lversion -limm32 -lwinmm -lgdi32 -luser32 -lm -pipe
 	SDL2_CFLAGS =
 else
 	# Must strip out -mwindows so we don't create a GUI app (will not work in Command Prompt)
@@ -105,6 +105,7 @@ PLATFORM_INCLUDE_DIR = $(SDL2_INCLUDE_DIR)
 PLATFORM_LIB_DIR = $(SDL2_LIB_DIR)
 PLATFORM_LIBS = -ldxerr8 -ldinput8 -lglu32 -lole32 -loleaut32 -lopengl32 -lwbemuuid -lws2_32 -lz
 PLATFORM_CXXFLAGS = $(SDL2_CFLAGS) -DSUPERMODEL_WIN32 $(addprefix -I,$(sort $(PLATFORM_INCLUDE_DIR)))
+PLATFORM_TEST_LDFLAGS = -static -lz
 PLATFORM_LDFLAGS = -static -L$(sort $(PLATFORM_LIB_DIR)) $(SDL2_LIBS) $(PLATFORM_LIBS)
 PLATFORM_BINARY_EXTENSION = .exe
 
@@ -163,7 +164,7 @@ endif
 # This section must be placed *after* the inclusion of Makefiles/Rules.inc.
 ###############################################################################
 
-$(OBJ_DIR)/SupermodelResources.o:	Src/OSD/Windows/SupermodelResources.rc Src/OSD/Windows/SupermodelManifest.xml | $(OBJ_DIR)
+$(OBJ_DIR)/SupermodelResources.o:	Src/OSD/Windows/SupermodelResources.rc Src/OSD/Windows/SupermodelManifest.xml Resources/supermodel.ico | $(OBJ_DIR)
 	$(info Compiling              : $< -> $@)
 	$(SILENT)windres -i Src/OSD/Windows/SupermodelResources.rc -o $@
 

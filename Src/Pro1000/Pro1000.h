@@ -1,6 +1,6 @@
 /**
  ** Supermodel
- ** A Sega Model 3 Arcade Emulator.
+ ** A Sega Model Series Arcade Emulator.
  ** Copyright 2003-2026 The Supermodel Team
  **
  ** This file is part of Supermodel.
@@ -53,7 +53,7 @@ class CPro1000Render2D;
 /*
  * CPro1000:
  *
- * A Real3D Pro-1000 image generator. Very little is known about this hardware,
+ * A Real3D PRO-1000 image generator. Very little is known about this hardware,
  * so for now, it is modeled as a stripped-down Step 1.0 Model 3 board: a
  * PowerPC 603 with RAM, flash ROM, an MPC105 PCI bridge, an NCR 53C810 SCSI
  * controller, and the Real3D graphics hardware.
@@ -141,11 +141,9 @@ private:
   void SyncGPUs(void);                          // Sync's up GPUs in preparation for rendering - must be called when PPC is not running
 
   bool    StartThreads(void);                   // Starts all threads
-  bool    StopThreads(void);                    // Stops all threads
-  void    DeleteThreadObjects(void);            // Deletes all threads and synchronization objects
+  void    StopThreads(void);                    // Stops all threads
 
-  static int StartMainBoardThread(void *data);  // Callback to start PPC main board thread
-  int     RunMainBoardThread(void);             // Runs PPC main board thread (sync'd in step with render thread)
+  void    RunMainBoardThread(void);             // Runs PPC main board thread (sync'd in step with render thread)
 
   // Runtime configuration
   Util::Config::Node &m_config;
@@ -169,14 +167,14 @@ private:
   bool        startedThreads;       // True if threads have been created and started
   bool        pauseThreads;         // True if threads should pause
   bool        stopThreads;          // True if threads should stop
-  CThread     *ppcBrdThread;        // PPC main board thread
+  std::thread ppcBrdThread;         // PPC main board thread
   bool        ppcBrdThreadRunning;  // Flag to indicate PPC main board thread is currently processing
   bool        ppcBrdThreadDone;     // Flag to indicate PPC main board thread has finished processing
 
   // Thread synchronization objects
-  CSemaphore  *ppcBrdThreadSync;
-  CMutex      *notifyLock;
-  CCondVar    *notifySync;
+  Thread::Semaphore ppcBrdThreadSync;
+  std::mutex        notifyLock;
+  std::condition_variable notifySync;
 
   // Frame timings
   FrameTimings timings;

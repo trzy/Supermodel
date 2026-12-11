@@ -1,7 +1,7 @@
 
 /**
  ** Supermodel
- ** A Sega Model 3 Arcade Emulator.
+ ** A Sega Model Series Arcade Emulator.
  ** Copyright 2003-2026 The Supermodel Team
  **
  ** This file is part of Supermodel.
@@ -30,6 +30,10 @@
  * donated by ElSemi. Interfaces directly to the 68K processor through
  * callbacks. Some minor interface changes were made (external global variables
  * were removed).
+ *
+ * Based on original work by ElSemi and R. Belmont in MAME. Portions Copyright
+ * (c) ElSemi and R. Belmont, used under the BSD 3-Clause License: see
+ * Docs/README.txt.
  *
  * The MIDI input buffer has been increased from 8 (which I assume is the
  * actual size) in order to accommodate Model 3's PowerPC/68K communication.
@@ -71,7 +75,7 @@ Anyways credit to R. Belmont and ElSemi for the code, and for being awesome emul
 
 #include "Supermodel.h"
 #include "SCSPDSP.h"
-#include "OSD/Thread.h"
+#include <mutex>
 
 
 #include <cstdio>
@@ -109,7 +113,7 @@ static constexpr double srate=44100;
 #define DWORD UINT32
 #endif
 
-static CMutex *MIDILock;	// for safe access to the MIDI FIFOs
+static std::mutex MIDILock;	// for safe access to the MIDI FIFOs
 static int (*Run68kCB)(int cycles);
 static void (*Int68kCB)(int irq);
 
@@ -117,6 +121,8 @@ static void (*Int68kCB)(int irq);
 #define MIDI_STACK_SIZE_MASK	(MIDI_STACK_SIZE-1)
 
 static BYTE MidiOutStack[16];
+static void (*s_midiOutCallback)(void *, UINT8) = nullptr;	// the MIDI output's receiver (Model 2: the main board's UART)
+static void *s_midiOutContext = nullptr;
 static BYTE MidiOutW=0,MidiOutR=0;
 static BYTE MidiStack[MIDI_STACK_SIZE];
 static BYTE MidiOutFill;
@@ -260,14 +266,23 @@ void CheckPendingIRQ()
 {
 	_SCSP *chip = SCSPs;	// only the master SCSP drives the 68K interrupt lines
 
+	// The main thread pushes MIDI input (SCSP_MidiIn), so sample the FIFO state under the lock.
+	// No caller holds MIDILock here.
+	if (s_multiThreaded)
+		MIDILock.lock();
+	bool midiInPending = MidiW != MidiR;
+	bool midiOutEmpty = MidiOutFill == 0;
+	if (s_multiThreaded)
+		MIDILock.unlock();
+
 	// MIDI input interrupt (bit 3) is level triggered: pending while the input FIFO holds data
-	if (MidiW != MidiR)
+	if (midiInPending)
 		chip->data[0x20 / 2] |= 0x0008;
 	else
 		chip->data[0x20 / 2] &= ~0x0008;
 
 	// MIDI output interrupt (bit 9): pending while the output FIFO is empty
-	if (MidiOutFill == 0)
+	if (midiOutEmpty)
 		chip->data[0x20 / 2] |= 0x0200;
 	else
 		chip->data[0x20 / 2] &= ~0x0200;
@@ -500,13 +515,6 @@ Result SCSP_Init(const Util::Config::Node &config, int n)
 	SampleCounter = 0;
 	lastdiff = 0;
 
-	// MIDI FIFO mutex
-	MIDILock = CThread::CreateMutex();
-	if (NULL == MIDILock)
-	{
-		return ErrorLog("Unable to create MIDI mutex!");
-	}
-
 	return Result::OKAY;
 }
 
@@ -672,7 +680,7 @@ static UINT16 SCSP_ReadCommonReg(int reg, bool popMidi)
 			return 0x0900;		// slave: input and output FIFO empty
 
 		if (s_multiThreaded)
-			MIDILock->Lock();
+			MIDILock.lock();
 
 		UINT16 v = 0;
 		if (MidiOutFill >= MIDI_OUT_FIFO_SIZE)	v |= 0x1000;	// MOFULL
@@ -692,7 +700,7 @@ static UINT16 SCSP_ReadCommonReg(int reg, bool popMidi)
 		}
 
 		if (s_multiThreaded)
-			MIDILock->Unlock();
+			MIDILock.unlock();
 
 		if (popMidi)
 			CheckPendingIRQ();
@@ -1266,10 +1274,13 @@ void SCSP_DoMasterSamples(int nsamples)
 		// one sample interval interrupt (SCIPD bit 10)
 		SCSPs[0].data[0x20 / 2] |= 0x0400;
 
-		// MIDI output: nothing receives it on Model 3, so the FIFO just drains at the MIDI baud rate
+		// MIDI output: drains at the MIDI baud rate, to the receiver if there is
+		// one (Model 2's UART), else discarded (nothing receives it on Model 3)
 		if (MidiOutFill != 0 && --MidiOutDrain <= 0)
 		{
-			SCSP_MidiOutR();
+			UINT8 out = SCSP_MidiOutR();
+			if (s_midiOutCallback)
+				s_midiOutCallback(s_midiOutContext, out);
 			MidiOutDrain = MIDI_OUT_SAMPLES_PER_BYTE;
 		}
 
@@ -1296,7 +1307,7 @@ void SCSP_MidiIn(BYTE val)
 	 * MIDI FIFO critical section
 	 */
 	if (s_multiThreaded)
-		MIDILock->Lock();
+		MIDILock.lock();
 
 	if (((MidiW + 1) & MIDI_STACK_SIZE_MASK) == MidiR)
 	{
@@ -1315,7 +1326,7 @@ void SCSP_MidiIn(BYTE val)
 	}
 
 	if (s_multiThreaded)
-		MIDILock->Unlock();
+		MIDILock.unlock();
 }
 void SCSP_MidiOutW(BYTE val)
 {
@@ -1323,7 +1334,7 @@ void SCSP_MidiOutW(BYTE val)
 	 * MIDI FIFO critical section
 	 */
 	if (s_multiThreaded)
-		MIDILock->Lock();
+		MIDILock.lock();
 
 	if (MidiOutFill < MIDI_OUT_FIFO_SIZE)
 	{
@@ -1335,7 +1346,13 @@ void SCSP_MidiOutW(BYTE val)
 	}
 
 	if (s_multiThreaded)
-		MIDILock->Unlock();
+		MIDILock.unlock();
+}
+
+void SCSP_SetMidiOutCallback(void (*callback)(void *context, UINT8 data), void *context)
+{
+	s_midiOutCallback = callback;
+	s_midiOutContext = context;
 }
 
 unsigned char SCSP_MidiOutR()
@@ -1349,14 +1366,14 @@ unsigned char SCSP_MidiOutR()
 	 * MIDI FIFO critical section
 	 */
 	if (s_multiThreaded)
-		MIDILock->Lock();
+		MIDILock.lock();
 
 	val=MidiOutStack[MidiOutR++];
 	MidiOutR&=15;
 	--MidiOutFill;
 
 	if (s_multiThreaded)
-		MIDILock->Unlock();
+		MIDILock.unlock();
 
 	return val;
 }
@@ -1647,6 +1664,5 @@ void SCSP_SetBuffers(float *leftBufferPtr, float *rightBufferPtr, float* leftRea
 
 void SCSP_Deinit(void)
 {
-	delete MIDILock;
-	MIDILock = NULL;
 }
+

@@ -1,6 +1,6 @@
 /**
  ** Supermodel
- ** A Sega Model 3 Arcade Emulator.
+ ** A Sega Model Series Arcade Emulator.
  ** Copyright 2003-2026 The Supermodel Team
  **
  ** This file is part of Supermodel.
@@ -22,9 +22,9 @@
 /*
  * Pro1000.cpp
  *
- * Implementation of the CPro1000 class: a Real3D Pro-1000 image generator.
+ * Implementation of the CPro1000 class: a Real3D PRO-1000 image generator.
  *
- * The Pro-1000 was attached to a Windows NT host via SCSI. Applications ran on
+ * The PRO-1000 was attached to a Windows NT host via SCSI. Applications ran on
  * the host and sent data to the image generator, which had its own display.
  * The Model 3 graphics hardware is derived from it. This file documents what
  * has been learned about the hardware from its firmware. Everything here was
@@ -57,7 +57,7 @@
  *
  * SDK Documentation
  * -----------------
- * The Pro-1000 SDK CD (Owner's Manual v3.0e, Product Description v4.0e,
+ * The PRO-1000 SDK CD (Owner's Manual v3.0e, Product Description v4.0e,
  * Developer's Guide v4.0e, API headers) describes the product from the user's
  * point of view. Hardware facts relevant to emulation:
  *
@@ -364,7 +364,7 @@
  * words 0 to word 0 - 1 and the polygon RAM update buffer in words word 0 to
  * word 2 - 1. High culling RAM (0x8E000000) is a separate memory.
  *
- * The Pro-1000 firmware does not write these values to memory. Its function
+ * The PRO-1000 firmware does not write these values to memory. Its function
  * that writes words to a renderer address (0x10E3C) sends a write to
  * 0x9C000000 to 0x11060. 0x11060 keeps the three words at RAM 0x5F2A0 and
  * sends them to Mercury through JTAG: instruction 0x09, with a 57-bit data
@@ -415,7 +415,7 @@
  * hardware prevents this.
  *
  * Emulation: Mercury has the register (CASIC, instruction 9) on Model 3 and
- * on the Pro-1000, because the two use the same ASICs. An update of the
+ * on the PRO-1000, because the two use the same ASICs. An update of the
  * register writes the three values to the Real3D configuration registers. A
  * capture reads them. Thus the register adds no state. No Model 3 game that
  * was examined loads instruction 9 (they use 0x03, 0x08, 0x0A, 0x0B, 0x18,
@@ -799,7 +799,7 @@
  * a carriage return). Console input is shared with the debugger through
  * CConsoleInput: the UART claims it permanently and the debugger claims it
  * while execution is halted, so commands typed at the debugger prompt go to
- * the debugger and everything else goes to the Pro-1000. The UART's claim is
+ * the debugger and everything else goes to the PRO-1000. The UART's claim is
  * also what starts the console being read.
  *
  *
@@ -807,7 +807,7 @@
  * ---------
  * The Real3D draws continuously, one frame for each field (hypothesis). No
  * command starts the drawing. Real3D.cpp ("Rendering") describes how
- * Supermodel draws and how the Pro-1000 differs from Model 3.
+ * Supermodel draws and how the PRO-1000 differs from Model 3.
  *
  * Firmware sequence for each frame (main loop 0x9B6C, simplified):
  *  1. Wait for host data. A WRITE from the host (LUN 0) puts the update in
@@ -828,11 +828,11 @@
  *    tile generator register), and IR0 (field sync) occurs at line
  *    FIELD_SYNC_LINE (383).
  *  - Then the renderer draws the scene that is in memory (RenderFrame()).
- * The Pro-1000 time of the ping-pong flip is not known. The update buffers
+ * The PRO-1000 time of the ping-pong flip is not known. The update buffers
  * use the update memory configuration, which the SCSI ROM sets at boot (see
  * Update Memory Configuration).
  *
- * 2D layer: the Pro-1000 has no tile generator. Its only 2D layer is the
+ * 2D layer: the PRO-1000 has no tile generator. Its only 2D layer is the
  * solid color of the SCROLL register (0x62000000). CPro1000Render2D draws it
  * as CRender2D draws the Model 3 tile layers: the background before the 3D
  * image, the foreground after it. The register value goes to the renderer in
@@ -894,7 +894,7 @@
  *  - Models. The PRO-1200 and PRO-1400 boot, but rendering is that of the
  *    PRO-1100 (see Models). To revisit once rendering works.
  *  - Where scan chains should be built. Currently CPro1000 builds its chain
- *    while Model 3's CJTAG builds its own. Since the Pro-1000 single and dual
+ *    while Model 3's CJTAG builds its own. Since the PRO-1000 single and dual
  *    chains are the Model 3 Step 1.x and 2.x chains, consider having CReal3D
  *    build the chain (its ASICs are the Real3D chipset) from a board
  *    configuration supplied by the system, preserving the Model 3 JTAG2 save
@@ -928,10 +928,12 @@
 #include "Pro1000.h"
 #include "SyntheticSCSIROM.h"
 
+#include <chrono>
 #include <new>
 #include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <system_error>
 #include "Supermodel.h"
 #include "ROMSet.h"
 #include "OSD/Video.h"
@@ -1029,7 +1031,7 @@ bool CPro1000::IsSCSIAddress(UINT32 addr) const
  Address Space Access Handlers
 ******************************************************************************/
 
-// REND_ROM_UPDATE is the Model 3 VROM texture port. The Pro-1000 has no VROM
+// REND_ROM_UPDATE is the Model 3 VROM texture port. The PRO-1000 has no VROM
 // that we know of, but the firmware references the port, so all accesses are
 // logged.
 constexpr static uint32_t REND_ROM_UPDATE   = 0x90000000;
@@ -1041,12 +1043,12 @@ static inline bool IsVROMPortAddress(UINT32 addr)
 
 static void LogVROMPortAccess(const char *access, UINT32 addr)
 {
-  InfoLog("Pro-1000: %s REND_ROM_UPDATE (VROM port) @ %08X (PC=%08X, LR=%08X)", access, addr, ppc_get_pc(), ppc_get_lr());
+  InfoLog("PRO-1000: %s REND_ROM_UPDATE (VROM port) @ %08X (PC=%08X, LR=%08X)", access, addr, ppc_get_pc(), ppc_get_lr());
 }
 
 static void LogVROMPortAccess(const char *access, UINT32 addr, UINT32 data)
 {
-  InfoLog("Pro-1000: %s REND_ROM_UPDATE (VROM port) %08X=%08X (PC=%08X, LR=%08X)", access, addr, data, ppc_get_pc(), ppc_get_lr());
+  InfoLog("PRO-1000: %s REND_ROM_UPDATE (VROM port) %08X=%08X (PC=%08X, LR=%08X)", access, addr, data, ppc_get_pc(), ppc_get_lr());
 }
 
 UINT8 CPro1000::Read8(UINT32 addr)
@@ -1442,7 +1444,7 @@ void CPro1000::Write32(UINT32 addr, UINT32 data)
     return;
 
   // Real3D texture port (REND_ROM_UPDATE). The data is the word address of
-  // a texture in polygon RAM (which replaces VROM on the Pro-1000).
+  // a texture in polygon RAM (which replaces VROM on the PRO-1000).
   case 0x90:  // 90000000-90??????
     GPU.WriteTexturePort(addr & 0xFF, FLIPENDIAN32(data));
     return;
@@ -1549,20 +1551,26 @@ void CPro1000::ClearNVRAM(void)
 {
 }
 
+// Milliseconds on a clock that only ever goes forward. For measuring intervals.
+static UINT32 GetTicks(void)
+{
+  return UINT32(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+
 void CPro1000::RunFrame(void)
 {
-  UINT32 start = CThread::GetTicks();
+  UINT32 start = GetTicks();
 
   // See if currently running multi-threaded
   if (m_multiThreaded)
   {
     // If so, check all threads are up and running
     if (!StartThreads())
-      goto ThreadError;
+      return;
 
     // Wake PPC main board thread (if multi-threading GPU) so it can process a frame
-    if (m_gpuMultiThreaded && !ppcBrdThreadSync->Post())
-      goto ThreadError;
+    if (m_gpuMultiThreaded)
+      ppcBrdThreadSync.Post();
 
     // If not multi-threading GPU, then run PPC main board for a frame and sync GPUs now in this thread
     if (!m_gpuMultiThreaded)
@@ -1574,21 +1582,13 @@ void CPro1000::RunFrame(void)
     // Render frame
     RenderFrame();
 
-    // Enter notify wait critical section
-    if (!notifyLock->Lock())
-      goto ThreadError;
-
     // Wait for PPC main board thread to finish its work (if it is running and hasn't finished already)
-    while (m_gpuMultiThreaded && !ppcBrdThreadDone)
     {
-      if (!notifySync->Wait(notifyLock))
-        goto ThreadError;
+      std::unique_lock<std::mutex> lock(notifyLock);
+      while (m_gpuMultiThreaded && !ppcBrdThreadDone)
+        notifySync.wait(lock);
+      ppcBrdThreadDone = false;
     }
-    ppcBrdThreadDone = false;
-
-    // Leave notify wait critical section
-    if (!notifyLock->Unlock())
-      goto ThreadError;
 
     // If multi-threading GPU, then sync GPUs last while PPC main board thread is waiting
     if (m_gpuMultiThreaded)
@@ -1602,18 +1602,13 @@ void CPro1000::RunFrame(void)
     RenderFrame();
   }
 
-  timings.frameTicks = CThread::GetTicks() - start;
+  timings.frameTicks = GetTicks() - start;
   timings.frameId++;
-  return;
-
-ThreadError:
-  ErrorLog("Threading error in CPro1000::RunFrame: %s\nSwitching back to single-threaded mode.\n", CThread::GetLastError());
-  m_multiThreaded = false;
 }
 
 void CPro1000::RunMainBoardFrame(void)
 {
-  UINT32 start = CThread::GetTicks();
+  UINT32 start = GetTicks();
 
   /*
    * Display timings are assumed to be the same as Model 3: 57.524160 Hz with
@@ -1666,24 +1661,24 @@ void CPro1000::RunMainBoardFrame(void)
       PIC.Deassert(PIC_LINE_FIELD_SYNC);  // one line long pulse
   }
 
-  timings.ppcTicks = CThread::GetTicks() - start;
+  timings.ppcTicks = GetTicks() - start;
 }
 
 void CPro1000::SyncGPUs(void)
 {
-  UINT32 start = CThread::GetTicks();
+  UINT32 start = GetTicks();
 
   timings.syncSize = GPU.SyncSnapshots();
   if (m_render2D)
     m_render2D->SetScrollRegister(m_scrollRegister);
   gpusReady = true;
 
-  timings.syncTicks = CThread::GetTicks() - start;
+  timings.syncTicks = GetTicks() - start;
 }
 
 void CPro1000::RenderFrame(void)
 {
-  UINT32 start = CThread::GetTicks();
+  UINT32 start = GetTicks();
 
   // Call OSD video callbacks
   if (BeginFrameVideo() && gpusReady)
@@ -1701,27 +1696,13 @@ void CPro1000::RenderFrame(void)
 
   EndFrameVideo();
 
-  timings.renderTicks = CThread::GetTicks() - start;
+  timings.renderTicks = GetTicks() - start;
 }
 
 bool CPro1000::StartThreads(void)
 {
   if (startedThreads)
     return true;
-
-  // Create synchronization objects
-  if (m_gpuMultiThreaded)
-  {
-    ppcBrdThreadSync = CThread::CreateSemaphore(0);
-    if (ppcBrdThreadSync == NULL)
-      goto ThreadError;
-  }
-  notifyLock = CThread::CreateMutex();
-  if (notifyLock == NULL)
-    goto ThreadError;
-  notifySync = CThread::CreateCondVar();
-  if (notifySync == NULL)
-    goto ThreadError;
 
   // Reset thread flags
   pauseThreads = false;
@@ -1730,19 +1711,20 @@ bool CPro1000::StartThreads(void)
   // Create PPC main board thread, if multi-threading GPU
   if (m_gpuMultiThreaded)
   {
-    ppcBrdThread = CThread::CreateThread("MainBoard", StartMainBoardThread, this);
-    if (ppcBrdThread == NULL)
-      goto ThreadError;
+    try
+    {
+      ppcBrdThread = Thread::Start("MainBoard", [this] { RunMainBoardThread(); });
+    }
+    catch (const std::system_error &e)
+    {
+      ErrorLog("Unable to create threads: %s\nSwitching back to single-threaded mode.\n", e.what());
+      m_multiThreaded = false;
+      return false;
+    }
   }
 
   startedThreads = true;
   return true;
-
-ThreadError:
-  ErrorLog("Unable to create threads and/or synchronization objects: %s\nSwitching back to single-threaded mode.\n", CThread::GetLastError());
-  DeleteThreadObjects();
-  m_multiThreaded = false;
-  return false;
 }
 
 bool CPro1000::PauseThreads(void)
@@ -1750,27 +1732,12 @@ bool CPro1000::PauseThreads(void)
   if (!startedThreads)
     return true;
 
-  // Enter notify critical section
-  if (!notifyLock->Lock())
-    goto ThreadError;
-
   // Let threads know that they should pause and wait for all of them to do so
+  std::unique_lock<std::mutex> lock(notifyLock);
   pauseThreads = true;
   while (ppcBrdThreadRunning)
-  {
-    if (!notifySync->Wait(notifyLock))
-      goto ThreadError;
-  }
-
-  // Leave notify critical section
-  if (!notifyLock->Unlock())
-    goto ThreadError;
+    notifySync.wait(lock);
   return true;
-
-ThreadError:
-  ErrorLog("Threading error in CPro1000::PauseThreads: %s\nSwitching back to single-threaded mode.\n", CThread::GetLastError());
-  m_multiThreaded = false;
-  return false;
 }
 
 bool CPro1000::ResumeThreads(void)
@@ -1778,88 +1745,37 @@ bool CPro1000::ResumeThreads(void)
   if (!startedThreads)
     return true;
 
-  // Enter notify critical section
-  if (!notifyLock->Lock())
-    goto ThreadError;
-
   // Let all threads know that they can continue running
+  std::lock_guard<std::mutex> lock(notifyLock);
   pauseThreads = false;
-
-  // Leave notify critical section
-  if (!notifyLock->Unlock())
-    goto ThreadError;
   return true;
-
-ThreadError:
-  ErrorLog("Threading error in CPro1000::ResumeThreads: %s\nSwitching back to single-threaded mode.\n", CThread::GetLastError());
-  m_multiThreaded = false;
-  return false;
 }
 
-bool CPro1000::StopThreads(void)
+void CPro1000::StopThreads(void)
 {
   if (!startedThreads)
-    return true;
+    return;
 
-  // Enter notify critical section
-  if (!notifyLock->Lock())
-    goto ThreadError;
-
-  // Let threads know that they should pause and wait for all of them to do so
-  pauseThreads = true;
-  while (ppcBrdThreadRunning)
   {
-    if (!notifySync->Wait(notifyLock))
-      goto ThreadError;
+    std::unique_lock<std::mutex> lock(notifyLock);
+
+    // Let threads know that they should pause and wait for all of them to do so
+    pauseThreads = true;
+    while (ppcBrdThreadRunning)
+      notifySync.wait(lock);
+
+    // Now let threads know that they should exit
+    stopThreads = true;
   }
-
-  // Now let threads know that they should exit
-  stopThreads = true;
-
-  // Leave notify critical section
-  if (!notifyLock->Unlock())
-    goto ThreadError;
 
   // Resume thread and wait for it to exit
-  if (ppcBrdThread != NULL)
+  if (ppcBrdThread.joinable())
   {
-    if (ppcBrdThreadSync->Post())
-      ppcBrdThread->Wait();
+    ppcBrdThreadSync.Post();
+    ppcBrdThread.join();
   }
 
-  // Delete all thread and synchronization objects
-  DeleteThreadObjects();
   startedThreads = false;
-  return true;
-
-ThreadError:
-  ErrorLog("Threading error in CPro1000::StopThreads: %s\nSwitching back to single-threaded mode.\n", CThread::GetLastError());
-  m_multiThreaded = false;
-  return false;
-}
-
-void CPro1000::DeleteThreadObjects(void)
-{
-  if (ppcBrdThread != NULL)
-  {
-    delete ppcBrdThread;
-    ppcBrdThread = NULL;
-  }
-  if (ppcBrdThreadSync != NULL)
-  {
-    delete ppcBrdThreadSync;
-    ppcBrdThreadSync = NULL;
-  }
-  if (notifyLock != NULL)
-  {
-    delete notifyLock;
-    notifyLock = NULL;
-  }
-  if (notifySync != NULL)
-  {
-    delete notifySync;
-    notifySync = NULL;
-  }
 }
 
 void CPro1000::DumpTimings(void)
@@ -1872,14 +1788,7 @@ void CPro1000::DumpTimings(void)
     timings.frameTicks, (timings.frameTicks > 16 ? '!' : ' '));
 }
 
-int CPro1000::StartMainBoardThread(void *data)
-{
-  // Call method on CPro1000 to run PPC main board thread
-  CPro1000 *pro1000 = (CPro1000 *) data;
-  return pro1000->RunMainBoardThread();
-}
-
-int CPro1000::RunMainBoardThread(void)
+void CPro1000::RunMainBoardThread(void)
 {
   for (;;)
   {
@@ -1887,15 +1796,11 @@ int CPro1000::RunMainBoardThread(void)
     bool exit = false;
     while (wait && !exit)
     {
-      // Wait on PPC main board thread semaphore
-      if (!ppcBrdThreadSync->Wait())
-        goto ThreadError;
-
-      // Enter notify critical section
-      if (!notifyLock->Lock())
-        goto ThreadError;
+      // Wait on this thread's semaphore
+      ppcBrdThreadSync.Wait();
 
       // Check threads are not being stopped or paused
+      std::lock_guard<std::mutex> lock(notifyLock);
       if (stopThreads)
         exit = true;
       else if (!pauseThreads)
@@ -1903,36 +1808,19 @@ int CPro1000::RunMainBoardThread(void)
         wait = false;
         ppcBrdThreadRunning = true;
       }
-
-      // Leave notify critical section
-      if (!notifyLock->Unlock())
-        goto ThreadError;
     }
     if (exit)
-      return 0;
+      return;
 
     // Process a single frame for PPC main board
     RunMainBoardFrame();
 
-    // Enter notify critical section
-    if (!notifyLock->Lock())
-      goto ThreadError;
-
     // Let other threads know processing has finished
+    std::lock_guard<std::mutex> lock(notifyLock);
     ppcBrdThreadRunning = false;
     ppcBrdThreadDone = true;
-    if (!notifySync->SignalAll())
-      goto ThreadError;
-
-    // Leave notify critical section
-    if (!notifyLock->Unlock())
-      goto ThreadError;
+    notifySync.notify_all();
   }
-
-ThreadError:
-  ErrorLog("Threading error in RunMainBoardThread: %s\nSwitching back to single-threaded mode.\n", CThread::GetLastError());
-  m_multiThreaded = false;
-  return 1;
 }
 
 void CPro1000::Reset(void)
@@ -1957,7 +1845,7 @@ void CPro1000::Reset(void)
 
   memset(&timings, 0, sizeof(timings));
 
-  DebugLog("Pro-1000 reset\n");
+  DebugLog("PRO-1000 reset\n");
 }
 
 
@@ -1976,7 +1864,7 @@ void CPro1000::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, S
   m_render2D = dynamic_cast<CPro1000Render2D *>(Render2DPtr);
   Render3DPtr->SetStepping(m_game.stepping);
 
-  // Set the native display coordinate range for Pro-1000 sync file 1 (VGA
+  // Set the native display coordinate range for PRO-1000 sync file 1 (VGA
   // 640x480). The API sync table gives j_max=636, i_max=480 for this mode.
   // These values are the coordinate range that the host program uses to set
   // viewport positions and sizes.
@@ -2049,7 +1937,7 @@ void CPro1000::BuildScanChain(Game::Stepping stepping)
   JTAG.AttachScanChain(&m_scanChain);
 }
 
-// Pro-1000 initialization: memory, devices, the model, and ROMs
+// PRO-1000 initialization: memory, devices, the model, and ROMs
 Result CPro1000::Init(const Game &game, const ROMSet &rom_set)
 {
   constexpr float memSizeMB = (float)MEM_POOL_SIZE / (float)0x100000;
@@ -2062,7 +1950,7 @@ Result CPro1000::Init(const Game &game, const ROMSet &rom_set)
   // Allocate all memory for ROMs and PPC RAM
   memoryPool = new(std::nothrow) UINT8[MEM_POOL_SIZE];
   if (NULL == memoryPool)
-    return ErrorLog("Insufficient memory for Pro-1000 object (needs %1.1f MB).", memSizeMB);
+    return ErrorLog("Insufficient memory for PRO-1000 object (needs %1.1f MB).", memSizeMB);
   memset(memoryPool, 0, MEM_POOL_SIZE);
 
   // Set up pointers
@@ -2102,7 +1990,7 @@ Result CPro1000::Init(const Game &game, const ROMSet &rom_set)
   PCIBus.AttachDevice(SCSI_PCI_DEVICE, &SCSI);
   BuildScanChain(game.stepping);
 
-  DebugLog("Initialized Pro-1000 (allocated %1.1f MB)\n", memSizeMB);
+  DebugLog("Initialized PRO-1000 (allocated %1.1f MB)\n", memSizeMB);
 
   // Unprogrammed flash reads back as all 1's
   memset(flash, 0xFF, FLASH_SIZE);
@@ -2196,12 +2084,8 @@ CPro1000::CPro1000(Util::Config::Node &config, IConsoleInput *consoleInput, std:
     startedThreads(false),
     pauseThreads(false),
     stopThreads(false),
-    ppcBrdThread(NULL),
     ppcBrdThreadRunning(false),
     ppcBrdThreadDone(false),
-    ppcBrdThreadSync(NULL),
-    notifyLock(NULL),
-    notifySync(NULL),
     m_server(std::move(server)),
     GPU(config),
     m_superAA(nullptr)
@@ -2210,7 +2094,7 @@ CPro1000::CPro1000(Util::Config::Node &config, IConsoleInput *consoleInput, std:
   UART.AttachInput(consoleInput);
   memset(PPCFetchRegions, 0, sizeof(PPCFetchRegions));
   memset(&timings, 0, sizeof(timings));
-  DebugLog("Built Pro-1000\n");
+  DebugLog("Built PRO-1000\n");
 }
 
 // Dumps a memory region to a file for debugging purposes
@@ -2251,5 +2135,5 @@ CPro1000::~CPro1000(void)
   flash = NULL;
   scsiROM = NULL;
 
-  DebugLog("Destroyed Pro-1000\n");
+  DebugLog("Destroyed PRO-1000\n");
 }

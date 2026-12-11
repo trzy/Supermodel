@@ -274,6 +274,37 @@ CInputs::CInputs(std::shared_ptr<CInputSystem> system)
 	fishingCast   = AddSwitchInput( "FishingCast",    "Cast",           Game::INPUT_FISHING, "NONE");
 	fishingSelect = AddSwitchInput( "FishingSelect",  "Select",         Game::INPUT_FISHING, "NONE");
 	fishingTension= AddAnalogInput("FishingTension", "Tension",	      Game::INPUT_FISHING, "NONE"); // getbass only
+
+	// Throttle lever
+	throttleUp    = AddSwitchInput("ThrottleUp",   "Throttle Up",   Game::INPUT_THROTTLE, "KEY_X");
+	throttleDown  = AddSwitchInput("ThrottleDown", "Throttle Down", Game::INPUT_THROTTLE, "KEY_Z");
+	throttle      = AddLeverInput ("Throttle",     "Throttle",      Game::INPUT_THROTTLE, "JOY1_ZAXIS_POS", throttleUp, throttleDown);
+
+	// Height lever
+	heightLeverUp   = AddSwitchInput("HeightLeverUp",   "Height Lever Up",   Game::INPUT_HEIGHT_LEVER, "KEY_X");
+	heightLeverDown = AddSwitchInput("HeightLeverDown", "Height Lever Down", Game::INPUT_HEIGHT_LEVER, "KEY_Z");
+	heightLever     = AddLeverInput ("HeightLever",     "Height Lever",      Game::INPUT_HEIGHT_LEVER, "JOY1_ZAXIS", heightLeverUp, heightLeverDown, 0x00, 0x80, 0xFF);
+
+	// Desert Tank buttons
+	desertTankMachineGun = AddSwitchInput("DesertTankMachineGun", "Machine Gun", Game::INPUT_DESERT_TANK, "KEY_U,JOY2_BUTTON1");
+	desertTankCannon     = AddSwitchInput("DesertTankCannon",     "Cannon",      Game::INPUT_DESERT_TANK, "KEY_O,JOY2_BUTTON2");
+
+	// Flight game view buttons
+	flightView[0] = AddSwitchInput("FlightView1", "View 1", Game::INPUT_FLIGHT_VIEW4, "KEY_Q");
+	flightView[1] = AddSwitchInput("FlightView2", "View 2", Game::INPUT_FLIGHT_VIEW4, "KEY_W");
+	flightView[2] = AddSwitchInput("FlightView3", "View 3", Game::INPUT_FLIGHT_VIEW4, "KEY_E");
+	flightView[3] = AddSwitchInput("FlightView4", "View 4", Game::INPUT_FLIGHT_VIEW4, "KEY_R");
+
+	// Second analog joystick
+	auto analogJoy2Left  = AddAnalogInput("AnalogJoy2Left",  "Analog 2 Left",  Game::INPUT_ANALOG_JOYSTICK2, "KEY_J");
+	auto analogJoy2Right = AddAnalogInput("AnalogJoy2Right", "Analog 2 Right", Game::INPUT_ANALOG_JOYSTICK2, "KEY_L");
+	auto analogJoy2Up    = AddAnalogInput("AnalogJoy2Up",    "Analog 2 Up",    Game::INPUT_ANALOG_JOYSTICK2, "KEY_I");
+	auto analogJoy2Down  = AddAnalogInput("AnalogJoy2Down",  "Analog 2 Down",  Game::INPUT_ANALOG_JOYSTICK2, "KEY_K");
+
+	analogJoy2X        = AddAxisInput  ("AnalogJoy2X",        "Analog 2 X-Axis",          Game::INPUT_ANALOG_JOYSTICK2, "JOY2_XAXIS", analogJoy2Left, analogJoy2Right);
+	analogJoy2Y        = AddAxisInput  ("AnalogJoy2Y",        "Analog 2 Y-Axis",          Game::INPUT_ANALOG_JOYSTICK2, "JOY2_YAXIS", analogJoy2Up,   analogJoy2Down);
+	analogJoy2Trigger1 = AddSwitchInput("AnalogJoy2Trigger",  "Analog 2 Trigger Button 1", Game::INPUT_ANALOG_JOYSTICK2, "KEY_U,JOY2_BUTTON1");
+	analogJoy2Trigger2 = AddSwitchInput("AnalogJoy2Trigger2", "Analog 2 Trigger Button 2", Game::INPUT_ANALOG_JOYSTICK2, "KEY_O,JOY2_BUTTON2");
 }
 
 CInputs::~CInputs()
@@ -308,6 +339,14 @@ std::shared_ptr<CGearShift4Input> CInputs::AddGearShift4Input(const char *id, co
 	std::shared_ptr<CSwitchInput> shift1, std::shared_ptr<CSwitchInput> shift2, std::shared_ptr<CSwitchInput> shift3, std::shared_ptr<CSwitchInput> shift4, std::shared_ptr<CSwitchInput> shiftN, std::shared_ptr<CSwitchInput> shiftUp, std::shared_ptr<CSwitchInput> shiftDown)
 {
 	auto input = std::shared_ptr<CGearShift4Input>(new CGearShift4Input(id, label, gameFlags, shift1, shift2, shift3, shift4, shiftN, shiftUp, shiftDown));
+	m_inputs.push_back(input);
+	return input;
+}
+
+std::shared_ptr<CLeverInput> CInputs::AddLeverInput(const char *id, const char *label, unsigned gameFlags, const char *defaultMapping,
+	std::shared_ptr<CSwitchInput> up, std::shared_ptr<CSwitchInput> down, UINT16 minVal, UINT16 restVal, UINT16 maxVal)
+{
+	auto input = std::shared_ptr<CLeverInput>(new CLeverInput(id, label, gameFlags, defaultMapping, up, down, minVal, restVal, maxVal));
 	m_inputs.push_back(input);
 	return input;
 }

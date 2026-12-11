@@ -1,3 +1,23 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
 #ifndef INCLUDED_INPUTTYPES_H
 #define INCLUDED_INPUTTYPES_H
 
@@ -130,6 +150,47 @@ public:
 
 	/*
 	 * Polls (updates) the input, updating its value from the switch inputs
+	 */
+	void Poll();
+};
+
+/*
+ * Represents a lever (such as a throttle) that stays where it is put. Two switch inputs move it up and down at the
+ * InputLeverSpeed rate. Its own mapping is an axis that sets the lever position directly. Of the two, the one that
+ * moved last controls the lever.
+ */
+class CLeverInput : public CInput
+{
+private:
+	std::shared_ptr<CSwitchInput> m_upInput;
+	std::shared_ptr<CSwitchInput> m_downInput;
+
+	// Min, rest (start) and max values
+	UINT16 m_minVal;
+	UINT16 m_restVal;
+	UINT16 m_maxVal;
+
+	int m_pos;          // Lever position, 0 to POS_RANGE
+	int m_axisRef;      // Axis value when the switches last moved the lever
+	bool m_axisActive;  // The axis controls the lever
+
+	static constexpr int POS_RANGE = 10000;
+
+	int ReadAxis();
+	int ToPos(int val) const;
+	int FromPos(int pos) const;
+
+public:
+	/*
+	 * A lever that rests at its minimum takes a half axis (eg JOY1_ZAXIS_POS); one that rests between its minimum and
+	 * maximum takes a full axis (eg JOY1_ZAXIS).
+	 */
+	CLeverInput(const char *inputId, const char *inputLabel, unsigned inputGameFlags, const char *defaultMapping,
+		std::shared_ptr<CSwitchInput> upInput, std::shared_ptr<CSwitchInput> downInput,
+		UINT16 minVal = 0x00, UINT16 restVal = 0x00, UINT16 maxVal = 0xFF);
+
+	/*
+	 * Polls (updates) the input, updating its value from the switch inputs and the axis
 	 */
 	void Poll();
 };

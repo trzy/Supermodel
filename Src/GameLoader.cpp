@@ -1,3 +1,23 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
 #include "GameLoader.h"
 #include "OSD/Logger.h"
 #include "Util/NewConfig.h"
@@ -6,6 +26,7 @@
 #include "Util/Format.h"
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstring>
 #include <iostream>
 
@@ -29,7 +50,7 @@ bool GameLoader::LoadZipArchive(ZipArchive *zip, const std::string &zipfilename)
     if (UNZ_OK != unzGetCurrentFileInfo(zf, &file_info, filename_buffer, sizeof(filename_buffer), NULL, 0, NULL, 0))
       continue;
     zip->files_by_crc[file_info.crc].zf = zf;
-    zip->files_by_crc[file_info.crc].zipfilename = filename_buffer;
+    zip->files_by_crc[file_info.crc].zipfilename = zipfilename;
     zip->files_by_crc[file_info.crc].filename = filename_buffer;
     zip->files_by_crc[file_info.crc].uncompressed_size = file_info.uncompressed_size;
     zip->files_by_crc[file_info.crc].crc32 = file_info.crc;
@@ -140,10 +161,12 @@ GameLoader::File::ptr_t GameLoader::File::Create(const GameLoader &loader, const
   // ensuring all missing attributes are detected and reported.
   bool missingName = GameLoader::MissingAttrib(loader, file_node, "name");
   bool missingOffset = GameLoader::MissingAttrib(loader, file_node, "offset");
-  if (missingName || missingOffset)
+  bool missingSize = GameLoader::MissingAttrib(loader, file_node, "size");  // ROM auditing tools (DAT files) need it
+  if (missingName || missingOffset || missingSize)
     return ptr_t();
   ptr_t file = std::make_shared<File>();
   file->offset = file_node["offset"].ValueAs<uint32_t>();
+  file->size = file_node["size"].ValueAs<uint32_t>();
   file->filename = Util::ToLower(file_node["name"].ValueAs<std::string>());
   file->has_crc32 = file_node["crc32"].Exists();
   file->crc32 = file->has_crc32 ? file_node["crc32"].ValueAs<uint32_t>() : 0;
@@ -197,6 +220,7 @@ GameLoader::Region::ptr_t GameLoader::Region::Create(const GameLoader &loader, c
   }
 
   region->required = region_node["required"].ValueAsDefault<bool>(true);
+  region->merge = region_node["merge"].ValueAsDefault<bool>(true);
 
   // Byte layout. If byte_swap was specified, construct the byte swapped layout string based on
   // stride size. If byte_swap is set to false, empty layout string is fine.
@@ -262,14 +286,17 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   {
     { "",                 Game::PLATFORM_MODEL3 },  // default to Model 3
     { "Sega Model 3",     Game::PLATFORM_MODEL3 },
-    { "Real3D Pro-1000",  Game::PLATFORM_PRO1000 }
+    { "Real3D PRO-1000",  Game::PLATFORM_PRO1000 },
+    { "Sega Model 1",     Game::PLATFORM_MODEL1 },
+    { "Sega Model 2",     Game::PLATFORM_MODEL2 },
+    { "Sega System 32",   Game::PLATFORM_SYSTEM32 }
   };
   std::string platform = game_node["hardware/platform"].ValueAsDefault<std::string>("");
   if (platforms.find(platform) == platforms.end())
     ErrorLog("Unknown platform '%s' for '%s'. Defaulting to Sega Model 3.", platform.c_str(), game->name.c_str());
   game->platform = platforms[platform];
-  // The stepping must be a stepping of the platform. The Pro-1000 default is
-  // the PRO-1100.
+  // The stepping must be a stepping of the platform. The PRO-1000 default is
+  // the PRO-1100 and the Model 2 default is the Model 2A.
   std::map<std::string, Game::Stepping> model3_steppings
   {
     { "1.0",  Game::Stepping::MODEL3_1_0 },
@@ -284,14 +311,35 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "1200", Game::Stepping::PRO1000_1200 },
     { "1400", Game::Stepping::PRO1000_1400 }
   };
+  std::map<std::string, Game::Stepping> model1_steppings
+  {
+    { "",     Game::Stepping::MODEL1 }
+  };
+  std::map<std::string, Game::Stepping> system32_steppings
+  {
+    { "",         Game::Stepping::SYSTEM32 },
+    { "Multi 32", Game::Stepping::SYSTEM32_MULTI }
+  };
+  std::map<std::string, Game::Stepping> model2_steppings
+  {
+    { "",     Game::Stepping::MODEL2A },
+    { "2",    Game::Stepping::MODEL2 },
+    { "2A",   Game::Stepping::MODEL2A },
+    { "2B",   Game::Stepping::MODEL2B },
+    { "2C",   Game::Stepping::MODEL2C }
+  };
   bool pro1000 = game->platform == Game::PLATFORM_PRO1000;
-  const auto &steppings = pro1000 ? pro1000_steppings : model3_steppings;
+  bool model1 = game->platform == Game::PLATFORM_MODEL1;
+  bool model2 = game->platform == Game::PLATFORM_MODEL2;
+  bool system32 = game->platform == Game::PLATFORM_SYSTEM32;
+  const auto &steppings = system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
   std::string stepping = game_node["hardware/stepping"].ValueAsDefault<std::string>("");
   auto stepping_it = steppings.find(stepping);
   if (stepping_it == steppings.end())
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
-             pro1000 ? "Real3D Pro-1000" : "Sega Model 3", pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
+             model1 ? "none" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;
@@ -345,7 +393,12 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "analog_gun2",      Game::INPUT_ANALOG_GUN2 },
     { "ski",              Game::INPUT_SKI },
     { "magtruck",         Game::INPUT_MAGTRUCK },
-    { "fishing",          Game::INPUT_FISHING }
+    { "fishing",          Game::INPUT_FISHING },
+    { "throttle",         Game::INPUT_THROTTLE },
+    { "height_lever",     Game::INPUT_HEIGHT_LEVER },
+    { "desert_tank",      Game::INPUT_DESERT_TANK },
+    { "analog_joystick2", Game::INPUT_ANALOG_JOYSTICK2 },
+    { "flight_view4",     Game::INPUT_FLIGHT_VIEW4 }
   };
   for (auto &node: game_node["hardware/inputs"])
   {
@@ -361,7 +414,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "Wheel",      Game::DRIVE_BOARD_WHEEL },
     { "Joystick",   Game::DRIVE_BOARD_JOYSTICK },
     { "Ski",        Game::DRIVE_BOARD_SKI },
-    { "Billboard",  Game::DRIVE_BOARD_BILLBOARD}
+    { "Billboard",  Game::DRIVE_BOARD_BILLBOARD},
+    { "Motion",     Game::DRIVE_BOARD_MOTION}
   };
   std::string drive_board_type = game_node["hardware/drive_board"].ValueAsDefault<std::string>(std::string());
   game->driveboard_type = drive_board_types[drive_board_type];
@@ -393,6 +447,7 @@ bool GameLoader::LoadGamesFromXML(const Util::Config::Node &xml)
         ErrorLog("%s: Ignoring redefinition of game '%s'.", m_xml_filename.c_str(), game_name.c_str());
         continue;
       }
+      m_game_order.emplace(game_name, m_game_order.size());
       if (!PopulateGameInfo(&m_game_info_by_game[game_name], game_node))
       {
         m_game_info_by_game.erase(game_name);
@@ -442,8 +497,9 @@ bool GameLoader::LoadGamesFromXML(const Util::Config::Node &xml)
             files.push_back(file);
           }
 
-          // Check to ensure that some files were defined in the region
-          if (files.empty())
+          // Check to ensure that some files were defined in the region (a
+          // child's unmerged region may have none: it removes the parent's)
+          if (files.empty() && region->merge)
             ErrorLog("%s: No files defined in region '%s' of '%s'.", m_xml_filename.c_str(), region->region_name.c_str(), game_name.c_str());
           else
             regions_by_name[region->region_name] = region;
@@ -511,9 +567,21 @@ bool GameLoader::MergeChildrenWithParents()
     RegionsByName_t new_regions;
     for (auto &v2: parent_regions)
     {
+      auto &region_name = v2.first;
+
+      // A child region with merge="false" replaces the parent's region
+      // entirely (as in a non-merged ROM set, which has only the child's own
+      // files), or removes it if it has no files
+      auto child_it = child_regions.find(region_name);
+      if (child_it != child_regions.end() && !child_it->second->merge)
+      {
+        if (!child_it->second->files.empty())
+          new_regions[region_name] = child_it->second;
+        continue;
+      }
+
       // Copy over parent region (shallow copy is sufficient, vector of files
       // will be copied over correctly)
-      auto &region_name = v2.first;
       new_regions[region_name] = std::make_shared<Region>(*v2.second);
       auto &new_region = new_regions[region_name];
 
@@ -541,7 +609,7 @@ bool GameLoader::MergeChildrenWithParents()
     // Simply append any region in child that does *not* exist in parent
     for (auto &v2: child_regions)
     {
-      if (new_regions.find(v2.first) == new_regions.end())
+      if (new_regions.find(v2.first) == new_regions.end() && !v2.second->files.empty())
       {
         // Since these are pointers anyway, just insert directly
         new_regions[v2.first] = v2.second;
@@ -552,6 +620,39 @@ bool GameLoader::MergeChildrenWithParents()
     m_regions_by_merged_game[v1.first] = new_regions;
   }
 
+  return error;
+}
+
+// A merged ROM set keeps a parent and its clones in one zip file. Thus, a file
+// name must identify one file in all of the family.
+bool GameLoader::CheckFileNamesInFamilies() const
+{
+  bool error = false;
+  // Parent name -> file name -> first game and file with that name
+  std::map<std::string, std::map<std::string, std::pair<std::string, File::ptr_t>>> files_by_family;
+  for (auto &v1: m_regions_by_game)
+  {
+    const std::string &game_name = v1.first;
+    auto game_it = m_game_info_by_game.find(game_name);
+    if (game_it == m_game_info_by_game.end())
+      continue;
+    const Game &game = game_it->second;
+    auto &files_by_name = files_by_family[IsChildSet(game) ? game.parent : game_name];
+    for (auto &v2: v1.second)
+    {
+      for (auto &file: v2.second->files)
+      {
+        auto it = files_by_name.find(file->filename);
+        if (it == files_by_name.end())
+          files_by_name[file->filename] = { game_name, file };
+        else if (!(*it->second.second == *file))
+        {
+          ErrorLog("%s: File '%s' in '%s' and file '%s' in '%s' are different but have the same name. File names must be unique in a parent/clone family.", m_xml_filename.c_str(), file->filename.c_str(), game_name.c_str(), it->second.second->filename.c_str(), it->second.first.c_str());
+          error = true;
+        }
+      }
+    }
+  }
   return error;
 }
 
@@ -591,6 +692,8 @@ bool GameLoader::ParseXML(const Util::Config::Node &xml)
   {
     ErrorLog("%s: Parent ROM set '%s' also has parent defined, which is not allowed.", m_xml_filename.c_str(), game_name.c_str());
   }
+
+  error |= CheckFileNamesInFamilies();
 
   if (MergeChildrenWithParents())
     return true;
@@ -735,6 +838,26 @@ void GameLoader::ChooseGameInZipArchive(std::string *chosen_game, bool *missing_
   std::map<std::string, std::set<File::ptr_t>> files_missing_by_merged_game;
   IdentifyGamesInZipArchive(&complete_merged_games, &files_missing_by_merged_game, zip, m_regions_by_merged_game);
 
+  // A complete game named as the zip file is the one wanted: MAME's merged
+  // sets hold a parent and its clones in one zip named after the parent, and
+  // a clone's own zip is named after it
+  {
+    std::string stem = zipfilename;
+    size_t slash = stem.find_last_of("/\\");
+    if (slash != std::string::npos)
+      stem = stem.substr(slash + 1);
+    size_t dot = stem.find_last_of('.');
+    if (dot != std::string::npos)
+      stem = stem.substr(0, dot);
+    std::transform(stem.begin(), stem.end(), stem.begin(), [](unsigned char c) { return (char) std::tolower(c); });
+    bool childOnly = complete_games.count(stem) && IsChildSet(m_game_info_by_game.find(stem)->second);
+    if (complete_merged_games.count(stem) || (complete_games.count(stem) && !childOnly))
+    {
+      chosen_game->assign(stem);
+      return;
+    }
+  }
+
   /*
    * Find incomplete child games by sorting child games out from the unmerged
    * games results and pruning out complete merged games. Don't care about
@@ -773,9 +896,15 @@ void GameLoader::ChooseGameInZipArchive(std::string *chosen_game, bool *missing_
     files_missing_by_game.erase(parent);
   }
 
-  // Any remaining incomplete games from the unmerged set are legitimate errors
+  // Any remaining incomplete games from the unmerged set are legitimate errors,
+  // but only worth reporting when nothing complete was found: boards share some
+  // ROMs (Model 1 and Model 2 both have the geometrizer table ROMs), so a
+  // complete set of one game is a partial match for others
+  bool found = !complete_merged_games.empty() || !incomplete_child_games.empty() || !complete_games.empty();
   for (auto &v: files_missing_by_game)
   {
+    if (found)
+      break;
     for (auto &file: v.second)
     {
       ErrorLog("'%s' (CRC32 0x%08x) not found in '%s' for game '%s'.", file->filename.c_str(), file->crc32, zipfilename.c_str(), v.first.c_str());
@@ -784,20 +913,37 @@ void GameLoader::ChooseGameInZipArchive(std::string *chosen_game, bool *missing_
   }
 
   // Choose game: complete merged game > incomplete child game > complete
-  // unmerged game
+  // unmerged game; among several, the one listed first in the XML file (a
+  // family's parent, then its clones in their order)
+  auto first = [this](const std::set<std::string> &games) -> std::string
+  {
+    std::string best;
+    size_t bestOrder = SIZE_MAX;
+    for (const auto &name : games)
+    {
+      auto it = m_game_order.find(name);
+      size_t order = it != m_game_order.end() ? it->second : SIZE_MAX - 1;
+      if (best.empty() || order < bestOrder)
+      {
+        best = name;
+        bestOrder = order;
+      }
+    }
+    return best;
+  };
   if (!complete_merged_games.empty())
-    chosen_game->assign(*complete_merged_games.begin());
+    chosen_game->assign(first(complete_merged_games));
   else if (!incomplete_child_games.empty())
   {
     // TODO: could use scoring to pick game with most files?
-    chosen_game->assign(*incomplete_child_games.begin());
+    chosen_game->assign(first(incomplete_child_games));
     *missing_parent_roms = true;  // try to find missing files in parent ROM zip file
   }
   else if (!complete_games.empty())
-    chosen_game->assign(*complete_games.begin());
+    chosen_game->assign(first(complete_games));
   else
   {
-    ErrorLog("No complete Model 3 games found in '%s'.", zipfilename.c_str());
+    ErrorLog("No complete games found in '%s'.", zipfilename.c_str());
     return;
   }
 
@@ -820,6 +966,11 @@ bool GameLoader::ComputeRegionSize(uint32_t *region_size, const GameLoader::Regi
     const ZippedFile *zipped_file = LookupFile(file, zip);
     if (zipped_file)
     {
+      if (zipped_file->uncompressed_size != file->size)
+      {
+        ErrorLog("File '%s' is 0x%x bytes but %s gives 0x%x bytes.", zipped_file->filename.c_str(), zipped_file->uncompressed_size, m_xml_filename.c_str(), file->size);
+        error = true;
+      }
       if (zipped_file->uncompressed_size % region->chunk_size != 0)
       {
         ErrorLog("File '%s' in '%s' is not sized in %d-byte chunks.", zipped_file->filename.c_str(), zipped_file->zipfilename.c_str(), region->chunk_size);
@@ -1063,7 +1214,54 @@ bool GameLoader::Load(Game *game, ROMSet *rom_set, const std::string &zipfilenam
   return error;
 }
 
+std::vector<GameLoader::ROMSetFiles> GameLoader::GetROMSetFiles() const
+{
+  std::vector<std::pair<size_t, ROMSetFiles>> ordered;
+  for (auto &v: m_game_info_by_game)
+  {
+    const Game &game = v.second;
+    // Child sets are merged with their parents
+    const RegionsByName_t *regions = nullptr;
+    auto merged_it = m_regions_by_merged_game.find(game.name);
+    auto it = m_regions_by_game.find(game.name);
+    if (merged_it != m_regions_by_merged_game.end())
+      regions = &merged_it->second;
+    else if (it != m_regions_by_game.end())
+      regions = &it->second;
+    else
+      continue;
+
+    ROMSetFiles rom_set;
+    rom_set.game = &game;
+    // A file can be in more than one region or at more than one offset
+    std::set<std::string> names;
+    for (auto &v2: *regions)
+    {
+      for (auto &file: v2.second->files)
+      {
+        if (!names.insert(file->filename).second)
+          continue;
+        ROMSetFile rom_set_file;
+        rom_set_file.name = file->filename;
+        rom_set_file.size = file->size;
+        rom_set_file.crc32 = file->crc32;
+        rom_set_file.has_crc32 = file->has_crc32;
+        rom_set.files.push_back(rom_set_file);
+      }
+    }
+
+    auto order_it = m_game_order.find(game.name);
+    ordered.emplace_back(order_it != m_game_order.end() ? order_it->second : SIZE_MAX, rom_set);
+  }
+
+  std::stable_sort(ordered.begin(), ordered.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+  std::vector<ROMSetFiles> rom_sets;
+  for (auto &v: ordered)
+    rom_sets.push_back(v.second);
+  return rom_sets;
+}
+
 GameLoader::GameLoader(const std::string &xml_file)
 {
-  LoadDefinitionXML(xml_file);
+  m_xml_error = LoadDefinitionXML(xml_file);
 }

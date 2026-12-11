@@ -1,6 +1,6 @@
 /**
  ** Supermodel
- ** A Sega Model 3 Arcade Emulator.
+ ** A Sega Model Series Arcade Emulator.
  ** Copyright 2003-2026 The Supermodel Team
  **
  ** This file is part of Supermodel.
@@ -86,6 +86,7 @@
 #include "Util/ConfigBuilders.h"
 #include "OSD/FileSystemPath.h"
 #include "GameLoader.h"
+#include "DATFile.h"
 #include "SDLInputSystem.h"
 #include "SDLIncludes.h"
 #include "Debugger/SupermodelDebugger.h"
@@ -98,6 +99,11 @@
 #include "Pro1000/Pro1000.h"
 #include "Network/NetServer.h"
 #include "Graphics/Pro1000Render2D.h"
+#include "Model1/Model1.h"
+#include "Model2/Model2.h"
+#include "System32/System32.h"
+#include "Graphics/Model1Render.h"
+#include "Graphics/System32Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
@@ -337,6 +343,12 @@ static Result CreateGLScreen(bool coreContext, const std::string &caption, bool 
 
   // Initialize GLEW, allowing us to use features beyond OpenGL 1.2
   err = glewInit();
+#ifdef GLEW_ERROR_NO_GLX_DISPLAY
+  // Wayland: SDL's context is EGL, so there's no GLX display. GLEW has loaded
+  // the GL functions by then and fails only on its GLX extensions, unused here.
+  if (GLEW_ERROR_NO_GLX_DISPLAY == err)
+    err = GLEW_OK;
+#endif
   if (GLEW_OK != err)
   {
     ErrorLog("OpenGL initialization failed: %s\n", glewGetErrorString(err));
@@ -722,7 +734,7 @@ static void SaveState(IEmulator *Emu)
   CBlockFile  SaveState;
 
   std::string file_path = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Saves) << Emu->GetGame().name << ".st" << s_saveSlot;
-  if (Result::OKAY != SaveState.Create(file_path, "Supermodel Save State", "Supermodel Version " SUPERMODEL_VERSION))
+  if (Result::OKAY != SaveState.Create(file_path, "Supermodel Save State", "Supermodel Version " + SupermodelVersion()))
   {
     ErrorLog("Unable to save state to '%s'.", file_path.c_str());
     return;
@@ -784,7 +796,7 @@ static void SaveNVRAM(IEmulator *Emu)
   CBlockFile  NVRAM;
 
   std::string file_path = Util::Format() << FileSystemPath::GetPath(FileSystemPath::NVRAM) << Emu->GetGame().name << ".nv";
-  if (Result::OKAY != NVRAM.Create(file_path, "Supermodel NVRAM State", "Supermodel Version " SUPERMODEL_VERSION))
+  if (Result::OKAY != NVRAM.Create(file_path, "Supermodel NVRAM State", "Supermodel Version " + SupermodelVersion()))
   {
     ErrorLog("Unable to save NVRAM to '%s'. Make sure directory exists!", file_path.c_str());
     return;
@@ -934,7 +946,29 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
 {
   if (dynamic_cast<CPro1000 *>(Emu))
     return new CPro1000Render2D();
+  if (dynamic_cast<CModel1 *>(Emu) || dynamic_cast<CModel2 *>(Emu))
+    return new CModel1Render();
+  if (dynamic_cast<CSystem32 *>(Emu))
+    return new CSystem32Render();
   return new CRender2D(s_runtime_config);
+}
+
+// The Real3D renderer, for the emulators that have a Real3D (Model 3,
+// Pro-1000). The others (Model 1, Model 2, System 32) get none.
+static IRender3D *CreateRender3D(IEmulator *Emu)
+{
+  bool real3D = dynamic_cast<CModel3 *>(Emu) || dynamic_cast<CPro1000 *>(Emu);
+#ifdef DEBUG
+  real3D |= dynamic_cast<CModel3GraphicsState *>(Emu) != nullptr;
+#endif
+  if (!real3D)
+    return nullptr;
+#ifndef SUPERMODEL_OSX
+  if (!s_runtime_config["New3DEngine"].ValueAs<bool>())
+    return new Legacy3D::CLegacy3D(s_runtime_config);
+#endif
+  // (Legacy renderer is not supported on Mac, always use new engine)
+  return new New3D::CNew3D(s_runtime_config, Emu->GetGame().name);
 }
 
 #ifdef SUPERMODEL_DEBUGGER
@@ -982,6 +1016,10 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
     SDL_SetWindowBordered(s_window, SDL_FALSE);
   }
 
+  // The window can be resized and maximized; the renderers follow its size
+  // (see the main loop)
+  SDL_SetWindowResizable(s_window, SDL_TRUE);
+
   SetFullScreenRefreshRate();
 
   bool stretch = s_runtime_config["Stretch"].ValueAs<bool>();
@@ -1016,18 +1054,13 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   SuperAA* superAA = new SuperAA(aaValue, CRTcolors);
   superAA->Init(totalXRes, totalYRes);  // pass actual frame sizes here
   IRender2D *Render2D = CreateRender2D(Emu);
-#ifndef SUPERMODEL_OSX
-  IRender3D *Render3D = s_runtime_config["New3DEngine"].ValueAs<bool>() ? ((IRender3D *) new New3D::CNew3D(s_runtime_config, Emu->GetGame().name)) : ((IRender3D *) new Legacy3D::CLegacy3D(s_runtime_config));
-#else
-  // Legacy renderer is not supported on Mac, always use new engine
-  IRender3D *Render3D = (IRender3D *) new New3D::CNew3D(s_runtime_config, Emu->GetGame().name);
-#endif
+  IRender3D *Render3D = CreateRender3D(Emu);
 
   UpscaleMode upscaleMode = (UpscaleMode)s_runtime_config["UpscaleMode"].ValueAs<int>();
 
   if (Result::OKAY != Render2D->Init(xOffset*aaValue, yOffset*aaValue, xRes*aaValue, yRes*aaValue, totalXRes*aaValue, totalYRes*aaValue, superAA->GetTargetID(), upscaleMode))
     goto QuitError;
-  if (Result::OKAY != Render3D->Init(xOffset*aaValue, yOffset*aaValue, xRes*aaValue, yRes*aaValue, totalXRes*aaValue, totalYRes*aaValue, superAA->GetTargetID()))
+  if (Render3D && Result::OKAY != Render3D->Init(xOffset*aaValue, yOffset*aaValue, xRes*aaValue, yRes*aaValue, totalXRes*aaValue, totalYRes*aaValue, superAA->GetTargetID()))
     goto QuitError;
 
   Emu->AttachRenderers(Render2D,Render3D, superAA);
@@ -1073,6 +1106,51 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
       Emu->RenderFrame();
     else
       Emu->RunFrame();
+
+    // Window resized or maximized: when its new size has stayed the same for
+    // a few frames (not every step of a drag), the renderers are created
+    // again for it, as when toggling full screen
+    if (!s_runtime_config["FullScreen"].ValueAs<bool>())
+    {
+      static int s_resizeW = 0, s_resizeH = 0, s_resizeFrames = 0;
+      int w = 0, h = 0;
+      SDL_GetWindowSize(s_window, &w, &h);
+      if (w <= 0 || h <= 0 || (unsigned(w) == totalXRes && unsigned(h) == totalYRes))
+        s_resizeFrames = 0;
+      else if (w != s_resizeW || h != s_resizeH)
+      {
+        s_resizeW = w;
+        s_resizeH = h;
+        s_resizeFrames = 0;
+      }
+      else if (++s_resizeFrames >= 3)
+      {
+        s_resizeFrames = 0;
+        if (!paused)
+          Emu->PauseThreads();
+
+        delete Render2D;
+        Render2D = nullptr;
+
+        totalXRes = xRes = unsigned(w);
+        totalYRes = yRes = unsigned(h);
+        if (Result::OKAY != SetGLGeometry(&xOffset, &yOffset, &xRes, &yRes, &totalXRes, &totalYRes, !s_runtime_config["Stretch"].ValueAs<bool>()))
+          goto QuitError;
+
+        superAA->Init(totalXRes, totalYRes);
+        Render2D = CreateRender2D(Emu);
+        if (Result::OKAY != Render2D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID(), upscaleMode))
+          goto QuitError;
+        if (Render3D && Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
+          goto QuitError;
+        Emu->AttachRenderers(Render2D, Render3D, superAA);
+
+        if (!paused)
+          Emu->ResumeThreads();
+        else
+          Emu->RenderFrame();   // paused: show the frame at the new size
+      }
+    }
 
 #ifdef SUPERMODEL_DEBUGGER
     bool processUI = true;
@@ -1125,7 +1203,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
         SetAudioEnabled(true);
       }
 
-      puts("Model 3 reset.");
+      puts("Emulator reset.");
     }
     else if (Inputs->uiPause->Pressed())
     {
@@ -1173,7 +1251,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
 
       if (Result::OKAY != Render2D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID(), upscaleMode))
         goto QuitError;
-      if (Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
+      if (Render3D && Result::OKAY != Render3D->Init(xOffset * aaValue, yOffset * aaValue, xRes * aaValue, yRes * aaValue, totalXRes * aaValue, totalYRes * aaValue, superAA->GetTargetID()))
         goto QuitError;
 
       Emu->AttachRenderers(Render2D, Render3D, superAA);
@@ -1521,9 +1599,21 @@ Util::Config::Node DefaultConfig()
   // CModel3
   config.Set("PowerPCFrequency", 0u, "Core", 0u, 200u);
   config["PowerPCFrequency"].GetValue()->GetValueRange()->SetSliderFormat("%u MHz", "Auto"); // 0 = chosen by default game stepping
+  config["PowerPCFrequency"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("MultiThreaded", true,"Core");
   config.Set("GPUMultiThreaded", true, "Core");
   config.Set("IdleSkip", true, "Core");
+  // CModel1, CModel2: the video board's geometrizer simulated (high level,
+  // fast), else its DSP programs run (low level, more accurate). Model 2:
+  // only 2B has the low level one (2A/2C are always simulated)
+  config.Set("HighLevelGeometrizer", true, "Core");
+  config["HighLevelGeometrizer"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
+  // CModel1, CModel2: how translucent polygons (Model 1 moire, Model 2
+  // checkerboard) are drawn: every other pixel (1x1), every other pixel of
+  // the native grid (scaled with the resolution), or blended 50%
+  config.Set("Transparency", 0, "Video", 0, 0, { 0,1,2 });
+  SetLabels("Transparency", { "Original", "Moire", "Blend" });
+  config["Transparency"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
   config.Set<std::string>("ROMDirectory", FileSystemPath::GetPath(FileSystemPath::ROMs), "Core", "", ""); // where the GUI looks for <romset>.zip
   // 2D and 3D graphics engines
 #ifndef SUPERMODEL_OSX
@@ -1549,6 +1639,7 @@ Util::Config::Node DefaultConfig()
 
   // Platform-specific/UI
   config.Set("New3DEngine", true, "Video");
+  config["New3DEngine"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("QuadRendering", true, "Video");
   config.Set("XResolution", 496, "Video");
   config.Set("YResolution", 384, "Video");
@@ -1605,7 +1696,7 @@ Util::Config::Node DefaultConfig()
   config.Set("SDLVibrateMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLConstForceThreshold", 30, "ForceFeedback", 0, 100);
 #endif
-  // Network. PortIn is the port of the network server (net board and Pro-1000
+  // Network. PortIn is the port of the network server (net board and PRO-1000
   // SCSI TCP bridge). PortOut and AddressOut give the next net board machine.
   config.Set("Network", false, "Network");
   config.Set("SimulateNet", true, "Network");
@@ -1627,13 +1718,14 @@ Util::Config::Node DefaultConfig()
   config.Set("DumpMemory", false, "Misc");
   config.Set("DumpTextures", false, "Misc");
 
-  //
-  // Input sensitivity
-  //
-  config.Set<unsigned>("InputDigitalSensitivity", DEFAULT_DIGITAL_SENSITIVITY, "Sensitivity", 0, 100);
-  config.Set<unsigned>("InputDigitalDecaySpeed", DEFAULT_DIGITAL_DECAYSPEED, "Sensitivity", 0, 100);
-  config.Set<unsigned>("InputKeySensitivity", DEFAULT_DIGITAL_SENSITIVITY, "Sensitivity", 0, 100);
-  config.Set<unsigned>("InputKeyDecaySpeed", DEFAULT_DIGITAL_DECAYSPEED, "Sensitivity", 0, 100);
+  /*
+   * Input sensitivity
+   */
+  config.Set<float>("InputDigitalSensitivity", DEFAULT_DIGITAL_SENSITIVITY, "Sensitivity", 1, 100);
+  config.Set<float>("InputDigitalDecaySpeed", DEFAULT_DIGITAL_DECAYSPEED, "Sensitivity", 1, 200);
+  config.Set<float>("InputKeySensitivity", DEFAULT_DIGITAL_SENSITIVITY, "Sensitivity", 1, 100);
+  config.Set<float>("InputKeyDecaySpeed", DEFAULT_DIGITAL_DECAYSPEED, "Sensitivity", 1, 200);
+  config.Set<float>("InputLeverSpeed", DEFAULT_LEVER_SPEED, "Sensitivity", 0.1f, 100);
 
   config.Set<unsigned>("InputMouseXDeadZone", DEFAULT_MSE_DEADZONE, "Sensitivity", 0, 99);
   config.Set<unsigned>("InputMouseYDeadZone", DEFAULT_MSE_DEADZONE, "Sensitivity", 0, 99);
@@ -1646,9 +1738,9 @@ Util::Config::Node DefaultConfig()
   for (const char* axis : joyAxisIds)
     config.Set<unsigned>(std::string("InputJoy") + axis + "Saturation", DEFAULT_JOY_SATURATION, "Sensitivity", 1, 200);
 
-  //
-  // controls
-  //
+  /*
+   * Controls
+   */
 
   // Common
   config.Set<std::string>("InputStart1", "KEY_1,JOY1_BUTTON9", "Input", "", "");
@@ -1847,6 +1939,36 @@ Util::Config::Node DefaultConfig()
   config.Set<std::string>("InputFishingSelect", "KEY_X,JOY1_BUTTON2", "Input", "", "");
   config.Set<std::string>("InputFishingTension", "KEY_T,JOY1_ZAXIS_NEG", "Input", "", "");
 
+  // Throttle lever
+  config.Set<std::string>("InputThrottleUp", "KEY_X", "Input", "", "");
+  config.Set<std::string>("InputThrottleDown", "KEY_Z", "Input", "", "");
+  config.Set<std::string>("InputThrottle", "JOY1_ZAXIS_POS", "Input", "", "");
+
+  // Height lever
+  config.Set<std::string>("InputHeightLeverUp", "KEY_X", "Input", "", "");
+  config.Set<std::string>("InputHeightLeverDown", "KEY_Z", "Input", "", "");
+  config.Set<std::string>("InputHeightLever", "JOY1_ZAXIS", "Input", "", "");
+
+  // Desert Tank weapons
+  config.Set<std::string>("InputDesertTankMachineGun", "KEY_U,JOY2_BUTTON1", "Input", "", "");
+  config.Set<std::string>("InputDesertTankCannon", "KEY_O,JOY2_BUTTON2", "Input", "", "");
+
+  // 4 view change buttons (flight games)
+  config.Set<std::string>("InputFlightView1", "KEY_Q", "Input", "", "");
+  config.Set<std::string>("InputFlightView2", "KEY_W", "Input", "", "");
+  config.Set<std::string>("InputFlightView3", "KEY_E", "Input", "", "");
+  config.Set<std::string>("InputFlightView4", "KEY_R", "Input", "", "");
+
+  // Second analog joystick
+  config.Set<std::string>("InputAnalogJoy2Left", "KEY_J", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Right", "KEY_L", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Up", "KEY_I", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Down", "KEY_K", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2X", "JOY2_XAXIS", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Y", "JOY2_YAXIS", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Trigger", "KEY_U,JOY2_BUTTON1", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Trigger2", "KEY_O,JOY2_BUTTON2", "Input", "", "");
+
 
 
   return config;
@@ -1854,7 +1976,7 @@ Util::Config::Node DefaultConfig()
 
 static void Title(void)
 {
-  puts("Supermodel: A Sega Model 3 Arcade Emulator (Version " SUPERMODEL_VERSION ")");
+  printf("Supermodel: A Sega Model Series Arcade Emulator (Version %s)\n", SupermodelVersion().c_str());
   puts("Copyright 2003-2026 by The Supermodel Team");
 }
 
@@ -1866,7 +1988,9 @@ static void Help(void)
   puts("");
   puts("General Options:");
   puts("  -?, -h, -help, --help   Print this help text");
+  puts("  -version, --version     Print the version and quit");
   puts("  -print-games            List supported games and quit");
+  puts("  -output-dat=<file>      Write a DAT file for ROM auditing tools and quit");
   printf("  -game-xml-file=<file>   ROM set definition file [Default: %s]\n", s_gameXMLFilePath.c_str());
   printf("  -log-output=<outputs>   Log output destination(s) [Default: %s]\n", s_logFilePath.c_str());
   puts("  -log-level=<level>      Logging threshold [Default: info]");
@@ -1878,6 +2002,10 @@ static void Help(void)
   puts("  -no-gpu-thread          Run graphics rendering in main thread");
   puts("  -idle-skip              Skip PowerPC idle loops [Default]");
   puts("  -no-idle-skip           Execute PowerPC idle loops in full");
+  puts("  -high-level-geometrizer  Model 1/2 only: simulate the geometrizer (fast)");
+  puts("                          [Default]");
+  puts("  -no-high-level-geometrizer  Model 1/2 only: run the geometrizer DSP programs");
+  puts("                          (more accurate, slower; Model 2: 2B games only)");
   puts("  -load-state=<file>      Load save state after starting");
   puts("");
   puts("Video Options:");
@@ -1893,6 +2021,9 @@ static void Help(void)
   puts("  -stretch                Fit viewport to resolution, ignoring aspect ratio");
   puts("  -upscalemode=<n>        2D layer upscaling filter mode (range 0-3)");
   puts("  -crtcolors=<n>          CRT color emulation (range 0-5)");
+  puts("  -transparency=<n>       Model 1/2 translucent polygons: 0=original (1x1 pixel");
+  puts("                          checkerboard) [Default], 1=moire (native pixel");
+  puts("                          checkerboard, scaled), 2=blend");
   puts("  -no-throttle            Disable frame rate lock");
   puts("  -vsync                  Lock to vertical refresh rate [Default]");
   puts("  -no-vsync               Do not lock to vertical refresh rate");
@@ -1935,7 +2066,7 @@ static void Help(void)
   puts("  -net                    Enable net board");
   puts("  -simulate-netboard      Simulate the net board [Default]");
   puts("  -emulate-netboard       Emulate the net board (requires -no-threads)");
-  printf("  -port=<n>, -port-in=<n> TCP port of this machine (net board and Pro-1000)\n"
+  printf("  -port=<n>, -port-in=<n> TCP port of this machine (net board and PRO-1000)\n"
          "                          [Default: %u]\n", defaultConfig["PortIn"].ValueAs<unsigned>());
   printf("  -port-out=<n>           TCP port of the next machine [Default: %u]\n", defaultConfig["PortOut"].ValueAs<unsigned>());
   printf("  -address-out=<addr>     Address of the next machine [Default: %s]\n", defaultConfig["AddressOut"].ValueAs<std::string>().c_str());
@@ -1973,6 +2104,7 @@ struct ParsedCommandLine
   bool error = false;
   bool print_help = false;
   bool print_games = false;
+  std::string output_dat;
   bool print_gl_info = false;
   bool config_inputs = false;
   bool print_inputs = false;
@@ -2024,6 +2156,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-no-gpu-thread",       { "GPUMultiThreaded", false } },
     { "-idle-skip",           { "IdleSkip",         true } },
     { "-no-idle-skip",        { "IdleSkip",         false } },
+    { "-high-level-geometrizer",    { "HighLevelGeometrizer", true } },
+    { "-no-high-level-geometrizer", { "HighLevelGeometrizer", false } },
     { "-window",              { "FullScreen",       false } },
     { "-fullscreen",          { "FullScreen",       true } },
     { "-borderless",          { "BorderlessWindow", true } },
@@ -2113,6 +2247,13 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
         cmd_line.print_help = true;
       else if (arg == "-print-games")
         cmd_line.print_games = true;
+      else if (arg.find("-output-dat=") == 0)
+        cmd_line.output_dat = arg.substr(arg.find('=') + 1);
+      else if (arg == "-output-dat")
+      {
+        ErrorLog("'-output-dat' requires a file name.");
+        cmd_line.error = true;
+      }
       else if (arg == "-res" || arg.find("-res=") == 0)
       {
         std::vector<std::string> parts = Util::Format(arg).Split('=');
@@ -2206,6 +2347,29 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
               }
           }
       }
+      else if (arg == "-transparency" || arg.find("-transparency=") == 0) {
+
+          std::vector<std::string> parts = Util::Format(arg).Split('=');
+
+          if (parts.size() != 2)
+          {
+              ErrorLog("'-transparency' requires an integer argument (e.g., '-transparency=2').");
+              cmd_line.error = true;
+          }
+          else {
+
+              try {
+                  int val = std::stoi(parts[1]);
+                  val = std::clamp(val, 0, 2);
+
+                  cmd_line.config.Set("Transparency", val);
+              }
+              catch (...) {
+                  ErrorLog("'-transparency' requires an integer argument (e.g., '-transparency=2').");
+                  cmd_line.error = true;
+              }
+          }
+      }
       else if (arg == "-upscalemode" || arg.find("-upscalemode=") == 0) {
 
           std::vector<std::string> parts = Util::Format(arg).Split('=');
@@ -2275,6 +2439,17 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
  */
 int main(int argc, char **argv)
 {
+  // Handled before anything else so that only the version is printed and nothing
+  // is written to disk. The packaging scripts rely on this output.
+  for (int i = 1; i < argc; i++)
+  {
+    if (!strcmp(argv[i], "-version") || !strcmp(argv[i], "--version"))
+    {
+      printf("Supermodel %s\n", SupermodelVersion().c_str());
+      return 0;
+    }
+  }
+
   Title();
   WriteDefaultConfigurationFileIfNotPresent();
 
@@ -2318,7 +2493,7 @@ int main(int argc, char **argv)
     return 1;
   }
   SetLogger(logger);
-  InfoLog("Supermodel Version " SUPERMODEL_VERSION);
+  InfoLog("Supermodel Version %s", SupermodelVersion().c_str());
   InfoLog("Started as:");
   for (int i = 0; i < argc; i++)
     InfoLog("  argv[%d] = %s", i, argv[i]);
@@ -2343,8 +2518,9 @@ int main(int argc, char **argv)
   s_gfxStatePath.assign(cmd_line.gfx_state);
 #endif
   bool print_games = cmd_line.print_games;
+  bool output_dat = !cmd_line.output_dat.empty();
   bool rom_specified = !cmd_line.rom_files.empty();
-  if (!rom_specified && !print_games && !cmd_line.config_inputs && !cmd_line.print_inputs)
+  if (!rom_specified && !print_games && !output_dat && !cmd_line.config_inputs && !cmd_line.print_inputs)
   {
     ErrorLog("No ROM file specified.");
     return 0;
@@ -2362,13 +2538,20 @@ int main(int argc, char **argv)
     Util::Config::FromINIFile(&fileConfig, s_configFilePath);
     Util::Config::MergeINISections(&fileConfigWithDefaults, DefaultConfig(), fileConfig); // apply .ini file's global section over defaults
     Util::Config::MergeINISections(&config3, fileConfigWithDefaults, cmd_line.config);    // apply command line overrides
-    if (rom_specified || print_games)
+    if (rom_specified || print_games || output_dat)
     {
       std::string xml_file = config3["GameXMLFile"].ValueAs<std::string>();
       GameLoader loader(xml_file);
       if (print_games)
       {
         PrintGameList(xml_file, loader.GetGames());
+        return 0;
+      }
+      if (output_dat)
+      {
+        if (WriteDATFile(cmd_line.output_dat, loader))
+          return 1;
+        printf("Wrote %s.\n", cmd_line.output_dat.c_str());
         return 0;
       }
       if (loader.Load(&game, &rom_set, *cmd_line.rom_files.begin()))
@@ -2507,15 +2690,15 @@ int main(int argc, char **argv)
   }
 
   // Network server: for the net board, and for the programs that connect to
-  // the Pro-1000. If it cannot listen, emulation continues.
+  // the PRO-1000. If it cannot listen, emulation continues.
   if (game.platform == Game::PLATFORM_PRO1000 || (game.netboard_present && s_runtime_config["Network"].ValueAs<bool>()))
   {
-    netServer = std::make_shared<CNetServer>(s_runtime_config["PortIn"].ValueAs<unsigned>(), "Supermodel " SUPERMODEL_VERSION " (" + game.name + ")");
+    netServer = std::make_shared<CNetServer>(s_runtime_config["PortIn"].ValueAs<unsigned>(), "Supermodel " + SupermodelVersion() + " (" + game.name + ")");
     netServer->Start();
   }
 
   // Console input is created only when something reads it: the emulated
-  // machine's serial console (Pro-1000) and/or the debugger
+  // machine's serial console (PRO-1000) and/or the debugger
   {
     bool needConsoleInput = game.platform == Game::PLATFORM_PRO1000;
 #ifdef SUPERMODEL_DEBUGGER
@@ -2533,6 +2716,12 @@ int main(int argc, char **argv)
 #endif
   if (game.platform == Game::PLATFORM_PRO1000)
     Emu = new CPro1000(s_runtime_config, consoleInput ? consoleInput->CreateInput() : nullptr, netServer);
+  else if (game.platform == Game::PLATFORM_MODEL1)
+    Emu = new CModel1(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_MODEL2)
+    Emu = new CModel2(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_SYSTEM32)
+    Emu = new CSystem32(s_runtime_config, Inputs, Outputs, netServer);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 

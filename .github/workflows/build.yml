@@ -79,6 +79,11 @@ jobs:
           # Remove auto-generated default Supermodel.ini. We do not want to bundle this into packages.
           rm Config/Supermodel.ini
           
+      - name: Run unit tests
+        run: |
+          # Same OPT as the build, so the tests reuse its object files
+          make -f Makefiles/${{ matrix.makefile }} tests OPT="${OPT_INPUT:-"-O3"}" SILENT=
+          
       - name: Create package
         run: |
           make -f Makefiles/${{ matrix.makefile }} pkg GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }} SILENT=
@@ -115,3 +120,5 @@ jobs:
         with:
           name: Supermodel-${{ runner.os }}
           path: ${{ env.package_file }}
+          # Releases keep their own copies, so the artifacts only need to last for testing (pull requests)
+          retention-days: 7

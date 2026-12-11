@@ -1,3 +1,23 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
 #include "SDLIncludes.h"
 #include <GL/glew.h>
 #include <cmath>
@@ -61,8 +81,8 @@ Quick description on the GUI stuff
 // ROM folder scan: only games whose "<name>.zip" exists in the ROM folder are shown as owned
 // ---------------------------------------------------------------------------------------------------------------
 
-static const bool  s_hideUnownedGames = false;   // true: unowned games are removed from the list
-                                                // false: unowned games are greyed out so the list layout is kept
+static bool s_showAllGames = false;   // the "Show all supported games" checkbox: off, only the games in the
+                                      // ROM folder are listed; on, the others are too, greyed out
 
 static std::string ToLowerStr(std::string s)
 {
@@ -538,6 +558,12 @@ static void CreateControls(Util::Config::Node& config, const std::string& group)
                             break;
                         }
                         }
+
+                        // the setting's note, if it has one (e.g. "Model 1/2 only")
+                        if (!vRange->GetNote().empty()) {
+                            ImGui::SameLine();
+                            ImGui::TextDisabled("(%s)", vRange->GetNote().c_str());
+                        }
                     }
                 }
             }
@@ -573,6 +599,15 @@ static std::vector<std::string> SplitByComma(const std::string& input)
     return result;
 }
 
+static std::string JoinByComma(const std::vector<std::string>& list)
+{
+    std::string result;
+    for (size_t i = 0; i < list.size(); i++) {
+        result += (i ? "," : "") + list[i];
+    }
+    return result;
+}
+
 struct KeyBindState
 {
     std::shared_ptr<CInput> input;
@@ -598,20 +633,37 @@ static void BindKeys(Util::Config::Node& config, KeyBindState& kb, bool openPopu
 
     if (ImGui::BeginPopupModal("Key Binding", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
 
-        if (ImGui::BeginTable("ShortcutTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+        if (ImGui::BeginTable("ShortcutTable", 3, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
 
             ImGui::TableSetupColumn("Action");
             ImGui::TableSetupColumn("Keys");
+            ImGui::TableSetupColumn("Invert", ImGuiTableColumnFlags_WidthFixed);
             ImGui::TableHeadersRow();
 
             auto keyList = SplitByComma(kb.input->GetMapping());
+            bool analog = (kb.input->flags & (INPUT_FLAGS_ANALOG | INPUT_FLAGS_AXIS)) != 0;
 
-            for (auto& k : keyList) {
+            for (size_t i = 0; i < keyList.size(); i++) {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::Text("%s", kb.input->label);
                 ImGui::TableNextColumn();
-                ImGui::Text("%s", k.c_str());
+                ImGui::Text("%s", keyList[i].c_str());
+                ImGui::TableNextColumn();
+
+                // Invert: only for a whole mouse or joystick axis on an analog control (eg JOY1_XAXIS <-> JOY1_XAXIS_INV)
+                bool inverted = false;
+                std::string toggled;
+                bool invertible = analog && CInputSystem::ToggleAxisInversion(keyList[i], inverted, toggled);
+                ImGui::PushID((int)i);
+                ImGui::BeginDisabled(!invertible || kb.waitingForInput);
+                if (ImGui::Checkbox("##Invert", &inverted)) {
+                    keyList[i] = toggled;
+                    kb.input->SetMapping(JoinByComma(keyList).c_str());
+                    kb.input->StoreToConfig(&config);
+                }
+                ImGui::EndDisabled();
+                ImGui::PopID();
             }
 
             ImGui::EndTable();
@@ -1131,6 +1183,24 @@ static void GUI(const ImGuiIO& io, Util::Config::Node& globalConfig, const std::
 
     ImGui::Begin("Custom Window", nullptr, ImGuiWindowFlags_NoTitleBar); // Explicitly set a window name
 
+    // Only the games in the ROM folder, unless all supported games are asked for
+    {
+        size_t ownedCount = 0;
+        for (const auto& g : games) {
+            if (ownedZips.count(ToLowerStr(g.second.name))) {
+                ownedCount++;
+            }
+        }
+        if (ImGui::Checkbox("Show all supported games", &s_showAllGames) && !s_showAllGames && selectedGameIndex >= 0) {
+            // a game that is no longer listed can't stay selected
+            if (!ownedZips.count(ToLowerStr(GetGame(games, selectedGameIndex).name))) {
+                selectedGameIndex = -1;
+            }
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%zu of %zu supported games in the ROM folder)", ownedCount, games.size());
+    }
+
     ImGui::BeginChild("TableRegion", ScaledSize(0.0f, 200.0f), true, ImGuiWindowFlags_HorizontalScrollbar);
 
     if (ImGui::BeginTable("Games", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
@@ -1149,7 +1219,7 @@ static void GUI(const ImGuiIO& io, Util::Config::Node& globalConfig, const std::
             const bool owned = ownedZips.count(ToLowerStr(g.second.name)) > 0;
 
             // row must always advance, GetGame() / GetRomPath() index the full games map
-            if (!owned && s_hideUnownedGames) {
+            if (!owned && !s_showAllGames) {
                 row++;
                 continue;
             }
@@ -1386,7 +1456,7 @@ std::vector<std::string> RunGUI(const std::string& configPath, const Util::Confi
 
     // Create SDL window
     s_uiScale = GetDPIScale();
-    SDL_Window* window = SDL_CreateWindow("SuperSetup", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, int(950 * s_uiScale), int(600 * s_uiScale), window_flags);
+    SDL_Window* window = SDL_CreateWindow("SuperSetup", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, int(1024 * s_uiScale), int(600 * s_uiScale), window_flags);
     if (!window) {
         std::cerr << "Window could not be created! Error: " << SDL_GetError() << std::endl;
         SDL_Quit();

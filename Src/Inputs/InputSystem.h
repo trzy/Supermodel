@@ -58,6 +58,7 @@ class CInputSource;
 // Default keyboard, mouse and joystick settings
 #define DEFAULT_DIGITAL_SENSITIVITY 25
 #define DEFAULT_DIGITAL_DECAYSPEED 50
+#define DEFAULT_LEVER_SPEED 2
 #define DEFAULT_MSE_DEADZONE 0
 #define DEFAULT_JOY_AXISMINVAL -32768
 #define DEFAULT_JOY_AXISOFFVAL 0
@@ -70,10 +71,10 @@ class CInputSource;
 #define NUM_MOUSE_PARTS ((int)MouseButtonX2 + 1)
 #define NUM_MOUSE_AXES 3
 #define NUM_MOUSE_BUTTONS 5
-#define NUM_JOY_PARTS ((int)JoyButton31 + 1)
+#define NUM_JOY_PARTS ((int)JoyButton127 + 1)
 #define NUM_JOY_AXES 8
 #define NUM_JOY_POVS 4
-#define NUM_JOY_BUTTONS 32
+#define NUM_JOY_BUTTONS 128   // as DirectInput (DIJOYSTATE2)
 
 // Axis numbers
 #define AXIS_X 0
@@ -207,7 +208,103 @@ enum EJoyPart
   JoyButton28,
   JoyButton29,
   JoyButton30,
-  JoyButton31
+  JoyButton31,
+  JoyButton32,
+  JoyButton33,
+  JoyButton34,
+  JoyButton35,
+  JoyButton36,
+  JoyButton37,
+  JoyButton38,
+  JoyButton39,
+  JoyButton40,
+  JoyButton41,
+  JoyButton42,
+  JoyButton43,
+  JoyButton44,
+  JoyButton45,
+  JoyButton46,
+  JoyButton47,
+  JoyButton48,
+  JoyButton49,
+  JoyButton50,
+  JoyButton51,
+  JoyButton52,
+  JoyButton53,
+  JoyButton54,
+  JoyButton55,
+  JoyButton56,
+  JoyButton57,
+  JoyButton58,
+  JoyButton59,
+  JoyButton60,
+  JoyButton61,
+  JoyButton62,
+  JoyButton63,
+  JoyButton64,
+  JoyButton65,
+  JoyButton66,
+  JoyButton67,
+  JoyButton68,
+  JoyButton69,
+  JoyButton70,
+  JoyButton71,
+  JoyButton72,
+  JoyButton73,
+  JoyButton74,
+  JoyButton75,
+  JoyButton76,
+  JoyButton77,
+  JoyButton78,
+  JoyButton79,
+  JoyButton80,
+  JoyButton81,
+  JoyButton82,
+  JoyButton83,
+  JoyButton84,
+  JoyButton85,
+  JoyButton86,
+  JoyButton87,
+  JoyButton88,
+  JoyButton89,
+  JoyButton90,
+  JoyButton91,
+  JoyButton92,
+  JoyButton93,
+  JoyButton94,
+  JoyButton95,
+  JoyButton96,
+  JoyButton97,
+  JoyButton98,
+  JoyButton99,
+  JoyButton100,
+  JoyButton101,
+  JoyButton102,
+  JoyButton103,
+  JoyButton104,
+  JoyButton105,
+  JoyButton106,
+  JoyButton107,
+  JoyButton108,
+  JoyButton109,
+  JoyButton110,
+  JoyButton111,
+  JoyButton112,
+  JoyButton113,
+  JoyButton114,
+  JoyButton115,
+  JoyButton116,
+  JoyButton117,
+  JoyButton118,
+  JoyButton119,
+  JoyButton120,
+  JoyButton121,
+  JoyButton122,
+  JoyButton123,
+  JoyButton124,
+  JoyButton125,
+  JoyButton126,
+  JoyButton127
 };
 
 struct MousePartsStruct
@@ -228,8 +325,8 @@ struct JoyPartsStruct
 struct KeySettings
 {
   int kbdNum;             // Keyboard number (or ANY_KEYBOARD for settings that apply to all keyboards)
-  unsigned sensitivity;   // Key sensitivity for analog controls as percentage 1-100, where 100 is extremely responsive
-    unsigned decaySpeed;    // Decay speed as percentage 1-200 of on speed
+  float sensitivity;      // Key sensitivity for analog controls as percentage 1-100, where 100 is extremely responsive
+  float decaySpeed;       // Decay speed as percentage 1-200 of on speed
 
   /*
    * Creates a KeySettings with default settings
@@ -361,8 +458,9 @@ private:
   CMultiInputSource *m_emptySource;
 
   // Common settings (not bound to any specific input device instance)
-  unsigned m_digitalSensitivity;
-  unsigned m_digitalDecaySpeed;
+  float m_digitalSensitivity;
+  float m_digitalDecaySpeed;
+  float m_leverSpeed;     // Lever travel per frame while its up or down switch is held, as percentage of full range
 
   //
   // Helper methods
@@ -773,6 +871,14 @@ public:
   void SetDisplayGeom(unsigned dispX, unsigned dispY, unsigned dispW, unsigned dispH);
 
   /*
+   * Returns the lever speed (InputLeverSpeed): percentage of full range per frame.
+   */
+  float GetLeverSpeed() const
+  {
+    return m_leverSpeed;
+  }
+
+  /*
    * Returns the number of attached keyboards (or 0 if the system cannot handle keyboards at all or ANY_KEYBOARD if the system cannot
    * handle multiple keyboards).
    */
@@ -849,6 +955,12 @@ public:
   CInputSource* ParseSource(const char *mapping, bool fullAxisOnly = false);
 
   /*
+   * If the given single mapping is a whole mouse or joystick axis (eg JOY1_XAXIS or MOUSE_YAXIS_INV, not JOY1_XAXIS_POS or a
+   * button), returns true, sets inverted to whether it is inverted and toggled to the same axis with the other direction.
+   */
+  static bool ToggleAxisInversion(const std::string& mapping, bool &inverted, std::string &toggled);
+
+  /*
    * Waits for any input from the user and once received copies a mapping configuration representing the input (eg KEY_A or JOY1_AXIS_POS)
    * into the given buffer.
    * Returns true if input was successfully received or false if the user activated the given escape mapping or closed the window.
@@ -887,7 +999,7 @@ public:
    */
   static std::string GetJoystickAxisCalibrationInstructions(unsigned axisNum, unsigned step);
 
-  static bool CalculateJoystickAxisCalibration(int posVal, int negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone);
+  static bool CalculateJoystickAxisCalibration(int posVal, int &negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone);
 
   void SetJoystickAxisCalibration(unsigned joyNum, unsigned axisNum, int minVal, int offVal, int maxVal, unsigned deadZone);
 
@@ -922,7 +1034,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog key value
 
   public:
-    CKeyInputSource(CInputSystem *system, int kbdNum, int keyIndex, unsigned sensitivity, unsigned decaySpeed);
+    CKeyInputSource(CInputSystem *system, int kbdNum, int keyIndex, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
@@ -969,7 +1081,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog value
 
   public:
-    CMseButInputSource(CInputSystem *system, int mseNum, int butNum, unsigned sensitivity, unsigned decaySpeed);
+    CMseButInputSource(CInputSystem *system, int mseNum, int butNum, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
@@ -1027,7 +1139,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog value
 
   public:
-    CJoyPOVInputSource(CInputSystem *system, int joyNum, int povNum, int povDir, unsigned sensitivity, unsigned decaySpeed);
+    CJoyPOVInputSource(CInputSystem *system, int joyNum, int povNum, int povDir, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
@@ -1049,7 +1161,7 @@ public:
     static constexpr int m_maxVal = 10000; // Maximum analog value
 
   public:
-    CJoyButInputSource(CInputSystem *system, int joyNum, int butNum, unsigned sensivity, unsigned decaySpeed);
+    CJoyButInputSource(CInputSystem *system, int joyNum, int butNum, float sensitivity, float decaySpeed);
 
     bool GetValueAsSwitch(bool &val) const;
 
