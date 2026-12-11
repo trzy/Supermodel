@@ -1,2 +1,31 @@
 Overlays for Games.xml go here. Name each file after its ROM set, for example
-srally2.xml. An overlay can add ROM patches and patch sets to its game.
+scudau.xml. When a game starts, the log gives the file that Supermodel looks
+for. A zip file can hold more than one ROM set, so this may not be the name of
+the zip file.
+
+An overlay uses the format of Games.xml. It can only add ROM patches to its
+game; everything else in the file is ignored.
+
+  - A <patch> outside of a patch set is always applied.
+  - A <patchset> is a group of patches that the user turns on or off by name,
+    with -patches=+name,-name or in the GUI. -list-patches lists them. A patch
+    set with the name of one in Games.xml replaces it.
+  - expect= is optional: the value that the ROM must contain before it is
+    patched. If the ROM has a different value, the patch is ignored, or the
+    whole patch set if the patch is in one.
+
+Example: scudau.xml, which turns the secret debug menu of Scud Race on by
+default.
+
+<games>
+  <game name="scudau">
+    <roms>
+      <patches>
+        <patchset name="debug_menu" default="on" description="Secret debug menu">
+          <patch region="crom" bits="32" offset="0x199DE8" value="0x00050208"
+                 expect="0x0004F3D4" />
+        </patchset>
+      </patches>
+    </roms>
+  </game>
+</games>
