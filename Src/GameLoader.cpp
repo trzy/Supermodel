@@ -29,7 +29,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
+#include <filesystem>
 #include <iostream>
 
 bool GameLoader::LoadZipArchive(ZipArchive *zip, const std::string &zipfilename) const
@@ -786,10 +786,7 @@ const GameLoader::RegionsByName_t &GameLoader::GetRegions(const Game &game) cons
 
 std::string GameLoader::GetOverlayFilename(const std::string &game_name) const
 {
-  std::string directory = m_overlay_directory;
-  if (directory.back() != '/' && directory.back() != '\\')
-    directory += '/';
-  return directory + game_name + ".xml";
+  return (std::filesystem::path(m_overlay_directory) / (game_name + ".xml")).generic_string();
 }
 
 void GameLoader::LoadOverlays()
@@ -799,7 +796,8 @@ void GameLoader::LoadOverlays()
   for (auto &v: m_game_info_by_game)
   {
     std::string filename = GetOverlayFilename(v.first);
-    if (!std::ifstream(filename).good())
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(filename, ec))
       continue;
     m_games_with_overlays.insert(v.first);
     m_xml_filename = filename;  // error messages name the overlay
@@ -1056,13 +1054,7 @@ void GameLoader::ChooseGameInZipArchive(std::string *chosen_game, bool *missing_
   // sets hold a parent and its clones in one zip named after the parent, and
   // a clone's own zip is named after it
   {
-    std::string stem = zipfilename;
-    size_t slash = stem.find_last_of("/\\");
-    if (slash != std::string::npos)
-      stem = stem.substr(slash + 1);
-    size_t dot = stem.find_last_of('.');
-    if (dot != std::string::npos)
-      stem = stem.substr(0, dot);
+    std::string stem = std::filesystem::path(zipfilename).stem().string();
     std::transform(stem.begin(), stem.end(), stem.begin(), [](unsigned char c) { return (char) std::tolower(c); });
     bool childOnly = complete_games.count(stem) && IsChildSet(m_game_info_by_game.find(stem)->second);
     if (complete_merged_games.count(stem) || (complete_games.count(stem) && !childOnly))
@@ -1519,27 +1511,6 @@ void GameLoader::ApplyPatchSets(ROMSet *rom_set, const Game &game, const std::st
   InfoLog("Active patch sets: %s", names.empty() ? "none" : names.c_str());
 }
 
-std::string StripFilename(const std::string &filepath)
-{
-  // Search for last '/' or '\', if any
-  size_t last_slash = std::string::npos;
-  for (size_t i = filepath.length() - 1; i < filepath.length(); i--)
-  {
-    if (filepath[i] == '/' || filepath[i] =='\\')
-    {
-      last_slash = i;
-      break;
-    }
-  }
-
-  // If none found, there is directory component here
-  if (last_slash == std::string::npos)
-    return std::string();
-
-  // Otherwise, strip everything after the slash
-  return std::string(filepath, 0, last_slash + 1);
-}
-
 bool GameLoader::Load(Game *game, ROMSet *rom_set, const std::string &zipfilename) const
 {
   *game = Game();
@@ -1572,7 +1543,7 @@ bool GameLoader::Load(Game *game, ROMSet *rom_set, const std::string &zipfilenam
   // Bring in additional parent ROM set if needed
   if (missing_parent_roms)
   {
-    std::string parent_zipfilename = StripFilename(zipfilename) + game->parent + ".zip";
+    std::string parent_zipfilename = (std::filesystem::path(zipfilename).parent_path() / (game->parent + ".zip")).generic_string();
     if (LoadZipArchive(&zip, parent_zipfilename))
     {
       ErrorLog("Expected to find parent ROM set of '%s' at '%s'.", game->name.c_str(), parent_zipfilename.c_str());

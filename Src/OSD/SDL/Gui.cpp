@@ -1446,7 +1446,7 @@ static std::string GetRomPath(int selectedGame, const std::map<std::string, Game
         int index = 0;
         for (auto& g : games) {
             if (selectedGame == index) {
-                return (std::filesystem::path(romDirectory) / (g.second.name + ".zip")).string();
+                return (std::filesystem::path(romDirectory) / (g.second.name + ".zip")).generic_string();
             }
             index++;
         }

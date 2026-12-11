@@ -597,6 +597,7 @@ void Screenshot()
 
 #include "Model3/Model3GraphicsState.h"
 #include "OSD/SDL/PolyAnalysis.h"
+#include <filesystem>
 #include <fstream>
 
 static std::string s_gfxStatePath;
@@ -604,14 +605,7 @@ static const std::string k_gfxAnalysisPath = "GraphicsAnalysis/";
 
 static std::string GetFileBaseName(const std::string &file)
 {
-  std::string base = file;
-  size_t pos = file.find_last_of('/');
-  if (pos != std::string::npos)
-    base = file.substr(pos + 1);
-  pos = file.find_last_of('\\');
-  if (pos != std::string::npos)
-    base = file.substr(pos + 1);
-  return base;
+  return std::filesystem::path(file).filename().string();
 }
 
 static void TestPolygonHeaderBits(IEmulator *Emu)
