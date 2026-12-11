@@ -233,7 +233,7 @@ System 32 games use the same inputs as the Model games. A few need a note:
 - **SegaSonic the Hedgehog:** the trackballs follow the movement of the analog joystick axes, so a mouse works as a trackball. The digital directions turn them too.
 - **Jurassic Park** and **Alien3: The Gun:** see [Light Guns](#light-guns).
 - **Title Fight:** see [Twin Joysticks](#twin-joysticks).
-- **Air Rescue:** two analog joysticks and a throttle.
+- **Air Rescue:** two analog joysticks and a height lever. The lever starts at the centre. See `InputLeverSpeed` under [Input Options](#input-options).
 
 #### Linked Cabinets
 
@@ -440,10 +440,11 @@ Sensitivity settings are read only from the `[ Global ]` section.
 | `-config-inputs` | — | — | Configure keyboards, mice and game controllers interactively. |
 | `-print-inputs` | — | — | Print the current input configuration. |
 | `-input-system=<s>` | `InputSystem` | Windows: `dinput`<br>Others: `sdl` | Input system: `sdl` or `sdlgamepad`. On Windows, also `dinput`, `xinput` or `rawinput`. |
-| — | `InputKeySensitivity` | `25` | How fast analog controls respond to keys, from `0` to `100`. |
-| — | `InputKeyDecaySpeed` | `50` | How fast analog controls return to rest after a key is released, as a percentage of the attack speed, from `0` to `100`. |
+| — | `InputKeySensitivity` | `25` | How fast analog controls respond to keys, as the percentage of the full range they move each frame, from `1` to `100`. Decimals are allowed. |
+| — | `InputKeyDecaySpeed` | `50` | How fast analog controls return to rest after a key is released, as a percentage of the attack speed, from `1` to `200`. Decimals are allowed. |
 | — | `InputDigitalSensitivity` | `25` | As `InputKeySensitivity`, for mouse buttons and joystick buttons and hats. |
 | — | `InputDigitalDecaySpeed` | `50` | As `InputKeyDecaySpeed`, for mouse buttons and joystick buttons and hats. |
+| — | `InputLeverSpeed` | `2` | How fast a lever moves while its up or down button is held, as the percentage of its full range it moves each frame, from `0.1` to `100`. The default moves the lever through its full range in about a second. *The throttle in Wing War and Star Wars Arcade, and the height lever in Air Rescue and Desert Tank.* |
 | — | `InputMouseXDeadZone`<br>`InputMouseYDeadZone`<br>`InputMouseZDeadZone` | `0` | Region at the center of the display in which the mouse is inactive, as a percentage from `0` to `99`. |
 | — | `InputJoy<axis>DeadZone` | `3` | Dead zone of an axis as a percentage of its range, from `0` to `99`. |
 | — | `InputJoy<axis>Saturation` | `100` | Axis position treated as fully pressed, as a percentage of its range, from `1` to `200`. |
@@ -839,9 +840,30 @@ Input mappings have no command line options and are read only from the `[ Global
 
 | Setting | Control | Default |
 |---|---|---|
-| `InputThrottle` | Throttle | `JOY1_ZAXIS_POS` |
 | `InputThrottleUp` | Throttle Up | `KEY_X` |
 | `InputThrottleDown` | Throttle Down | `KEY_Z` |
+| `InputThrottle` | Throttle | `JOY1_ZAXIS_POS` |
+
+</details>
+
+<details>
+<summary><b>Height Lever</b> (3)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputHeightLeverUp` | Height Lever Up | `KEY_X` |
+| `InputHeightLeverDown` | Height Lever Down | `KEY_Z` |
+| `InputHeightLever` | Height Lever | `JOY1_ZAXIS` |
+
+</details>
+
+<details>
+<summary><b>Desert Tank Buttons</b> (2)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputDesertTankMachineGun` | Machine Gun | `KEY_U,JOY2_BUTTON1` |
+| `InputDesertTankCannon` | Cannon | `KEY_O,JOY2_BUTTON2` |
 
 </details>
 
@@ -877,7 +899,7 @@ Input mappings have no command line options and are read only from the `[ Global
 
 > **TODO (Bart):** Add compatibility status and comments. The manual's section 3 (line 143) has a Model 3 matrix to start from. Add a shots-or-status summary at the top if you like.
 
-`Config/Games.xml` defines 219 ROM sets, listed below. Not all of them are playable yet.
+`Config/Games.xml` defines 220 ROM sets, listed below. Not all of them are playable yet.
 
 <details>
 <summary><b>Sega Model 1</b> (10)</summary>
@@ -898,7 +920,7 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
-<summary><b>Sega Model 2</b> (90)</summary>
+<summary><b>Sega Model 2</b> (91)</summary>
 
 | ROM set | Title | Version | Year | Hardware |
 |---|---|---|---|---|
@@ -931,6 +953,7 @@ Input mappings have no command line options and are read only from the `[ Global
 | `gunblade` | Gunblade NY | Revision A | 1995 | Model 2B |
 | `hotd` | The House of the Dead | Revision A | 1997 | Model 2C |
 | `hotdo` | The House of the Dead | — | 1997 | Model 2C |
+| `hotdau` | The House of the Dead | Australia | 1997 | Model 2C |
 | `hotdp` | The House of the Dead | prototype | 1997 | Model 2C |
 | `hpyagu98` | Hanguk Pro Yagu 98 | — | 1998 | Model 2A |
 | `indy500` | INDY 500 Twin | Revision A, Newer | 1995 | Model 2B |
