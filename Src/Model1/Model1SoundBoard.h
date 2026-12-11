@@ -69,11 +69,12 @@ class CModel1SoundBoard final : public IBus
 {
 public:
 	/*
-	 * CModel1SoundBoard(config):
+	 * CModel1SoundBoard(config, nativeRefreshHz):
 	 * config is held by reference (read at run time: RefreshRate, SoundVolume,
-	 * EmulateSound, FlipStereo).
+	 * EmulateSound, FlipStereo). nativeRefreshHz is the system's own refresh
+	 * rate (RefreshRate = 0).
 	 */
-	CModel1SoundBoard(const Util::Config::Node &config);
+	CModel1SoundBoard(const Util::Config::Node &config, double nativeRefreshHz);
 	~CModel1SoundBoard();
 
 	/*
@@ -186,6 +187,7 @@ private:
 	void DeviceWrite(UINT32 addr, UINT8 data);	// odd-byte device writes
 
 	const Util::Config::Node &m_config;
+	const double m_nativeRefreshHz;
 
 	M68KCtx m_68K;
 	bool m_in68K;

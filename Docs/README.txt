@@ -266,8 +266,10 @@ no impact on performance except when the frame rate exceeds 60 FPS on fast
 systems.  Frame rate limiting can be disabled with the '-no-throttle' option.
 Some video drivers may continue to lock to the refresh rate.
 
-The actual Model 3 refresh rate is 57.524 Hz.  The '-true-hz' option will switch
-to this rate.
+The original refresh rate is 57.524 Hz on Model 1, Model 2 and Model 3, and 60 Hz
+on System 32.  The '-true-hz' option, or RefreshRate = 0 in the configuration
+file, will switch to the original rate of the system.  RefreshRate can also be
+set to a rate from 50 to 120 Hz.
 
 To change the resolution, use the '-res' command line option.  For full screen
 mode, use '-fullscreen'.  For example, to set a full screen 1920x1080 mode,

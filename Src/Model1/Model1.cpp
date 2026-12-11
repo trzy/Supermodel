@@ -1268,6 +1268,12 @@ void CModel1::BuildVideoFrame(void)
   }
 }
 
+// 16 MHz pixel clock, 656 x 424 pixels: 57.52 Hz
+double CModel1::GetNativeRefreshRateHz(void) const
+{
+  return 16000000.0 * V60_TIME / (double(LINE_TIME) * TOTAL_LINES);
+}
+
 void CModel1::RunFrame(void)
 {
   // Debugging aid: stop after one frame (e.g. to compare renderers on one frame of a save state)
@@ -1771,7 +1777,7 @@ Result CModel1::Init(const Game &game, const ROMSet &rom_set)
   ROM mpcm2 = rom_set.get_rom("mpcm2");
   if (soundProgram.size)
   {
-    m_soundBoard = std::make_unique<CModel1SoundBoard>(m_config);
+    m_soundBoard = std::make_unique<CModel1SoundBoard>(m_config, GetNativeRefreshRateHz());
     // The board keeps pointers to the sample ROMs
     m_sampleROM1.assign(0x400000, 0);
     m_sampleROM2.assign(0x400000, 0);

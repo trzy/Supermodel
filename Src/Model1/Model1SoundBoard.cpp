@@ -45,6 +45,7 @@
 #include "Model1/Model1SoundBoard.h"
 #include "Model3/DSB.h"
 #include "OSD/Audio.h"
+#include "OSD/RefreshRate.h"
 #include "OSD/Logger.h"
 #include <algorithm>
 #include <cmath>
@@ -67,8 +68,6 @@ static constexpr uint32_t MPCM_CLOCK  = 10000000;	// 20_MHz_XTAL / 2
 static constexpr float YM_GAIN   = 0.30f;
 static constexpr float MPCM_GAIN = 0.5f;
 
-static constexpr double MODEL1_REFRESH_HZ = 16000000.0 / (656.0 * 424.0);	// 57.5246 Hz
-
 static constexpr size_t ROM_SIZE = 0xC0000;
 static constexpr size_t RAM_SIZE = 0x10000;
 
@@ -82,8 +81,9 @@ static int Model1SoundIRQAck(int irqLevel)
  Construction
 ******************************************************************************/
 
-CModel1SoundBoard::CModel1SoundBoard(const Util::Config::Node &config)
+CModel1SoundBoard::CModel1SoundBoard(const Util::Config::Node &config, double nativeRefreshHz)
 	: m_config(config),
+	  m_nativeRefreshHz(nativeRefreshHz),
 	  m_in68K(false),
 	  m_sliceStart(0),
 	  m_sampleROM{ nullptr, nullptr },
@@ -468,8 +468,7 @@ void CModel1SoundBoard::WriteMIDI(UINT8 data)
 // program is ready for it, and half of it would be lost.
 void CModel1SoundBoard::WriteMIDI(UINT8 data, double frameFraction)
 {
-	double refreshHz = std::abs(m_config["RefreshRate"].ValueAsDefault<float>((float)MODEL1_REFRESH_HZ));
-	refreshHz = (std::max)(45.0, (std::min)(120.0, refreshHz));
+	double refreshHz = RefreshRate::GetHz(m_config, m_nativeRefreshHz);
 	frameFraction = (std::max)(0.0, (std::min)(1.0, frameFraction));
 	uint64_t at = m_now + (uint64_t)(frameFraction * (double)TICK_HZ / refreshHz);
 	if (!m_midiInTimed.empty() && at < m_midiInTimed.back().first)
@@ -510,9 +509,7 @@ bool CModel1SoundBoard::ReadMIDI(UINT8 *data)
 int CModel1SoundBoard::NextFrameSamples()
 {
 	// As CSoundBoard: the fraction left over from each frame is carried to the next one
-	double refreshHz = std::abs(m_config["RefreshRate"].ValueAsDefault<float>((float)MODEL1_REFRESH_HZ));
-	refreshHz = (std::max)(45.0, (std::min)(120.0, refreshHz));
-	double samples = (double)OUTPUT_RATE / refreshHz + m_sampleRemainder;
+	double samples = (double)OUTPUT_RATE / RefreshRate::GetHz(m_config, m_nativeRefreshHz) + m_sampleRemainder;
 	int numSamples = (std::min)((int)samples, MAX_SAMPLES_PER_FRAME);
 	m_sampleRemainder = samples - numSamples;
 	return numSamples;

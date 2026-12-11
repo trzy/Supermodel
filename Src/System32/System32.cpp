@@ -91,6 +91,7 @@
 #include "OSD/Video.h"
 #include "OSD/Audio.h"
 #include "OSD/Outputs.h"
+#include "OSD/RefreshRate.h"
 #include "Sound/MultiPCM.h"
 #include "Util/MemoryDump.h"
 #include <algorithm>
@@ -1057,15 +1058,14 @@ void CSystem32::UpdateStream(int stream)
   GenerateTo(stream, (m_z80Cycles * s.num + s.den - 1) / s.den);
 }
 
-// The frames are shown at RefreshRate (57.524 Hz or 60 Hz), and each one is
+// The frames are shown at RefreshRate (see OSD/RefreshRate.h), and each one is
 // 1/60 s of emulated time, so each frame's audio is 44.1 kHz / RefreshRate
 // samples long, as the other sound boards: 1/60 s of sound played at the
 // rate the frames are shown. (A frame of 1/60 s of samples shown at 57.524 Hz
 // leaves the output 4% short, and it runs dry every second or so.)
 static double OutputRefreshHz(Util::Config::Node &config)
 {
-  const double hz = std::abs(config["RefreshRate"].ValueAsDefault<float>(60.0f));
-  return std::max(45.0, std::min(120.0, hz));
+  return RefreshRate::GetHz(config, FRAME_HZ);
 }
 
 // The streams restart at the current time (power on, reset and state load:
@@ -1716,6 +1716,11 @@ void CSystem32::AddSubScreen()
   }
   else
     m_video.gpu[1] = sub.gpu[0];
+}
+
+double CSystem32::GetNativeRefreshRateHz(void) const
+{
+  return FRAME_HZ;
 }
 
 void CSystem32::RunFrame(void)
