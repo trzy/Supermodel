@@ -28,7 +28,8 @@
  * set keeps the parent and its clones in one zip file, so a clone must not use
  * a parent's file name for a file with other contents. A few small definitions
  * check that GameLoader still detects that case. Other small definitions check
- * that GameLoader reads patch sets and resolves the Patches setting.
+ * that GameLoader reads patch sets, expected values, and overlays, and resolves
+ * the Patches setting.
  *
  * "make tests" builds and runs it with the other unit tests, from the top
  * directory. The path of the XML file to check can be given as an argument. The
@@ -116,12 +117,12 @@ struct LoadResult
   CErrorCollector log;
 };
 
-static LoadResult LoadXMLFile(const std::string &filename)
+static LoadResult LoadXMLFile(const std::string &filename, const std::string &overlay_directory = "")
 {
   LoadResult result;
   auto collector = std::make_shared<CErrorCollector>();
   SetLogger(collector);
-  GameLoader loader(filename);
+  GameLoader loader(filename, overlay_directory);
   SetLogger(nullptr);
   result.xml_errors = loader.HasXMLErrors();
   result.num_games = loader.GetGames().size();
@@ -214,7 +215,7 @@ static std::string GameXML(const std::string &name, const std::string &parent, c
 }
 
 // Writes the games to a temporary XML file and loads it
-static LoadResult LoadGames(const std::vector<std::string> &games)
+static LoadResult LoadGames(const std::vector<std::string> &games, const std::string &overlay_directory = "")
 {
   std::filesystem::path path = std::filesystem::temp_directory_path() / "Supermodel_Test_GamesXML.xml";
   {
@@ -224,10 +225,42 @@ static LoadResult LoadGames(const std::vector<std::string> &games)
       file << game;
     file << "</games>\n";
   }
-  LoadResult result = LoadXMLFile(path.string());
+  LoadResult result = LoadXMLFile(path.string(), overlay_directory);
   std::error_code ec;
   std::filesystem::remove(path, ec);
   return result;
+}
+
+// Writes the overlays (contents by game name) to a temporary directory and
+// loads the games with them
+static LoadResult LoadGamesWithOverlays(const std::vector<std::string> &games, const std::map<std::string, std::string> &overlays)
+{
+  std::filesystem::path directory = std::filesystem::temp_directory_path() / "Supermodel_Test_GamesXML_Overlays";
+  std::error_code ec;
+  std::filesystem::remove_all(directory, ec);
+  std::filesystem::create_directory(directory, ec);
+  for (auto &v: overlays)
+  {
+    std::ofstream file(directory / (v.first + ".xml"));
+    file << v.second;
+  }
+  LoadResult result = LoadGames(games, directory.string());
+  std::filesystem::remove_all(directory, ec);
+  return result;
+}
+
+// An overlay for one game. patches is the contents of its <patches> element.
+static std::string OverlayXML(const std::string &name, const std::string &patches)
+{
+  return
+    "<games>\n"
+    "  <game name=\"" + name + "\">\n"
+    "    <roms>\n"
+    "      <patches>\n" + patches +
+    "      </patches>\n"
+    "    </roms>\n"
+    "  </game>\n"
+    "</games>\n";
 }
 
 static const std::vector<ROMFile> s_parentFiles = { { "epr-14882.14", "0x547D75AD" }, { "epr-14883.15", "0x6BFAD8B1" } };
@@ -417,6 +450,135 @@ static void TestApplyPatchSets()
   Check("no errors are reported", collector->errors.empty());
 }
 
+/******************************************************************************
+ Expected values
+******************************************************************************/
+
+static void TestExpectedValues()
+{
+  LoadResult result = LoadGames({ GameXML("vr", "", s_parentFiles,
+    "        <patchset name=\"match\" default=\"on\">\n"
+    "          <patch region=\"rom_main\" bits=\"32\" offset=\"0\" value=\"0\" expect=\"0x01020304\" />\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"6\" value=\"0\" />\n"
+    "        </patchset>\n"
+    "        <patchset name=\"mismatch\" default=\"on\">\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"4\" value=\"0\" expect=\"0x05\" />\n"
+    "          <patch region=\"rom_main\" bits=\"8\" offset=\"5\" value=\"0\" expect=\"0xFF\" />\n"
+    "        </patchset>\n") });
+  result.log.Print();
+  Check("the definitions load without errors", !result.xml_errors && result.log.errors.empty());
+  const Game::PatchSet *match = FindPatchSet(result, "vr", "match");
+  Check("the patch set is defined", match && match->patches_by_region.count("rom_main") && match->patches_by_region.at("rom_main").size() == 2);
+  if (!match || !match->patches_by_region.count("rom_main") || match->patches_by_region.at("rom_main").size() != 2)
+    return;
+  auto &patches = match->patches_by_region.at("rom_main");
+  Check("expect is read", patches[0].has_expected && patches[0].expected == 0x01020304);
+  Check("no expect gives no expected value", !patches[1].has_expected);
+
+  ROM rom;
+  rom.data = std::shared_ptr<uint8_t>(new uint8_t[8] { 1, 2, 3, 4, 5, 6, 7, 8 }, std::default_delete<uint8_t[]>());
+  rom.size = 8;
+  uint64_t value = 0;
+  Check("a value is read in big endian order", rom.Read(&value, 0, 32) && value == 0x01020304);
+  Check("the last bytes can be read", rom.Read(&value, 6, 16) && value == 0x0708);
+  Check("a value past the end cannot be read", !rom.Read(&value, 6, 32));
+
+  auto collector = std::make_shared<CErrorCollector>();
+  SetLogger(collector);
+  ROMSet rom_set;
+  rom_set.rom_by_region["rom_main"] = rom;
+  GameLoader::ApplyPatchSets(&rom_set, result.games["vr"], "");
+  SetLogger(nullptr);
+  auto &applied = rom_set.rom_by_region["rom_main"].patches;
+  Check("only the patch set with the expected values is added", applied.size() == 2 && applied[0].offset == 0 && applied[1].offset == 6);
+  Check("the ignored patch set is reported", collector->HasErrorContaining("Ignoring patch set 'mismatch'"));
+  Check("the report gives the value of the ROM", collector->HasErrorContaining("contains 0x06, not the expected 0xff"));
+}
+
+/******************************************************************************
+ Overlays
+******************************************************************************/
+
+static void TestOverlayPatchSets()
+{
+  LoadResult result = LoadGamesWithOverlays({ GameXML("vr", "", s_parentFiles, s_patchSetsXML) }, {
+    { "vr", OverlayXML("vr",
+      "        <patch region=\"rom_main\" bits=\"8\" offset=\"0x20\" value=\"0\" />\n"
+      "        <patchset name=\"off_set\" default=\"on\" description=\"Replaced\">\n"
+      "          <patch region=\"rom_main\" bits=\"8\" offset=\"0x400\" value=\"0\" />\n"
+      "          <patch region=\"rom_main\" bits=\"8\" offset=\"0x401\" value=\"0\" />\n"
+      "        </patchset>\n"
+      "        <patchset name=\"new_set\">\n"
+      "          <patch region=\"rom_main\" bits=\"8\" offset=\"0x500\" value=\"0\" />\n"
+      "        </patchset>\n") } });
+  Check("the definitions load without errors", !result.xml_errors);
+  Check("the only message is the replacement", result.log.errors.size() == 1);
+  Check("the replacement names the overlay", result.log.HasErrorContaining("vr.xml: Patch set 'off_set' replaces the one in"));
+  auto &patch_sets = result.games["vr"].patch_sets;
+  Check("there are three patch sets", patch_sets.size() == 3);
+  if (patch_sets.size() != 3)
+    return;
+  Check("a replaced patch set keeps its position, a new one is last", patch_sets[0].name == "on_set" && patch_sets[1].name == "off_set" && patch_sets[2].name == "new_set");
+  const Game::PatchSet &replaced = patch_sets[1];
+  Check("the replacement has the overlay's default and description", replaced.default_on && replaced.description == "Replaced");
+  Check("the replacement has only the overlay's patches", replaced.patches_by_region.count("rom_main") && replaced.patches_by_region.at("rom_main").size() == 2 && replaced.patches_by_region.at("rom_main")[0].offset == 0x400);
+}
+
+static void TestOverlayOnlyChangesItsGame()
+{
+  std::string overlay =
+    "<games>\n"
+    "  <game name=\"vrext\">\n"
+    "    <roms><patches>\n"
+    "      <patchset name=\"clone_set\"><patch region=\"rom_main\" bits=\"8\" offset=\"0\" value=\"0\" /></patchset>\n"
+    "    </patches></roms>\n"
+    "  </game>\n"
+    "  <game name=\"vr\">\n"
+    "    <roms><patches>\n"
+    "      <patchset name=\"parent_set\"><patch region=\"rom_main\" bits=\"8\" offset=\"0\" value=\"0\" /></patchset>\n"
+    "    </patches></roms>\n"
+    "  </game>\n"
+    "</games>\n";
+  LoadResult result = LoadGamesWithOverlays({
+    GameXML("vr", "", s_parentFiles, s_patchSetsXML),
+    GameXML("vrext", "vr", { { "vrext-epr-14882.14", "0x696B7146" } })
+  }, { { "vrext", overlay } });
+  Check("the clone has the overlay's patch set", result.games["vrext"].patch_sets.size() == 1 && FindPatchSet(result, "vrext", "clone_set"));
+  Check("the parent is not changed", result.games["vr"].patch_sets.size() == 2 && !FindPatchSet(result, "vr", "parent_set"));
+  Check("the other game in the overlay is reported", result.log.HasErrorContaining("vrext.xml: Ignoring game 'vr'. This file can only change 'vrext'."));
+}
+
+static void TestOverlayErrors()
+{
+  LoadResult result = LoadGamesWithOverlays({
+    GameXML("vr", "", s_parentFiles, s_patchSetsXML),
+    GameXML("vf", "", { { "epr-14882.14", "0x696B7146" }, { "epr-14883.15", "0x02F8B3AF" } })
+  }, {
+    { "vr", "<games><game name=\"vr\">\n" },
+    { "vf", OverlayXML("vf",
+      "        <patchset name=\"vf_set\">\n"
+      "          <patch region=\"nope\" bits=\"8\" offset=\"0\" value=\"0\" />\n"
+      "          <patch region=\"rom_main\" bits=\"8\" offset=\"0\" value=\"0\" />\n"
+      "        </patchset>\n") } });
+  Check("errors in overlays are not errors of the definitions", !result.xml_errors && result.num_games == 2);
+  Check("a file that cannot be parsed is reported", result.log.HasErrorContaining("vr.xml"));
+  Check("a game whose overlay cannot be parsed is not changed", result.games["vr"].patch_sets.size() == 2);
+  Check("a patch to an undefined region is reported with the overlay", result.log.HasErrorContaining("vf.xml: Ignoring ROM patch in patch set 'vf_set' for undefined region 'nope'"));
+  const Game::PatchSet *vf_set = FindPatchSet(result, "vf", "vf_set");
+  Check("only the patch to a defined region is kept", vf_set && vf_set->patches_by_region.size() == 1 && vf_set->patches_by_region.count("rom_main"));
+}
+
+static void TestNoOverlays()
+{
+  LoadResult none = LoadGames({ GameXML("vr", "", s_parentFiles, s_patchSetsXML) }, "");
+  Check("with no directory, the definitions load without errors", !none.xml_errors && none.log.errors.empty());
+  Check("with no directory, the patch sets are not changed", none.games["vr"].patch_sets.size() == 2);
+  std::string missing = (std::filesystem::temp_directory_path() / "Supermodel_Test_GamesXML_Missing").string();
+  LoadResult absent = LoadGames({ GameXML("vr", "", s_parentFiles, s_patchSetsXML) }, missing);
+  Check("with a missing directory, the definitions load without errors", !absent.xml_errors && absent.log.errors.empty());
+  Check("with a missing directory, the patch sets are not changed", absent.games["vr"].patch_sets.size() == 2);
+}
+
 int main(int argc, char **argv)
 {
   if (argc > 1)
@@ -434,6 +596,11 @@ int main(int argc, char **argv)
   Test("Clone does not inherit patch sets", TestCloneDoesNotInheritPatchSets);
   Test("Patches setting selects patch sets", TestResolvePatchSets);
   Test("Patch sets are added to the ROM regions", TestApplyPatchSets);
+  Test("Expected values select the patch sets", TestExpectedValues);
+  Test("Overlays add and replace patch sets", TestOverlayPatchSets);
+  Test("Overlay changes only its game", TestOverlayOnlyChangesItsGame);
+  Test("Errors in overlays are reported", TestOverlayErrors);
+  Test("No overlays", TestNoOverlays);
 
   printf("%s: %d failed checks\n", s_failures == 0 ? "ALL PASSED" : "FAILED", s_failures);
   return s_failures == 0 ? 0 : 1;

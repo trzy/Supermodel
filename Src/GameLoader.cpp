@@ -784,18 +784,24 @@ const GameLoader::RegionsByName_t &GameLoader::GetRegions(const Game &game) cons
   return IsChildSet(game) ? m_regions_by_merged_game.find(game.name)->second : m_regions_by_game.find(game.name)->second;
 }
 
+std::string GameLoader::GetOverlayFilename(const std::string &game_name) const
+{
+  std::string directory = m_overlay_directory;
+  if (directory.back() != '/' && directory.back() != '\\')
+    directory += '/';
+  return directory + game_name + ".xml";
+}
+
 void GameLoader::LoadOverlays()
 {
   if (m_overlay_directory.empty())
     return;
-  std::string directory = m_overlay_directory;
-  if (directory.back() != '/' && directory.back() != '\\')
-    directory += '/';
   for (auto &v: m_game_info_by_game)
   {
-    std::string filename = directory + v.first + ".xml";
+    std::string filename = GetOverlayFilename(v.first);
     if (!std::ifstream(filename).good())
       continue;
+    m_games_with_overlays.insert(v.first);
     m_xml_filename = filename;  // error messages name the overlay
     LoadOverlay(&v.second, filename);
   }
@@ -907,7 +913,6 @@ void GameLoader::LoadOverlay(Game *game, const std::string &filename)
     else
       game->patch_sets.push_back(patch_set);
   }
-  InfoLog("Loaded overlay %s.", filename.c_str());
 }
 
 bool GameLoader::LoadDefinitionXML(const std::string &filename)
@@ -1553,6 +1558,16 @@ bool GameLoader::Load(Game *game, ROMSet *rom_set, const std::string &zipfilenam
 
   // Return game information to caller
   *game = m_game_info_by_game.find(chosen_game)->second;
+
+  // A merged zip file can hold a clone, so the overlay's name may not be the zip's
+  if (!m_overlay_directory.empty())
+  {
+    std::string overlay = GetOverlayFilename(chosen_game);
+    if (m_games_with_overlays.count(chosen_game))
+      InfoLog("Overlay for '%s': %s", chosen_game.c_str(), overlay.c_str());
+    else
+      InfoLog("No overlay for '%s' (looked for %s).", chosen_game.c_str(), overlay.c_str());
+  }
 
   // Bring in additional parent ROM set if needed
   if (missing_parent_roms)

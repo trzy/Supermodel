@@ -77,6 +77,7 @@ private:
   std::string m_xml_filename;         // the file that is being parsed: Games.xml or an overlay
   std::string m_base_xml_filename;    // Games.xml
   std::string m_overlay_directory;
+  std::set<std::string> m_games_with_overlays;  // games whose overlay file exists
 
   // Single compressed file inside of a zip archive
   struct ZippedFile
@@ -113,6 +114,7 @@ private:
   bool ParsePatchSet(Game::PatchSet *patch_set, const Util::Config::Node &patchset_node, const std::string &game_name) const;
   bool LoadGamesFromXML(const Util::Config::Node &xml);
   const RegionsByName_t &GetRegions(const Game &game) const;
+  std::string GetOverlayFilename(const std::string &game_name) const;
   void LoadOverlays();
   void LoadOverlay(Game *game, const std::string &filename);
   bool MergeChildrenWithParents();
