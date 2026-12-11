@@ -8310,7 +8310,7 @@
     </hardware>
     <roms>
       <patches>
-        <patchset name="debug_menu" default="on" description="Secret debug menu">
+        <patchset name="debug_menu" default="off" description="Secret debug menu">
           <patch region="crom" bits="32" offset="0x199DE8" value="0x00050208" />
         </patchset>
       </patches>
