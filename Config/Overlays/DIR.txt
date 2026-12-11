@@ -1,0 +1,2 @@
+Overlays for Games.xml go here. Name each file after its ROM set, for example
+srally2.xml. An overlay can add ROM patches and patch sets to its game.

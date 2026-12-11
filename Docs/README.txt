@@ -105,6 +105,9 @@ directories should be created:
     Config/Supermodel.ini   Configuration file containing default input
                             settings.
     Config/Games.xml        Game and ROM set definitions.
+    Config/Overlays/        Directory for overlays of Games.xml: files that
+                            add ROM patches to one game. Each file is named
+                            after its ROM set (for example, srally2.xml).
     NVRAM/                  Directory where NVRAM contents will be saved.
     ROMs/                   Directory conveniently included (but not required)
                             for placing ROM sets.

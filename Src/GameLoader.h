@@ -74,7 +74,9 @@ private:
   typedef std::map<std::string, Region::ptr_t> RegionsByName_t;
   std::map<std::string, RegionsByName_t> m_regions_by_game;         // all games as defined in XML
   std::map<std::string, RegionsByName_t> m_regions_by_merged_game;  // only child sets merged w/ parents
-  std::string m_xml_filename;
+  std::string m_xml_filename;         // the file that is being parsed: Games.xml or an overlay
+  std::string m_base_xml_filename;    // Games.xml
+  std::string m_overlay_directory;
 
   // Single compressed file inside of a zip archive
   struct ZippedFile
@@ -108,8 +110,11 @@ private:
   bool LoadZippedFile(std::shared_ptr<uint8_t> *buffer, uint32_t *file_size, const GameLoader::File::ptr_t &file, const ZipArchive &zip) const;
   static bool MissingAttrib(const GameLoader &loader, const Util::Config::Node &node, const std::string &attribute);
   bool ParsePatch(PatchesByRegion_t *patches_by_region, const Util::Config::Node &patch_node, const std::string &game_name) const;
-  void ParsePatchSet(Game *game, const Util::Config::Node &patchset_node) const;
+  bool ParsePatchSet(Game::PatchSet *patch_set, const Util::Config::Node &patchset_node, const std::string &game_name) const;
   bool LoadGamesFromXML(const Util::Config::Node &xml);
+  const RegionsByName_t &GetRegions(const Game &game) const;
+  void LoadOverlays();
+  void LoadOverlay(Game *game, const std::string &filename);
   bool MergeChildrenWithParents();
   bool CheckFileNamesInFamilies() const;
   void LogROMDefinition(const std::string &game_name, const RegionsByName_t &regions_by_name) const;
@@ -146,7 +151,11 @@ public:
     std::vector<ROMSetFile> files;
   };
 
-  GameLoader(const std::string &xml_file);
+  // overlay_directory holds overlays: files named <game>.xml, in the format of
+  // xml_file, that add ROM patches and patch sets to that game. A patch set
+  // in an overlay replaces the patch set with the same name. If
+  // overlay_directory is empty, no overlays are loaded.
+  GameLoader(const std::string &xml_file, const std::string &overlay_directory = "");
   bool Load(Game *game, ROMSet *rom_set, const std::string &zipfilename) const;
   const std::map<std::string, Game> &GetGames() const
   {

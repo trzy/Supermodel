@@ -127,6 +127,7 @@
 static const std::string s_analysisPath = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Analysis);
 static const std::string s_configFilePath = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Config) << "Supermodel.ini";
 static const std::string s_gameXMLFilePath = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Config) << "Games.xml";
+static const std::string s_gameXMLOverlayPath = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Config) << "Overlays";
 static const std::string s_musicXMLFilePath = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Config) << "Music.xml";
 static const std::string s_logFilePath = Util::Format() << FileSystemPath::GetPath(FileSystemPath::Log) << "Supermodel.log";
 
@@ -1574,7 +1575,7 @@ static void PrintGameList(const std::string &xml_file, const std::map<std::strin
 }
 
 // Print the patch sets of all games, or of one game if game_name is not empty
-static bool PrintPatchSets(const std::string &xml_file, const std::map<std::string, Game> &games, const std::string &game_name)
+static bool PrintPatchSets(const std::string &xml_file, const std::string &overlay_dir, const std::map<std::string, Game> &games, const std::string &game_name)
 {
   puts("");
   std::vector<const Game *> listed;
@@ -1602,7 +1603,7 @@ static bool PrintPatchSets(const std::string &xml_file, const std::map<std::stri
     }
     if (listed.empty())
     {
-      printf("No patch sets defined in %s.\n", xml_file.c_str());
+      printf("No patch sets defined in %s or the overlays in %s.\n", xml_file.c_str(), overlay_dir.c_str());
       return false;
     }
   }
@@ -1614,7 +1615,7 @@ static bool PrintPatchSets(const std::string &xml_file, const std::map<std::stri
       name_width = std::max(name_width, patch_set.name.length());
   }
 
-  printf("Patch sets defined in %s:\n", xml_file.c_str());
+  printf("Patch sets defined in %s and the overlays in %s:\n", xml_file.c_str(), overlay_dir.c_str());
   for (const Game *game: listed)
   {
     puts("");
@@ -1649,6 +1650,7 @@ Util::Config::Node DefaultConfig()
   };
 
   config.Set("GameXMLFile", s_gameXMLFilePath);
+  config.Set("GameXMLOverlayDirectory", s_gameXMLOverlayPath);
   config.Set("InitStateFile", "");
   // Changes to the game's default patch sets. The GUI shows it with its own
   // controls, because the patch sets depend on the game: no tab has this group.
@@ -2020,6 +2022,8 @@ static void Help(void)
   puts("  -list-patches[=<game>]  List ROM patch sets and quit");
   puts("  -output-dat=<file>      Write a DAT file for ROM auditing tools and quit");
   printf("  -game-xml-file=<file>   ROM set definition file [Default: %s]\n", s_gameXMLFilePath.c_str());
+  puts("  -game-xml-overlay-dir=<dir>");
+  printf("                          ROM set definition overlays [Default: %s]\n", s_gameXMLOverlayPath.c_str());
   printf("  -log-output=<outputs>   Log output destination(s) [Default: %s]\n", s_logFilePath.c_str());
   puts("  -log-level=<level>      Logging threshold [Default: info]");
   puts("");
@@ -2159,6 +2163,7 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
   static const std::map<std::string, std::string> valued_options
   { // -option=value
     { "-game-xml-file",         "GameXMLFile"             },
+    { "-game-xml-overlay-dir",  "GameXMLOverlayDirectory" },
     { "-load-state",            "InitStateFile"           },
     { "-patches",               "Patches"                 },
     { "-ppc-frequency",         "PowerPCFrequency"        },
@@ -2577,14 +2582,15 @@ int main(int argc, char **argv)
     if (rom_specified || print_games || list_patches || output_dat)
     {
       std::string xml_file = config3["GameXMLFile"].ValueAs<std::string>();
-      GameLoader loader(xml_file);
+      std::string overlay_dir = config3["GameXMLOverlayDirectory"].ValueAs<std::string>();
+      GameLoader loader(xml_file, overlay_dir);
       if (print_games)
       {
         PrintGameList(xml_file, loader.GetGames());
         return 0;
       }
       if (list_patches)
-        return PrintPatchSets(xml_file, loader.GetGames(), *cmd_line.list_patches) ? 1 : 0;
+        return PrintPatchSets(xml_file, overlay_dir, loader.GetGames(), *cmd_line.list_patches) ? 1 : 0;
       if (output_dat)
       {
         if (WriteDATFile(cmd_line.output_dat, loader))

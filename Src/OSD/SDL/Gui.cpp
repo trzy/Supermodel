@@ -265,7 +265,7 @@ struct PerGameState
 // Settings that only make sense globally (used before a game is chosen)
 static bool IsPerGameKey(const std::string& key)
 {
-    return key != "ROMDirectory" && key != "GameXMLFile";
+    return key != "ROMDirectory" && key != "GameXMLFile" && key != "GameXMLOverlayDirectory";
 }
 
 // The GUI's own settings: the ones with a value range, which the controls are built from
@@ -1548,7 +1548,7 @@ std::vector<std::string> RunGUI(const std::string& configPath, const Util::Confi
     ImGui_ImplOpenGL3_Init("#version 410");
 
     std::string xmlFile = config["GameXMLFile"].ValueAs<std::string>();
-    GameLoader loader(xmlFile);
+    GameLoader loader(xmlFile, config["GameXMLOverlayDirectory"].ValueAs<std::string>());
     auto& games = loader.GetGames();
     std::string scannedRomDirectory = config["ROMDirectory"].ValueAs<std::string>();
     std::set<std::string> ownedZips = ScanRomZips(scannedRomDirectory);
