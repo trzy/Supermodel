@@ -2011,7 +2011,7 @@ static void Help(void)
   puts("General Options:");
   puts("  -?, -h, -help, --help   Print this help text");
   puts("  -version, --version     Print the version and quit");
-  puts("  -print-games            List supported games and quit");
+  puts("  -list-games             List supported games and quit");
   puts("  -list-patches[=<game>]  List ROM patch sets and quit");
   puts("  -output-dat=<file>      Write a DAT file for ROM auditing tools and quit");
   printf("  -game-xml-file=<file>   ROM set definition file [Default: %s]\n", s_gameXMLFilePath.c_str());
@@ -2129,7 +2129,7 @@ struct ParsedCommandLine
   std::vector<std::string> rom_files;
   bool error = false;
   bool print_help = false;
-  bool print_games = false;
+  bool list_games = false;
   std::optional<std::string> list_patches;  // empty string: all games
   std::string output_dat;
   bool print_gl_info = false;
@@ -2274,8 +2274,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
       // Fell through -- handle special cases
       if (arg == "-?" || arg == "-h" || arg == "-help" || arg == "--help")
         cmd_line.print_help = true;
-      else if (arg == "-print-games")
-        cmd_line.print_games = true;
+      else if (arg == "-list-games")
+        cmd_line.list_games = true;
       else if (arg == "-list-patches")
         cmd_line.list_patches = "";
       else if (arg.find("-list-patches=") == 0)
@@ -2550,11 +2550,11 @@ int main(int argc, char **argv)
 #ifdef DEBUG
   s_gfxStatePath.assign(cmd_line.gfx_state);
 #endif
-  bool print_games = cmd_line.print_games;
+  bool list_games = cmd_line.list_games;
   bool list_patches = cmd_line.list_patches.has_value();
   bool output_dat = !cmd_line.output_dat.empty();
   bool rom_specified = !cmd_line.rom_files.empty();
-  if (!rom_specified && !print_games && !list_patches && !output_dat && !cmd_line.config_inputs && !cmd_line.print_inputs)
+  if (!rom_specified && !list_games && !list_patches && !output_dat && !cmd_line.config_inputs && !cmd_line.print_inputs)
   {
     ErrorLog("No ROM file specified.");
     return 0;
@@ -2572,12 +2572,12 @@ int main(int argc, char **argv)
     Util::Config::FromINIFile(&fileConfig, s_configFilePath);
     Util::Config::MergeINISections(&fileConfigWithDefaults, DefaultConfig(), fileConfig); // apply .ini file's global section over defaults
     Util::Config::MergeINISections(&config3, fileConfigWithDefaults, cmd_line.config);    // apply command line overrides
-    if (rom_specified || print_games || list_patches || output_dat)
+    if (rom_specified || list_games || list_patches || output_dat)
     {
       std::string xml_file = FileSystemPath::Native(config3["GameXMLFile"].ValueAs<std::string>());
       std::string overlay_dir = FileSystemPath::Native(config3["GameXMLOverlayDirectory"].ValueAs<std::string>());
       GameLoader loader(xml_file, overlay_dir);
-      if (print_games)
+      if (list_games)
       {
         PrintGameList(xml_file, loader.GetGames());
         return 0;
