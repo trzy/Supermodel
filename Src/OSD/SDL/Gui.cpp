@@ -44,6 +44,7 @@
 #include "../Src/OSD/SDL/SDLInputSystem.h"
 #include "../Src/Inputs/Inputs.h"
 #include "OSD/ConfigFile.h"
+#include "OSD/FileSystemPath.h"
 #include "Main.h"
 #include "Gui.h"
 
@@ -1547,8 +1548,8 @@ std::vector<std::string> RunGUI(const std::string& configPath, const Util::Confi
     ImGui_ImplSDL2_InitForOpenGL(window, glContext);
     ImGui_ImplOpenGL3_Init("#version 410");
 
-    std::string xmlFile = config["GameXMLFile"].ValueAs<std::string>();
-    GameLoader loader(xmlFile, config["GameXMLOverlayDirectory"].ValueAs<std::string>());
+    std::string xmlFile = FileSystemPath::Native(config["GameXMLFile"].ValueAs<std::string>());
+    GameLoader loader(xmlFile, FileSystemPath::Native(config["GameXMLOverlayDirectory"].ValueAs<std::string>()));
     auto& games = loader.GetGames();
     std::string scannedRomDirectory = config["ROMDirectory"].ValueAs<std::string>();
     std::set<std::string> ownedZips = ScanRomZips(scannedRomDirectory);

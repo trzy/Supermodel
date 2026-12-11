@@ -2574,8 +2574,8 @@ int main(int argc, char **argv)
     Util::Config::MergeINISections(&config3, fileConfigWithDefaults, cmd_line.config);    // apply command line overrides
     if (rom_specified || print_games || list_patches || output_dat)
     {
-      std::string xml_file = config3["GameXMLFile"].ValueAs<std::string>();
-      std::string overlay_dir = config3["GameXMLOverlayDirectory"].ValueAs<std::string>();
+      std::string xml_file = FileSystemPath::Native(config3["GameXMLFile"].ValueAs<std::string>());
+      std::string overlay_dir = FileSystemPath::Native(config3["GameXMLOverlayDirectory"].ValueAs<std::string>());
       GameLoader loader(xml_file, overlay_dir);
       if (print_games)
       {

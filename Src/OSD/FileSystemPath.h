@@ -28,6 +28,7 @@
 #ifndef INCLUDED_FILESYSTEMPATH_H
 #define INCLUDED_FILESYSTEMPATH_H
 
+#include <filesystem>
 #include <string>
 
 namespace FileSystemPath
@@ -36,6 +37,13 @@ namespace FileSystemPath
     bool PathExists(std::string fileSystemPath); // Checks if a directory exists (returns true if exists, false if it doesn't)
     int MakeDir(std::string dir); // Create a directory
     std::string GetPath(PathType pathType);  // Generates a path to be used by Supermodel files
+
+    // Returns the path with the directory separators of the OS (for example, a
+    // path from a setting), so that messages show it in the native format
+    inline std::string Native(const std::string &path)
+    {
+        return std::filesystem::path(path).make_preferred().string();
+    }
 }
 
 
