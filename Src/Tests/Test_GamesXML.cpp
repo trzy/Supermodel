@@ -545,7 +545,7 @@ static void TestOverlayOnlyChangesItsGame()
   }, { { "vrext", overlay } });
   Check("the clone has the overlay's patch set", result.games["vrext"].patch_sets.size() == 1 && FindPatchSet(result, "vrext", "clone_set"));
   Check("the parent is not changed", result.games["vr"].patch_sets.size() == 2 && !FindPatchSet(result, "vr", "parent_set"));
-  Check("the other game in the overlay is reported", result.log.HasErrorContaining("vrext.xml: Ignoring game 'vr'. This file can only change 'vrext'."));
+  Check("the other game in the overlay is reported", result.log.HasErrorContaining("vrext.xml: Ignoring game 'vr'. An overlay for 'vr' must be named 'vr.xml'."));
 }
 
 static void TestOverlayErrors()

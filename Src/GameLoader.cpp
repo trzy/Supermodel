@@ -813,6 +813,7 @@ void GameLoader::LoadOverlay(Game *game, const std::string &filename)
     return;
 
   bool found = false;
+  bool found_other_game = false;  // already reported
   PatchesByRegion_t patches_by_region;
   std::vector<Game::PatchSet> patch_sets;
   for (auto &root_node: xml)
@@ -824,9 +825,12 @@ void GameLoader::LoadOverlay(Game *game, const std::string &filename)
       if (game_node.Key() != "game")
         continue;
       std::string game_name = game_node["name"].ValueAsDefault<std::string>("");
+      if (game_name.empty())
+        continue;
       if (game_name != game->name)
       {
-        ErrorLog("%s: Ignoring game '%s'. This file can only change '%s'.", filename.c_str(), game_name.c_str(), game->name.c_str());
+        ErrorLog("%s: Ignoring game '%s'. An overlay for '%s' must be named '%s.xml'.", filename.c_str(), game_name.c_str(), game_name.c_str(), game_name.c_str());
+        found_other_game = true;
         continue;
       }
       if (found)
@@ -866,7 +870,8 @@ void GameLoader::LoadOverlay(Game *game, const std::string &filename)
   }
   if (!found)
   {
-    ErrorLog("%s: No definition of game '%s'.", filename.c_str(), game->name.c_str());
+    if (!found_other_game)
+      ErrorLog("%s: No definition of game '%s'.", filename.c_str(), game->name.c_str());
     return;
   }
 
