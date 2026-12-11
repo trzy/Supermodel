@@ -70,6 +70,7 @@
 #include <cstring>
 #include <cstdarg>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <algorithm>
 #include <GL/glew.h>
@@ -1571,6 +1572,57 @@ static void PrintGameList(const std::string &xml_file, const std::map<std::strin
   }
 }
 
+// Print the patch sets of all games, or of one game if game_name is not empty
+static bool PrintPatchSets(const std::string &xml_file, const std::map<std::string, Game> &games, const std::string &game_name)
+{
+  std::vector<const Game *> listed;
+  if (!game_name.empty())
+  {
+    auto it = games.find(game_name);
+    if (it == games.end())
+    {
+      ErrorLog("Cannot list patch sets: '%s' is not defined in %s.", game_name.c_str(), xml_file.c_str());
+      return true;
+    }
+    if (it->second.patch_sets.empty())
+    {
+      printf("'%s' has no patch sets.\n", game_name.c_str());
+      return false;
+    }
+    listed.push_back(&it->second);
+  }
+  else
+  {
+    for (auto &v: games)
+    {
+      if (!v.second.patch_sets.empty())
+        listed.push_back(&v.second);
+    }
+    if (listed.empty())
+    {
+      printf("No patch sets defined in %s.\n", xml_file.c_str());
+      return false;
+    }
+  }
+
+  size_t name_width = 0;
+  for (const Game *game: listed)
+  {
+    for (auto &patch_set: game->patch_sets)
+      name_width = std::max(name_width, patch_set.name.length());
+  }
+
+  printf("Patch sets defined in %s:\n", xml_file.c_str());
+  for (const Game *game: listed)
+  {
+    puts("");
+    printf("    %s (%s)\n", game->name.c_str(), game->title.c_str());
+    for (auto &patch_set: game->patch_sets)
+      printf("      %-*s  %-3s  %s\n", int(name_width), patch_set.name.c_str(), patch_set.default_on ? "on" : "off", patch_set.description.c_str());
+  }
+  return false;
+}
+
 static void LogConfig(const Util::Config::Node &config)
 {
   InfoLog("Runtime configuration:");
@@ -1963,6 +2015,7 @@ static void Help(void)
   puts("  -?, -h, -help, --help   Print this help text");
   puts("  -version, --version     Print the version and quit");
   puts("  -print-games            List supported games and quit");
+  puts("  -list-patches[=<game>]  List ROM patch sets and quit");
   puts("  -output-dat=<file>      Write a DAT file for ROM auditing tools and quit");
   printf("  -game-xml-file=<file>   ROM set definition file [Default: %s]\n", s_gameXMLFilePath.c_str());
   printf("  -log-output=<outputs>   Log output destination(s) [Default: %s]\n", s_logFilePath.c_str());
@@ -2078,6 +2131,7 @@ struct ParsedCommandLine
   bool error = false;
   bool print_help = false;
   bool print_games = false;
+  std::optional<std::string> list_patches;  // empty string: all games
   std::string output_dat;
   bool print_gl_info = false;
   bool config_inputs = false;
@@ -2222,6 +2276,10 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
         cmd_line.print_help = true;
       else if (arg == "-print-games")
         cmd_line.print_games = true;
+      else if (arg == "-list-patches")
+        cmd_line.list_patches = "";
+      else if (arg.find("-list-patches=") == 0)
+        cmd_line.list_patches = arg.substr(arg.find('=') + 1);
       else if (arg.find("-output-dat=") == 0)
         cmd_line.output_dat = arg.substr(arg.find('=') + 1);
       else if (arg == "-output-dat")
@@ -2493,9 +2551,10 @@ int main(int argc, char **argv)
   s_gfxStatePath.assign(cmd_line.gfx_state);
 #endif
   bool print_games = cmd_line.print_games;
+  bool list_patches = cmd_line.list_patches.has_value();
   bool output_dat = !cmd_line.output_dat.empty();
   bool rom_specified = !cmd_line.rom_files.empty();
-  if (!rom_specified && !print_games && !output_dat && !cmd_line.config_inputs && !cmd_line.print_inputs)
+  if (!rom_specified && !print_games && !list_patches && !output_dat && !cmd_line.config_inputs && !cmd_line.print_inputs)
   {
     ErrorLog("No ROM file specified.");
     return 0;
@@ -2513,7 +2572,7 @@ int main(int argc, char **argv)
     Util::Config::FromINIFile(&fileConfig, s_configFilePath);
     Util::Config::MergeINISections(&fileConfigWithDefaults, DefaultConfig(), fileConfig); // apply .ini file's global section over defaults
     Util::Config::MergeINISections(&config3, fileConfigWithDefaults, cmd_line.config);    // apply command line overrides
-    if (rom_specified || print_games || output_dat)
+    if (rom_specified || print_games || list_patches || output_dat)
     {
       std::string xml_file = config3["GameXMLFile"].ValueAs<std::string>();
       GameLoader loader(xml_file);
@@ -2522,6 +2581,8 @@ int main(int argc, char **argv)
         PrintGameList(xml_file, loader.GetGames());
         return 0;
       }
+      if (list_patches)
+        return PrintPatchSets(xml_file, loader.GetGames(), *cmd_line.list_patches) ? 1 : 0;
       if (output_dat)
       {
         if (WriteDATFile(cmd_line.output_dat, loader))
