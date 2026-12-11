@@ -30,3 +30,5 @@ and the GUI.
   separators that the parts already have.
 - A path from a setting can contain `/` on Windows. Use
   `FileSystemPath::Native()` when you read it.
+- When you print the values of settings themselves, for example in the log of
+  the runtime configuration, print them as they are.
