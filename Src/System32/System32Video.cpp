@@ -571,8 +571,10 @@ int CSystem32Video::DrawOneSprite(const uint16_t *data, int xoffs, int yoffs, in
   // sprite group modes 0-3 take the top group bit from palette bit 15, the other modes use pixel bit 15 for shadows
   color |= ((mixer[0x4C / 2] & 0x0C) == 0) ? (data[7] & 0x8000) : 0x8000;
 
-  // palette bit 15 clear: the sprite blends with a layer under it that asks for its priority (SpriteAbove)
-  const uint8_t blendAbove = BIT(data[7], 15) ? 0 : 1;
+  // the palette bits above the group field clear (bit 15, and bit 14 in group modes C-F): the sprite
+  // blends with a layer under it that asks for its priority (SpriteAbove)
+  const uint16_t aboveGroup = ((mixer[0x4C / 2] & 0x0C) == 0x0C) ? 0xC000 : 0x8000;
+  const uint8_t blendAbove = (data[7] & aboveGroup) ? 0 : 1;
 
   int transmask = transparencyMasks[ctrl[4] & 3][ctrl[5] & 3];
   if (bpp8)
@@ -951,16 +953,20 @@ namespace
   // that blends with the sprites (blend register bit 12) by a comparison
   // (bits 4-5 = 0-2: priority ==, <= or >= the value) also blends with the
   // sprites above it whose priority passes it, the sprite's colour mixed with
-  // the layer's as when the layer is on top; but only sprites with bit 15 of
-  // their palette word (sprite entry +E) clear, which the sprite list documents
-  // call unused. "Always" (bits 4-5 = 3) never does. Returns 1 if the layer
-  // blends with sprites above it (their priorities in sprblendmask), or 0.
+  // the layer's as when the layer is on top; but only sprites whose palette
+  // word (sprite entry +E) has the bits above the sprite group field clear:
+  // bit 15, and in group modes C-F (4C bits 2-3 set; the group ends at bit 13)
+  // bit 14 too. The sprite list documents call those bits unused. "Always"
+  // (bits 4-5 = 3) never does. Returns 1 if the layer blends with sprites
+  // above it (their priorities in sprblendmask), or 0.
   //  - Rad Mobile's title (reg 100E, priority == E, the logo's bit 15 clear):
   //    the logo flies in translucent over the street, as on the PCB.
   //  - Dark Edge's title (100E): the logo zooms in translucent, as on the PCB.
-  //    In the fights (NBG3 521A, priority <= A) the distant airship, moon and
-  //    towers, sprites, are misty against the sky, as on the PCB (and the
-  //    Astro City Mini); the fighters, at a higher priority, stay solid.
+  //    In the fights (NBG3 521A, priority <= A, 4C mode D) the distant
+  //    airship and towers, sprites with bit 14 clear, are misty against the
+  //    sky, as on the PCB; the Statue of Liberty and the city on the same
+  //    stage, the same group with bit 14 set, are solid (PCB: YouTube
+  //    riO1yb95z7s); the fighters, at a higher priority, stay solid.
   //  - Dragon Ball Z V.R.V.S.'s title (NBG2 102B, priority >= B): the dragon
   //    is solid until the game clears its sprites' bit 15 and ramps the blend
   //    factor up, and then fades out over a second, as on the PCB.
