@@ -29,8 +29,6 @@ namespace FileSystemPath
     {
         switch (pathType)
         {
-        case Analysis:
-            return "Analysis/";
         case Config:
             return "Config/";
         case Log:

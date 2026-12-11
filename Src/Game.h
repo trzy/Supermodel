@@ -21,9 +21,12 @@
 #ifndef INCLUDED_GAME_H
 #define INCLUDED_GAME_H
 
+#include "ROMSet.h"
 #include <string>
 #include <memory>
 #include <cstdint>
+#include <map>
+#include <vector>
 
 struct Game
 {
@@ -165,6 +168,17 @@ struct Game
     DRIVE_BOARD_MOTION    // Model 2 motion slider (Manx TT DX)
   };
   DriveBoardType driveboard_type = DriveBoardType::DRIVE_BOARD_NONE;
+
+  // A group of ROM patches that the user can turn on or off by name with the
+  // "Patches" setting. A clone does not get the patch sets of its parent.
+  struct PatchSet
+  {
+    std::string name;
+    std::string description;
+    bool default_on = false;
+    std::map<std::string, std::vector<ROM::BigEndianPatch>> patches_by_region;
+  };
+  std::vector<PatchSet> patch_sets;   // in the order of the XML file
 };
 
 #endif  // INCLUDED_GAME_H

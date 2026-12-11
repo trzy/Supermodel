@@ -105,6 +105,9 @@ directories should be created:
     Config/Supermodel.ini   Configuration file containing default input
                             settings.
     Config/Games.xml        Game and ROM set definitions.
+    Config/Overlays/        Directory for overlays of Games.xml: files that
+                            add ROM patches to one game. Each file is named
+                            after its ROM set (for example, srally2.xml).
     NVRAM/                  Directory where NVRAM contents will be saved.
     ROMs/                   Directory conveniently included (but not required)
                             for placing ROM sets.
@@ -947,7 +950,7 @@ be used to tune Supermodel on a game-by-game basis.  Global settings must be
 placed in the 'Global' section and game-specific settings in sections named
 after the ROM sets.  ROM sets must be typed in lower case and use the MAME
 (http://www.mamedev.org) naming convention.  They can be obtained by running
-'supermodel -print-games'.
+'supermodel -list-games'.
 
 Input mappings are special.  They are only read from the 'Global' section!
 
@@ -1185,7 +1188,7 @@ not.  All options are case sensitive.
 
     ----------------
 
-    Option:         -print-games
+    Option:         -list-games
 
     Description:    Lists all supported ROM sets.  Not all supported ROM sets
                     are playable yet.

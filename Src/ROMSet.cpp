@@ -62,7 +62,18 @@ void ROM::CopyTo(uint8_t *dest, size_t dest_size, bool apply_patches ) const
   }
 }
 
-ROM ROMSet::get_rom(const std::string &region) const
+bool ROM::Read(uint64_t *value, uint32_t offset, unsigned bits) const
+{
+  size_t bytes = bits / 8;
+  if (!data || size_t(offset) + bytes > size)
+    return false;
+  *value = 0;
+  for (size_t i = 0; i < bytes; i++)
+    *value = (*value << 8) | data.get()[offset + i];
+  return true;
+}
+
+ROM ROMSet::GetROM(const std::string &region) const
 {
   auto it = rom_by_region.find(region);
   return it == rom_by_region.end() ? ROM() : it->second;
