@@ -1550,6 +1550,7 @@ static Result ConfigureInputs(CInputs *Inputs, Util::Config::Node *fileConfig, U
 // Print game list
 static void PrintGameList(const std::string &xml_file, const std::map<std::string, Game> &games)
 {
+  puts("");
   if (games.empty())
   {
     puts("No games defined.");
@@ -1575,6 +1576,7 @@ static void PrintGameList(const std::string &xml_file, const std::map<std::strin
 // Print the patch sets of all games, or of one game if game_name is not empty
 static bool PrintPatchSets(const std::string &xml_file, const std::map<std::string, Game> &games, const std::string &game_name)
 {
+  puts("");
   std::vector<const Game *> listed;
   if (!game_name.empty())
   {
