@@ -974,7 +974,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
 int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Inputs, COutputs *Outputs)
 {
 #endif // SUPERMODEL_DEBUGGER
-  std::string initialState = s_runtime_config["InitStateFile"].ValueAs<std::string>();
+  std::string initialState = FileSystemPath::Native(s_runtime_config["InitStateFile"].ValueAs<std::string>());
   uint64_t    prevFPSTicks;
   unsigned    fpsFramesElapsed;
   bool        gameHasLightguns = false;
@@ -2281,7 +2281,7 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
       else if (arg.find("-list-patches=") == 0)
         cmd_line.list_patches = arg.substr(arg.find('=') + 1);
       else if (arg.find("-output-dat=") == 0)
-        cmd_line.output_dat = arg.substr(arg.find('=') + 1);
+        cmd_line.output_dat = FileSystemPath::Native(arg.substr(arg.find('=') + 1));
       else if (arg == "-output-dat")
       {
         ErrorLog("'-output-dat' requires a file name.");
@@ -2460,7 +2460,7 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
       }
     }
     else
-      cmd_line.rom_files.emplace_back(arg);
+      cmd_line.rom_files.emplace_back(FileSystemPath::Native(arg));
   }
   return cmd_line;
 }
