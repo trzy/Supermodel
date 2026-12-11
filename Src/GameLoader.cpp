@@ -786,7 +786,7 @@ const GameLoader::RegionsByName_t &GameLoader::GetRegions(const Game &game) cons
 
 std::string GameLoader::GetOverlayFilename(const std::string &game_name) const
 {
-  return (std::filesystem::path(m_overlay_directory) / (game_name + ".xml")).generic_string();
+  return (std::filesystem::path(m_overlay_directory) / (game_name + ".xml")).make_preferred().string();
 }
 
 void GameLoader::LoadOverlays()
@@ -1543,7 +1543,7 @@ bool GameLoader::Load(Game *game, ROMSet *rom_set, const std::string &zipfilenam
   // Bring in additional parent ROM set if needed
   if (missing_parent_roms)
   {
-    std::string parent_zipfilename = (std::filesystem::path(zipfilename).parent_path() / (game->parent + ".zip")).generic_string();
+    std::string parent_zipfilename = (std::filesystem::path(zipfilename).parent_path() / (game->parent + ".zip")).make_preferred().string();
     if (LoadZipArchive(&zip, parent_zipfilename))
     {
       ErrorLog("Expected to find parent ROM set of '%s' at '%s'.", game->name.c_str(), parent_zipfilename.c_str());

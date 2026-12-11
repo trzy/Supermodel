@@ -63,6 +63,8 @@ namespace Debugger
 
 		void ListInputs();
 
+		std::string GetStateFileName() const;
+
 	protected:
 		void AddCPUs();
 

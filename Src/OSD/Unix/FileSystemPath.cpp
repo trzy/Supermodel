@@ -58,9 +58,6 @@ namespace FileSystemPath
         // Resolve pathType to string for later use
         switch (pathType)
         {
-        case Analysis:
-            strPathType = "Analysis";
-            break;
         case Config:
             strPathType = "Config";
             break;

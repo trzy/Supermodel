@@ -41,6 +41,7 @@
 #include "OSD/Audio.h"
 
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 namespace Debugger
@@ -725,20 +726,22 @@ namespace Debugger
 		}
 	}
 
+	// Debugger state file of the game
+	std::string CSupermodelDebugger::GetStateFileName() const
+	{
+		return (std::filesystem::path("Debug") / (m_emu->GetGame().name + ".ds")).make_preferred().string();
+	}
+
 	void CSupermodelDebugger::Attached()
 	{
 		CConsoleDebugger::Attached();
 
-		char fileName[25];
-		sprintf(fileName, "Debug/%s.ds", m_emu->GetGame().name.c_str());
-		LoadState(fileName);
+		LoadState(GetStateFileName().c_str());
 	}
 
 	void CSupermodelDebugger::Detaching()
 	{
-		char fileName[25];
-		sprintf(fileName, "Debug/%s.ds", m_emu->GetGame().name.c_str());
-		SaveState(fileName);
+		SaveState(GetStateFileName().c_str());
 
 		CConsoleDebugger::Detaching();
 	}

@@ -29,22 +29,20 @@ namespace FileSystemPath
     {
         switch (pathType)
         {
-        case Analysis:
-            return "Analysis/";
         case Config:
-            return "Config/";
+            return "Config\\";
         case Log:
             return "";
         case NVRAM:
-            return "NVRAM/";
+            return "NVRAM\\";
         case Saves:
-            return "Saves/";
+            return "Saves\\";
         case Screenshots:
             return "";
         case ROMs:
-            return "ROMs/";
+            return "ROMs\\";
         case Assets:
-            return "Assets/";
+            return "Assets\\";
         }
 
         return "";
