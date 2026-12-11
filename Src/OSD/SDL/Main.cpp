@@ -1770,9 +1770,9 @@ Util::Config::Node DefaultConfig()
   config.Set("DumpMemory", false, "Misc");
   config.Set("DumpTextures", false, "Misc");
 
-  //
-  // Input sensitivity
-  //
+  /*
+   * Input sensitivity
+   */
   config.Set<float>("InputDigitalSensitivity", DEFAULT_DIGITAL_SENSITIVITY, "Sensitivity", 1, 100);
   config.Set<float>("InputDigitalDecaySpeed", DEFAULT_DIGITAL_DECAYSPEED, "Sensitivity", 1, 200);
   config.Set<float>("InputKeySensitivity", DEFAULT_DIGITAL_SENSITIVITY, "Sensitivity", 1, 100);
@@ -1790,9 +1790,9 @@ Util::Config::Node DefaultConfig()
   for (const char* axis : joyAxisIds)
     config.Set<unsigned>(std::string("InputJoy") + axis + "Saturation", DEFAULT_JOY_SATURATION, "Sensitivity", 1, 200);
 
-  //
-  // controls
-  //
+  /*
+   * Controls
+   */
 
   // Common
   config.Set<std::string>("InputStart1", "KEY_1,JOY1_BUTTON9", "Input", "", "");
@@ -1990,6 +1990,36 @@ Util::Config::Node DefaultConfig()
   config.Set<std::string>("InputFishingCast", "KEY_Z,JOY1_BUTTON1", "Input", "", "");
   config.Set<std::string>("InputFishingSelect", "KEY_X,JOY1_BUTTON2", "Input", "", "");
   config.Set<std::string>("InputFishingTension", "KEY_T,JOY1_ZAXIS_NEG", "Input", "", "");
+
+  // Throttle lever
+  config.Set<std::string>("InputThrottleUp", "KEY_X", "Input", "", "");
+  config.Set<std::string>("InputThrottleDown", "KEY_Z", "Input", "", "");
+  config.Set<std::string>("InputThrottle", "JOY1_ZAXIS_POS", "Input", "", "");
+
+  // Height lever
+  config.Set<std::string>("InputHeightLeverUp", "KEY_X", "Input", "", "");
+  config.Set<std::string>("InputHeightLeverDown", "KEY_Z", "Input", "", "");
+  config.Set<std::string>("InputHeightLever", "JOY1_ZAXIS", "Input", "", "");
+
+  // Desert Tank weapons
+  config.Set<std::string>("InputDesertTankMachineGun", "KEY_U,JOY2_BUTTON1", "Input", "", "");
+  config.Set<std::string>("InputDesertTankCannon", "KEY_O,JOY2_BUTTON2", "Input", "", "");
+
+  // 4 view change buttons (flight games)
+  config.Set<std::string>("InputFlightView1", "KEY_Q", "Input", "", "");
+  config.Set<std::string>("InputFlightView2", "KEY_W", "Input", "", "");
+  config.Set<std::string>("InputFlightView3", "KEY_E", "Input", "", "");
+  config.Set<std::string>("InputFlightView4", "KEY_R", "Input", "", "");
+
+  // Second analog joystick
+  config.Set<std::string>("InputAnalogJoy2Left", "KEY_J", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Right", "KEY_L", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Up", "KEY_I", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Down", "KEY_K", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2X", "JOY2_XAXIS", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Y", "JOY2_YAXIS", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Trigger", "KEY_U,JOY2_BUTTON1", "Input", "", "");
+  config.Set<std::string>("InputAnalogJoy2Trigger2", "KEY_O,JOY2_BUTTON2", "Input", "", "");
 
 
 
