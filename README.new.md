@@ -74,7 +74,20 @@ The aim of the Supermodel project is to develop an emulator that is accurate and
 
 > **TODO (Bart):** Keep the Model 3 story below and add Model 1, Model 2 and System 32. Consider a short table of the platforms, their years and their signature games.
 
-<img src="Docs/Images/Real3D_Logo.png" align="right" height="100"> Model 3 first made its debut in 1996 with Virtua Fighter 3 and Scud Race, and for the subsequent three years boasted the most powerful 3D hardware of any gaming platform. Developed by Real3D, then a Lockheed Martin company, and with a heritage rooted in advanced flight simulator technology, Model 3 featured capabilities that would not appear on PCs for several years. Using an on-board scene graph and geometry processor, it could store, transform, light, and rasterize tens of thousands of polygons per frame at a fluid 57.524 frames per second.
+### Sega Model 1
+
+By the late 1980's, it was clear that polygon 3D graphics were the future of gaming. Namco, Atari, and others were demonstrating compelling 3D polygon-based games. Sega's System 32, debuted in 1990, would be the final entry in the company's storied line of 2D "super-scaler" hardware. In 1992, *CG Board* -- or *Model 1* as it later became known -- dazzled the industry with polygon counts triple that of the nearest competitor, Namco System 21. Powered by the same NEC V60 CPU as System 32 but with Fujitsu DSPs to handle transformation, lighting, and polygon setup, Model 1 left no doubt that 3D gaming was the future.
+
+The platform's inaugural game, *Virtua Racing*, became an instant classic and was one of the top ten highest-grossing arcade games in 1992 in both the US and Japan. By the following year it climbed to the top five in the US.
+
+In 1993, *Virtua Fighter* raised the bar even higher and became one of Sega's best-selling arcade games of all time. The polygon era had officially begun!
+
+
+### Sega Model 2
+
+### Sega Model 3
+
+<img src="Docs/Images/Real3D_Logo.png" align="right" height="100"> Model 3 first made its debut in 1996 with *Virtua Fighter 3* and *Scud Race*, and for the subsequent three years boasted the most powerful 3D hardware of any gaming platform. Developed by Real3D, then a Lockheed Martin company, and with a heritage rooted in advanced flight simulator technology, Model 3 featured capabilities that would not appear on PCs for several years. Using an on-board scene graph and geometry processor, it could store, transform, light, and rasterize tens of thousands of polygons per frame at a fluid 57.524 frames per second.
 
 ## Getting Started
 
