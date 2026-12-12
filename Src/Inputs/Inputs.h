@@ -247,6 +247,9 @@ public:
   std::shared_ptr<CSwitchInput> desertTankMachineGun;
   std::shared_ptr<CSwitchInput> desertTankCannon;
 
+  // Light gun foot pedal (Time Crisis: held, the player is out of cover)
+  std::shared_ptr<CSwitchInput> gunPedal;
+
   // View buttons (Wing War)
   std::shared_ptr<CSwitchInput> flightView[4];
 
