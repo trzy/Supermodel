@@ -1606,9 +1606,11 @@ void CNamcoS22::ResetAudio()
   m_sndBase = uint64_t(double(m_outCount) * C352_HZ / m_outRate);
 }
 
-// The C352's front outputs (MAME's routes: 1.0 to each speaker; the rear
-// ones only go to Cyber Commando's rear speakers), resampled to the output
-// rate (linear interpolation, as the other boards)
+// The C352's front outputs, and its rear ones on a cabinet with rear speakers
+// (Games.xml audio QuadFrontRear: Cyber Commando; MAME's routes, 1.0 to each
+// speaker; the other cabinets wire outputs 2 and 3 to a gas tank speaker, a
+// subwoofer or a seat, not played), resampled to the output rate (linear
+// interpolation, as the other boards)
 void CNamcoS22::MixAudio()
 {
   if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
@@ -1618,6 +1620,7 @@ void CNamcoS22::MixAudio()
   m_sampleRemainder = samples - numSamples;
 
   UpdateSound();
+  const bool rearSpeakers = m_game.audio == Game::QUAD_1_FLR_2_RLR;
   const double perOutput = C352_HZ / m_outRate;
   uint64_t last = m_sndBase;
   for (int k = 0; k < numSamples; k++)
@@ -1634,8 +1637,14 @@ void CNamcoS22::MixAudio()
     if (i + 2 > m_sndBase + m_snd[0].size())
       GenerateSound(size_t(i + 2 - (m_sndBase + m_snd[0].size())));
     const size_t j = size_t(i - m_sndBase);
-    m_outL[k] = m_snd[0][j] + (m_snd[0][j + 1] - m_snd[0][j]) * frac;
-    m_outR[k] = m_snd[1][j] + (m_snd[1][j + 1] - m_snd[1][j]) * frac;
+    const auto at = [&](int c) { return m_snd[c][j] + (m_snd[c][j + 1] - m_snd[c][j]) * frac; };
+    m_outL[k] = at(0);
+    m_outR[k] = at(1);
+    if (rearSpeakers)
+    {
+      m_outRL[k] = at(2);
+      m_outRR[k] = at(3);
+    }
     last = i;
   }
   const size_t drop = size_t(last - m_sndBase);
@@ -1647,10 +1656,14 @@ void CNamcoS22::MixAudio()
   const bool emulateSound = m_config["EmulateSound"].ValueAsDefault<bool>(true);
   const float volume = float(std::clamp(m_config["SoundVolume"].ValueAsDefault<int>(100), 0, 200)) / 100.0f;
   const float scale = emulateSound ? 32768.0f * volume : 0.0f;
+  // Without rear speakers the rear pair repeats the front: the host's stereo
+  // mix averages front and rear (silent rears would halve the level)
   for (int k = 0; k < numSamples; k++)
   {
     m_outL[k] *= scale;
     m_outR[k] *= scale;
+    m_outRL[k] = rearSpeakers ? m_outRL[k] * scale : m_outL[k];
+    m_outRR[k] = rearSpeakers ? m_outRR[k] * scale : m_outR[k];
   }
   // Debugging aid: the output as raw 16-bit stereo at 44.1 kHz, and the MCU's state each second
   if (const char *wav = getenv("SUPERMODEL_NAMCOS22_AUDIO"))

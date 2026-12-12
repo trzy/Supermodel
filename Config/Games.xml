@@ -13075,6 +13075,7 @@
     </identity>
     <hardware>
       <platform>Namco System 22</platform>
+      <audio>QuadFrontRear</audio>
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
