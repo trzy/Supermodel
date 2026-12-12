@@ -123,6 +123,7 @@ private:
   void ChooseGameInZipArchive(std::string *chosen_game, bool *missing_parent_roms, const ZipArchive &zip, const std::string &zipfilename) const;
   bool LoadRegion(ROM *buffer, const GameLoader::Region::ptr_t &region, const ZipArchive &zip) const;
   bool LoadROMs(ROMSet *rom_set, const std::string &game_name, const ZipArchive &zip) const;
+  void LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::string &rom_dir, const ZipArchive &game_zip) const;
 
   bool m_xml_error = false;
 

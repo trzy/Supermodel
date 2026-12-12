@@ -133,14 +133,24 @@ SRC_FILES = \
 	Src/System32/RF5C68.cpp \
 	Src/System32/System32Video.cpp \
 	Src/System32/System32Comm.cpp \
+	Src/NamcoS22/NamcoS22.cpp \
+	Src/NamcoS22/NamcoS22Video.cpp \
+	Src/NamcoS22/NamcoS22Link.cpp \
+	Src/NamcoS22/NamcoS22Poly.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \
+	Src/CPU/M37710/M37710.cpp \
+	Src/CPU/M37710/M37710Disasm.cpp \
+	Src/CPU/TMS32025/TMS32025.cpp \
+	Src/CPU/TMS32025/TMS32025Disasm.cpp \
 	Src/CPU/V25/V25.cpp \
 	Src/CPU/MB86233/MB86233.cpp \
 	Src/CPU/MB86233/MB86233Disasm.cpp \
+	Src/Sound/C352.cpp \
 	Src/Sound/MultiPCM.cpp \
 	Src/Graphics/Model1Render.cpp \
 	Src/Graphics/System32Render.cpp \
+	Src/Graphics/NamcoS22Render.cpp \
 	Src/Pkgs/ymfm/ymfm_opn.cpp \
 	Src/Pkgs/ymfm/ymfm_adpcm.cpp \
 	Src/Pkgs/ymfm/ymfm_ssg.cpp \
