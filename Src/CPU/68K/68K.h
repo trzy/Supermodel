@@ -231,6 +231,30 @@ extern void M68KSetIRQCallback(int (*F)(int));
 extern void M68KAttachBus(IBus *BusPtr);
 
 /*
+ * M68KSetCPUType(cpuType):
+ *
+ * Selects the CPU the active context emulates (M68K_CPU_TYPE_68000, the
+ * default, or M68K_CPU_TYPE_68EC020 or M68K_CPU_TYPE_68020 from m68k.h). It is
+ * part of the context: set it after mapping a new context, before resetting.
+ */
+extern void M68KSetCPUType(unsigned cpuType);
+
+/*
+ * M68KEndTimeslice():
+ *
+ * Called from a bus handler: M68KRun() returns after the current instruction
+ * (with the cycles used so far, the current instruction's included).
+ */
+extern void M68KEndTimeslice(void);
+
+/*
+ * M68KCyclesRun():
+ *
+ * Called from a bus handler: the cycles M68KRun() has used so far.
+ */
+extern int M68KCyclesRun(void);
+
+/*
  * M68KInit():
  *
  * Initializes the 68K emulator. Must be called once per program session prior

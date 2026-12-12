@@ -375,6 +375,9 @@
 #define CYC_MOVEM_W      m68ki_cpu.cyc_movem_w
 #define CYC_MOVEM_L      m68ki_cpu.cyc_movem_l
 #define CYC_SHIFT        m68ki_cpu.cyc_shift
+/* The 68020 has a barrel shifter: a shift takes the same time whatever its count
+   (MC68020 User's Manual, section 11; MAME charges no per-bit cycles below the 030) */
+#define SHIFT_CYCLES(A)  (CPU_TYPE_IS_EC020_PLUS(CPU_TYPE) ? 0 : (A)<<CYC_SHIFT)
 #define CYC_RESET        m68ki_cpu.cyc_reset
 
 
@@ -417,7 +420,10 @@
 #else
 	#define CPU_TYPE_IS_010(A)         0
 	#define CPU_TYPE_IS_010_PLUS(A)    CPU_TYPE_IS_EC020_PLUS(A)
-	#define CPU_TYPE_IS_010_LESS(A)    CPU_TYPE_IS_EC020_LESS(A)
+	/* (Supermodel: was CPU_TYPE_IS_EC020_LESS(A), which takes in the EC020: it
+	   then decoded only brief index extension words and made 68000 exception
+	   frames) */
+	#define CPU_TYPE_IS_010_LESS(A)    ((A) & (CPU_TYPE_000 | CPU_TYPE_008))
 #endif
 
 #if M68K_EMULATE_020 || M68K_EMULATE_EC020

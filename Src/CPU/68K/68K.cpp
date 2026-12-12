@@ -273,6 +273,21 @@ void M68KAttachBus(IBus *BusPtr)
 	DebugLog("Attached bus to 68K\n");
 }
 
+void M68KSetCPUType(unsigned cpuType)
+{
+	m68k_set_cpu_type(cpuType);
+}
+
+void M68KEndTimeslice(void)
+{
+	m68k_end_timeslice();
+}
+
+int M68KCyclesRun(void)
+{
+	return m68k_cycles_run();
+}
+
 // Context switching
 
 void M68KGetContext(M68KCtx *Dest)
