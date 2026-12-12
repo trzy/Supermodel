@@ -177,10 +177,6 @@ namespace Legacy3D {
  Definitions and Constants
 ******************************************************************************/
 
-// Shader program files
-#define VERTEX_SHADER_FILE    "Src/Graphics/Vertex.glsl"
-#define FRAGMENT_SHADER_FILE  "Src/Graphics/Fragment.glsl"
-
 // Model cache settings
 #define NUM_STATIC_VERTS        700000  // suggested maximum number of static vertices
 #define NUM_DYNAMIC_VERTS       64000   // "" dynamic vertices

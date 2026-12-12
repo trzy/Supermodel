@@ -2316,7 +2316,7 @@ void CModel2::InitExtras(const Game &game, const ROMSet &rom_set)
   else if (game.name == "daytonagtx")
   {
     m_extra = Extra::DaytonaGtx;
-    ROM prot = rom_set.get_rom("prot_data");
+    ROM prot = rom_set.GetROM("prot_data");
     m_protData.assign(0x200000, 0xFF);
     if (prot.size)
       prot.CopyTo(m_protData.data(), std::min<size_t>(prot.size, m_protData.size()));
@@ -3274,7 +3274,7 @@ bool CModel2::LoadROMs(const ROMSet &rom_set)
   auto loadBytes = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required) -> bool
   {
     dest.assign(size, 0);
-    ROM rom = rom_set.get_rom(region);
+    ROM rom = rom_set.GetROM(region);
     if (!rom.size)
     {
       if (required)
@@ -3287,7 +3287,7 @@ bool CModel2::LoadROMs(const ROMSet &rom_set)
 
   auto loadWords = [&](const char *region, std::vector<uint32_t> &dest, size_t words, bool required) -> bool
   {
-    ROM rom = rom_set.get_rom(region);
+    ROM rom = rom_set.GetROM(region);
     if (!rom.size)
     {
       if (required)
@@ -3322,7 +3322,7 @@ bool CModel2::LoadROMs(const ROMSet &rom_set)
   if (!loadWords("polygons", m_polyROM, 0, true))
     return false;
 
-  ROM textures = rom_set.get_rom("textures");
+  ROM textures = rom_set.GetROM("textures");
   m_textureROM.assign(0x1000000 / 2, 0xFFFF);
   if (textures.size)
     textures.CopyTo(reinterpret_cast<uint8_t *>(m_textureROM.data()), std::min<size_t>(textures.size, 0x1000000));
@@ -3337,7 +3337,7 @@ bool CModel2::LoadROMs(const ROMSet &rom_set)
   }
   loadBytes("sound_program", m_soundProgram, 0x80000, false);
   // Some 2A cabinets (Manx TT DX) also have the Model 1 sound board
-  if (rom_set.get_rom("m1_sound_program").size)
+  if (rom_set.GetROM("m1_sound_program").size)
   {
     loadBytes("m1_sound_program", m_m1SoundProgram, 0xC0000, false);
     loadBytes("mpcm1", m_mpcm1, 0x400000, false);
@@ -3347,7 +3347,7 @@ bool CModel2::LoadROMs(const ROMSet &rom_set)
   // the upper 8 MB, which no Model 2 game needs: both halves are the same
   loadBytes("samples", m_samples, 0x1000000, false);
   // Digital Sound Board (Sega Touring Car Championship: Z80, Top Skater: 68000)
-  if (rom_set.get_rom("mpeg_program").size)
+  if (rom_set.GetROM("mpeg_program").size)
   {
     loadBytes("mpeg_program", m_dsbProgram, 0x20000, false);
     loadBytes("mpeg_music", m_dsbMusic, 0x1000000, false);
@@ -3401,7 +3401,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   m_wheelBoardReplies = false;
   if (game.driveboard_type == Game::DRIVE_BOARD_WHEEL && m_config["ForceFeedback"].ValueAsDefault<bool>(false))
   {
-    ROM rom = rom_set.get_rom("driveboard_program");
+    ROM rom = rom_set.GetROM("driveboard_program");
     if (rom.size)
     {
       m_wheelBoardROM.assign(0x10000, 0xFF);
@@ -3427,7 +3427,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   m_billBoard.reset();
   if (game.driveboard_type == Game::DRIVE_BOARD_BILLBOARD && m_outputs)
   {
-    ROM rom = rom_set.get_rom("driveboard_program");
+    ROM rom = rom_set.GetROM("driveboard_program");
     if (rom.size)
     {
       m_billBoardROM.assign(0x10000, 0xFF);
@@ -3548,7 +3548,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   // quads or triangles, as the Model 3 renderer
   m_video3d.SetGPUQuads(m_config["QuadRendering"].ValueAsDefault<bool>(true));
 
-  if (m_original && rom_set.get_rom("sound_program").size)
+  if (m_original && rom_set.GetROM("sound_program").size)
   {
     // The Model 1 sound board, linked through the UART both ways
     m_m1SoundBoard = std::make_unique<CModel1SoundBoard>(m_config);
@@ -3564,7 +3564,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   }
   // Sound board (68000 + SCSP), linked through the UART: what the i960
   // sends goes to the SCSP's MIDI input
-  else if (!m_original && !m_soundProgram.empty() && rom_set.get_rom("sound_program").size)
+  else if (!m_original && !m_soundProgram.empty() && rom_set.GetROM("sound_program").size)
   {
     m_soundBoard = std::make_unique<CSoundBoard>(m_config);
     if (Result::OKAY != m_soundBoard->Init(m_soundProgram.data(), m_samples.data()))

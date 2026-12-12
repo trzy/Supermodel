@@ -74,7 +74,10 @@ private:
   typedef std::map<std::string, Region::ptr_t> RegionsByName_t;
   std::map<std::string, RegionsByName_t> m_regions_by_game;         // all games as defined in XML
   std::map<std::string, RegionsByName_t> m_regions_by_merged_game;  // only child sets merged w/ parents
-  std::string m_xml_filename;
+  std::string m_xml_filename;         // the file that is being parsed: Games.xml or an overlay
+  std::string m_base_xml_filename;    // Games.xml
+  std::string m_overlay_directory;
+  std::set<std::string> m_games_with_overlays;  // games whose overlay file exists
 
   // Single compressed file inside of a zip archive
   struct ZippedFile
@@ -107,7 +110,13 @@ private:
   bool FileExistsInZipArchive(const File::ptr_t &file, const ZipArchive &zip) const;
   bool LoadZippedFile(std::shared_ptr<uint8_t> *buffer, uint32_t *file_size, const GameLoader::File::ptr_t &file, const ZipArchive &zip) const;
   static bool MissingAttrib(const GameLoader &loader, const Util::Config::Node &node, const std::string &attribute);
+  bool ParsePatch(PatchesByRegion_t *patches_by_region, const Util::Config::Node &patch_node, const std::string &game_name) const;
+  bool ParsePatchSet(Game::PatchSet *patch_set, const Util::Config::Node &patchset_node, const std::string &game_name) const;
   bool LoadGamesFromXML(const Util::Config::Node &xml);
+  const RegionsByName_t &GetRegions(const Game &game) const;
+  std::string GetOverlayFilename(const std::string &game_name) const;
+  void LoadOverlays();
+  void LoadOverlay(Game *game, const std::string &filename);
   bool MergeChildrenWithParents();
   bool CheckFileNamesInFamilies() const;
   void LogROMDefinition(const std::string &game_name, const RegionsByName_t &regions_by_name) const;
@@ -144,7 +153,11 @@ public:
     std::vector<ROMSetFile> files;
   };
 
-  GameLoader(const std::string &xml_file);
+  // overlay_directory holds overlays: files named <game>.xml, in the format of
+  // xml_file, that add ROM patches and patch sets to that game. A patch set
+  // in an overlay replaces the patch set with the same name. If
+  // overlay_directory is empty, no overlays are loaded.
+  GameLoader(const std::string &xml_file, const std::string &overlay_directory = "");
   bool Load(Game *game, ROMSet *rom_set, const std::string &zipfilename) const;
   const std::map<std::string, Game> &GetGames() const
   {
@@ -153,6 +166,21 @@ public:
 
   // Returns the ROM sets in the order of the XML file
   std::vector<ROMSetFiles> GetROMSetFiles() const;
+
+  // Returns the names of the game's active patch sets. changes is the
+  // "Patches" setting: a list of changes to the defaults, separated by commas.
+  // "+name" or "name" turns a patch set on and "-name" turns it off. A later
+  // change to the same patch set overrides an earlier one. With log_errors,
+  // unknown names are logged.
+  static std::set<std::string> ResolvePatchSets(const Game &game, const std::string &changes, bool log_errors);
+
+  // Returns the "Patches" setting that makes the given patch sets active: only
+  // the differences from the defaults, empty if there are none.
+  static std::string PatchSetChanges(const Game &game, const std::set<std::string> &active);
+
+  // Adds the patches of the active patch sets to the ROM regions and logs the
+  // active patch sets.
+  static void ApplyPatchSets(ROMSet *rom_set, const Game &game, const std::string &changes);
 
   // True if the XML file could not be loaded or has errors
   bool HasXMLErrors() const

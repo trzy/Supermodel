@@ -24,6 +24,7 @@
 #include "MpegAudio.h"
 #include "Util/ConfigBuilders.h"
 #include "OSD/Logger.h"
+#include "OSD/FileSystemPath.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -169,7 +170,7 @@ void MpegDec::LoadCustomTracks(const std::string &music_filepath, const Game &ga
         {
           file_start_offset = track_node["file_start_offset"].ValueAs<size_t>();
         }
-        const std::string filepath = track_node["filepath"].ValueAs<std::string>();
+        const std::string filepath = FileSystemPath::Native(track_node["filepath"].ValueAs<std::string>());
         const uint32_t mpeg_rom_start_offset = track_node["mpeg_rom_start_offset"].ValueAs<uint32_t>();
 
         if (s_custom_tracks_by_mpeg_rom_address.count(mpeg_rom_start_offset) != 0)

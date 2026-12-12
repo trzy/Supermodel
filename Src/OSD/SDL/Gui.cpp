@@ -44,6 +44,7 @@
 #include "../Src/OSD/SDL/SDLInputSystem.h"
 #include "../Src/Inputs/Inputs.h"
 #include "OSD/ConfigFile.h"
+#include "OSD/FileSystemPath.h"
 #include "Main.h"
 #include "Gui.h"
 
@@ -265,7 +266,7 @@ struct PerGameState
 // Settings that only make sense globally (used before a game is chosen)
 static bool IsPerGameKey(const std::string& key)
 {
-    return key != "ROMDirectory" && key != "GameXMLFile";
+    return key != "ROMDirectory" && key != "GameXMLFile" && key != "GameXMLOverlayDirectory";
 }
 
 // The GUI's own settings: the ones with a value range, which the controls are built from
@@ -432,6 +433,59 @@ static bool SyncPerGame(PerGameState& pg, const Util::Config::Node& global, cons
     }
 
     return true;
+}
+
+// The selected game's patch sets, as checkboxes. Only per game settings can change them, otherwise they are disabled
+// and show the patch sets that the game runs with. The Patches setting keeps only the changes to the defaults.
+static void DrawPatchSets(PerGameState& pg, const Util::Config::Node& global, const Game& selected)
+{
+    if (selected.patch_sets.empty()) {
+        return;
+    }
+
+    const bool editing = !pg.game.empty();
+    std::string changes;
+    if (editing) {
+        changes = pg.config["Patches"].ValueAsDefault<std::string>("");
+    }
+    else {
+        auto it = pg.edited.find(selected.name);
+        const Util::Config::Node settings = it != pg.edited.end() ? it->second : GetFileSettings(pg.file, selected.name, global);
+        changes = MakeGameConfig(global, settings)["Patches"].ValueAsDefault<std::string>("");
+    }
+    std::set<std::string> active = GameLoader::ResolvePatchSets(selected, changes, false);
+
+    ImGui::Text("Patches:");
+    ImGui::BeginDisabled(!editing);
+    bool changed = false;
+    for (const auto& patchSet : selected.patch_sets) {
+
+        // on one line while they fit
+        const float width = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(patchSet.name.c_str()).x;
+        ImGui::SameLine();
+        if (ImGui::GetContentRegionAvail().x < width) {
+            ImGui::NewLine();
+        }
+
+        bool on = active.count(patchSet.name) != 0;
+        if (ImGui::Checkbox(patchSet.name.c_str(), &on)) {
+            if (on) {
+                active.insert(patchSet.name);
+            }
+            else {
+                active.erase(patchSet.name);
+            }
+            changed = true;
+        }
+        if (!patchSet.description.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) {
+            ImGui::SetTooltip("%s", patchSet.description.c_str());
+        }
+    }
+    ImGui::EndDisabled();
+
+    if (changed) {
+        pg.config.Set("Patches", GameLoader::PatchSetChanges(selected, active));
+    }
 }
 
 // Writes the settings of every game edited in this session into its section of the config
@@ -872,6 +926,8 @@ static void DrawButtonOptions(Util::Config::Node& config, int& selectedGameIndex
         if (SyncPerGame(perGame, config, selectedGame)) {
             inputs = nullptr;   // key bindings are rebuilt from the settings now being edited
         }
+
+        DrawPatchSets(perGame, config, selectedGame);
 
         if (!perGame.game.empty()) {
 
@@ -1391,7 +1447,7 @@ static std::string GetRomPath(int selectedGame, const std::map<std::string, Game
         int index = 0;
         for (auto& g : games) {
             if (selectedGame == index) {
-                return (std::filesystem::path(romDirectory) / (g.second.name + ".zip")).string();
+                return (std::filesystem::path(romDirectory) / (g.second.name + ".zip")).make_preferred().string();
             }
             index++;
         }
@@ -1492,8 +1548,8 @@ std::vector<std::string> RunGUI(const std::string& configPath, const Util::Confi
     ImGui_ImplSDL2_InitForOpenGL(window, glContext);
     ImGui_ImplOpenGL3_Init("#version 410");
 
-    std::string xmlFile = config["GameXMLFile"].ValueAs<std::string>();
-    GameLoader loader(xmlFile);
+    std::string xmlFile = FileSystemPath::Native(config["GameXMLFile"].ValueAs<std::string>());
+    GameLoader loader(xmlFile, FileSystemPath::Native(config["GameXMLOverlayDirectory"].ValueAs<std::string>()));
     auto& games = loader.GetGames();
     std::string scannedRomDirectory = config["ROMDirectory"].ValueAs<std::string>();
     std::set<std::string> ownedZips = ScanRomZips(scannedRomDirectory);

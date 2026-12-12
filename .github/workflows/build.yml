@@ -70,11 +70,11 @@ jobs:
         run: |
           # Find the executable in bin/ directory (bin64/ on Windows)
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            ./bin64/supermodel.exe -print-games
+            ./bin64/supermodel.exe -list-games
             # The 32-bit ASPI DLL for Real3D Pro-1000 host programs must also be built
             test -f ./bin32/wnaspi32.dll
           else
-            ./bin/supermodel -print-games
+            ./bin/supermodel -list-games
           fi
           # Remove auto-generated default Supermodel.ini. We do not want to bundle this into packages.
           rm Config/Supermodel.ini
