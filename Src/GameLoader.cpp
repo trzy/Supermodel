@@ -289,7 +289,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "Real3D PRO-1000",  Game::PLATFORM_PRO1000 },
     { "Sega Model 1",     Game::PLATFORM_MODEL1 },
     { "Sega Model 2",     Game::PLATFORM_MODEL2 },
-    { "Sega System 32",   Game::PLATFORM_SYSTEM32 }
+    { "Sega System 32",   Game::PLATFORM_SYSTEM32 },
+    { "Namco System 22",  Game::PLATFORM_NAMCOS22 }
   };
   std::string platform = game_node["hardware/platform"].ValueAsDefault<std::string>("");
   if (platforms.find(platform) == platforms.end())
@@ -320,6 +321,11 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "",         Game::Stepping::SYSTEM32 },
     { "Multi 32", Game::Stepping::SYSTEM32_MULTI }
   };
+  std::map<std::string, Game::Stepping> namcos22_steppings
+  {
+    { "",         Game::Stepping::NAMCOS22 },
+    { "Super 22", Game::Stepping::NAMCOS22_SUPER }
+  };
   std::map<std::string, Game::Stepping> model2_steppings
   {
     { "",     Game::Stepping::MODEL2A },
@@ -332,14 +338,15 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   bool model1 = game->platform == Game::PLATFORM_MODEL1;
   bool model2 = game->platform == Game::PLATFORM_MODEL2;
   bool system32 = game->platform == Game::PLATFORM_SYSTEM32;
-  const auto &steppings = system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
+  bool namcos22 = game->platform == Game::PLATFORM_NAMCOS22;
+  const auto &steppings = namcos22 ? namcos22_steppings : system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
   std::string stepping = game_node["hardware/stepping"].ValueAsDefault<std::string>("");
   auto stepping_it = steppings.find(stepping);
   if (stepping_it == steppings.end())
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
-             system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             model1 ? "none" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             namcos22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
+             model1 ? "none" : namcos22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;
@@ -397,6 +404,7 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "throttle",         Game::INPUT_THROTTLE },
     { "height_lever",     Game::INPUT_HEIGHT_LEVER },
     { "desert_tank",      Game::INPUT_DESERT_TANK },
+    { "gun_pedal",        Game::INPUT_GUN_PEDAL },
     { "analog_joystick2", Game::INPUT_ANALOG_JOYSTICK2 },
     { "flight_view4",     Game::INPUT_FLIGHT_VIEW4 }
   };
@@ -1211,7 +1219,69 @@ bool GameLoader::Load(Game *game, ROMSet *rom_set, const std::string &zipfilenam
   bool error = LoadROMs(rom_set, game->name, zip);
   if (error)
     *game = Game();
+  else
+    LoadDeviceROMs(rom_set, *game, StripFilename(zipfilename), zip);
   return error;
+}
+
+/*
+ * Device ROMs: the internal ROMs of custom chips that every game on a board
+ * shares (MAME's device ROM sets, each a zip of its own next to the game's).
+ * They aren't part of any game's ROM set, so a game is complete without them
+ * and ROM auditors don't list them; a missing one is left to the emulator to
+ * report (the regions are just absent). The game's own zip is searched too.
+ */
+void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::string &rom_dir, const ZipArchive &game_zip) const
+{
+  struct DeviceROM
+  {
+    Game::Stepping stepping;  // UNKNOWN: any stepping of the platform
+    Game::Platform platform;
+    const char *zip;          // without ".zip"
+    const char *filename;
+    uint32_t crc32;
+    uint32_t size;
+    const char *region;
+  };
+  static const DeviceROM device_roms[] =
+  {
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS22, "namcoc71", "c71.bin", 0x47c623ab, 0x2000, "c71" },  // TMS320C25 DSPs
+    { Game::Stepping::NAMCOS22,  Game::PLATFORM_NAMCOS22, "namcoc74", "c74.bin", 0xa3dce360, 0x4000, "c74" }   // M37702 MCU (Super 22's has no ROM)
+  };
+  for (const auto &d: device_roms)
+  {
+    if (d.platform != game.platform || (d.stepping != Game::Stepping::UNKNOWN && d.stepping != game.stepping))
+      continue;
+    auto file = std::make_shared<File>();
+    file->filename = d.filename;
+    file->size = d.size;
+    file->crc32 = d.crc32;
+    file->has_crc32 = true;
+    ZipArchive device_zip;
+    const ZipArchive *zip = &game_zip;
+    if (!FileExistsInZipArchive(file, game_zip))
+    {
+      std::string zipfilename = rom_dir + d.zip + ".zip";
+      unzFile zf = unzOpen(zipfilename.c_str());   // (quietly: missing is not an error here)
+      if (NULL == zf)
+        continue;
+      unzClose(zf);
+      if (LoadZipArchive(&device_zip, zipfilename) || !FileExistsInZipArchive(file, device_zip))
+      {
+        ErrorLog("'%s' (CRC32 0x%08x) not found in '%s'.", d.filename, d.crc32, zipfilename.c_str());
+        continue;
+      }
+      zip = &device_zip;
+    }
+    std::shared_ptr<uint8_t> buffer;
+    uint32_t size = 0;
+    if (LoadZippedFile(&buffer, &size, file, *zip) || size != d.size)
+      continue;
+    ROM &rom = rom_set->rom_by_region[d.region];
+    rom.data = buffer;
+    rom.size = size;
+    InfoLog("Loaded device ROM '%s' into region '%s'.", d.filename, d.region);
+  }
 }
 
 std::vector<GameLoader::ROMSetFiles> GameLoader::GetROMSetFiles() const

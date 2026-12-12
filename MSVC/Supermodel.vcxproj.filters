@@ -35,6 +35,12 @@
     <Filter Include="Header Files\Model1">
       <UniqueIdentifier>{eb70be3c-038b-4311-98aa-220533f8f7a4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\NamcoS22">
+      <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a50}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\NamcoS22">
+      <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a51}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\System32">
       <UniqueIdentifier>{6b2f3a1e-5c4d-4e8f-9a1b-32c0de5a7f10}</UniqueIdentifier>
     </Filter>
@@ -278,6 +284,18 @@
     <ClCompile Include="..\Src\System32\System32Comm.cpp">
       <Filter>Source Files\System32</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\NamcoS22\NamcoS22.cpp">
+      <Filter>Source Files\NamcoS22</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS22\NamcoS22Video.cpp">
+      <Filter>Source Files\NamcoS22</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS22\NamcoS22Link.cpp">
+      <Filter>Source Files\NamcoS22</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS22\NamcoS22Poly.cpp">
+      <Filter>Source Files\NamcoS22</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\Model1\YM3438.cpp">
       <Filter>Source Files\Model1</Filter>
     </ClCompile>
@@ -285,6 +303,18 @@
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\V60\V60Disasm.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\M37710\M37710.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\M37710\M37710Disasm.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\TMS32025\TMS32025.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\TMS32025\TMS32025Disasm.cpp">
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\V25\V25.cpp">
@@ -296,6 +326,9 @@
     <ClCompile Include="..\Src\CPU\MB86233\MB86233Disasm.cpp">
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\Sound\C352.cpp">
+      <Filter>Source Files\Sound</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\Sound\MultiPCM.cpp">
       <Filter>Source Files\Sound</Filter>
     </ClCompile>
@@ -303,6 +336,9 @@
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\Graphics\System32Render.cpp">
+      <Filter>Source Files\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\Graphics\NamcoS22Render.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opn.cpp">
@@ -796,6 +832,18 @@
     <ClInclude Include="..\Src\System32\System32Comm.h">
       <Filter>Header Files\System32</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\NamcoS22\NamcoS22.h">
+      <Filter>Header Files\NamcoS22</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS22\NamcoS22Video.h">
+      <Filter>Header Files\NamcoS22</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS22\NamcoS22Link.h">
+      <Filter>Header Files\NamcoS22</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS22\NamcoS22Poly.h">
+      <Filter>Header Files\NamcoS22</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\Model1\YM3438.h">
       <Filter>Header Files\Model1</Filter>
     </ClInclude>
@@ -803,6 +851,18 @@
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\V60\V60Disasm.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\M37710\M37710.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\M37710\M37710Disasm.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\TMS32025\TMS32025.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\TMS32025\TMS32025Disasm.h">
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\V25\V25.h">
@@ -829,6 +889,9 @@
     <ClInclude Include="..\Src\CPU\MB86233\MB86233Disasm.h">
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\Sound\C352.h">
+      <Filter>Header Files\Sound</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\Sound\MultiPCM.h">
       <Filter>Header Files\Sound</Filter>
     </ClInclude>
@@ -836,6 +899,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Graphics\System32Render.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\Graphics\NamcoS22Render.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm.h">

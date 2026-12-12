@@ -1712,6 +1712,16 @@ All settings are case sensitive.
 
     ----------------
 
+    Name:           InputGunPedal
+
+    Argument:       String.
+
+    Description:    Mapping for the light gun's foot pedal ('Time Crisis').
+                    Hold it to leave cover; release it to hide and reload.
+                    Can only be set in the 'Global' section.
+
+    ----------------
+
     Name:           InputLongPass
                     InputLongPass2
                     InputShortPass
@@ -2251,6 +2261,7 @@ Copyright (c) David Haywood
 Copyright (c) ElSemi
 Copyright (c) Ernesto Corvi
 Copyright (c) Farfetch'd
+Copyright (c) Karl Stenerud
 Copyright (c) Matthew Daniels
 Copyright (c) Miguel Angel Horna
 Copyright (c) Morten Shearman Kirkegaard
@@ -2260,6 +2271,7 @@ Copyright (c) R. Belmont
 Copyright (c) Robbbert
 Copyright (c) Samuel Neves
 Copyright (c) smf
+Copyright (c) Tony La Porta
 Copyright (c) Ville Linde
 All rights reserved.
 

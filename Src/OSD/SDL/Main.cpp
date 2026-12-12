@@ -102,8 +102,10 @@
 #include "Model1/Model1.h"
 #include "Model2/Model2.h"
 #include "System32/System32.h"
+#include "NamcoS22/NamcoS22.h"
 #include "Graphics/Model1Render.h"
 #include "Graphics/System32Render.h"
+#include "Graphics/NamcoS22Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
@@ -950,6 +952,8 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
     return new CModel1Render();
   if (dynamic_cast<CSystem32 *>(Emu))
     return new CSystem32Render();
+  if (dynamic_cast<CNamcoS22 *>(Emu))
+    return new CNamcoS22Render();
   return new CRender2D(s_runtime_config);
 }
 
@@ -2722,6 +2726,8 @@ int main(int argc, char **argv)
     Emu = new CModel2(s_runtime_config, Inputs, Outputs, netServer);
   else if (game.platform == Game::PLATFORM_SYSTEM32)
     Emu = new CSystem32(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_NAMCOS22)
+    Emu = new CNamcoS22(s_runtime_config, Inputs, Outputs, netServer);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 
