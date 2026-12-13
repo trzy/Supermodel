@@ -2,8 +2,8 @@
 *Copyright 2003-2026 The Supermodel Team*
 
 <p align="center">
-  <img src="Docs/Images/Daytona2_1.gif" width="375" height="250" /> <img src="Docs/Images/LAMachin.gif" width="375" height="250" />
-  <img src="Docs/Images/StarWars.gif" width="375" height="250" /> <img src="Docs/Images/FVipers2.gif" width="375" height="250" />
+  <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/VF_1.gif?raw=true" width="375" height="250" /> <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Daytona_2.gif?raw=true" width="375" height="250" />
+  <img src="Docs/Images/StarWars.gif" width="525" /> <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Bayou_1.gif?raw=true" width="375" height="250" />
 </p>
 
 <p align="center">
@@ -159,6 +159,10 @@ start buttons. To access the service menu, press **6** (test button). To navigat
 Some network-capable games, such as many Model 3 racing games, will display a network board error:
 
 > **TODO (Bart):** Add image.
+
+<p align="center">
+  <img src="Docs/Images/Daytona2_1.gif" alt="Network board error">
+</p>
 
 Press the test button (**6**) to enter the service menu. Navigate with the service button (**5**) to *Game Assignments* and press test (**6**) to enter this menu. Test always toggles settings or enters menus, service navigates. 
 
