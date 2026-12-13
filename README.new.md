@@ -206,7 +206,7 @@ If you run a macOS binary that was downloaded from the internet or built on a di
 
 ### Video
 
-> **TODO (Bart):** Migrate from `Docs/README.txt` section 4 (line 244). Cover resolution, full screen, aspect ratio and wide-screen, supersampling, 2D upscaling, CRT colors, refresh rate (57.524 Hz vs 60 Hz) and the 3D engines. All the options are under [Video Options](#video-options).
+> **TODO (Bart):** Migrate from `Docs/README.txt` section 4 (line 244). Cover resolution, full screen, aspect ratio and wide-screen, supersampling, 2D upscaling, CRT colors, refresh rate (the original system rate vs 60 Hz) and the 3D engines. All the options are under [Video Options](#video-options).
 
 ### Force Feedback
 
@@ -342,7 +342,7 @@ To keep the machines' frames in step, set `System32CommFrameSync` in the configu
 #### Video
 
 - **Upscaling:** `UpscaleMode` (`-upscalemode`) filters both the tile layers and the sprites. `0` keeps sharp pixels.
-- **Frame rate:** Supermodel emulates 1/60 second of the game's time per frame. Keep the default refresh rate of 60 Hz: with `-true-hz` (Model 3's 57.524 Hz), System 32 games run about 4% slower.
+- **Frame rate:** System 32 runs at 60 Hz, so the default refresh rate and `-true-hz` both give the original speed. With `RefreshRate = 57.524`, System 32 games run about 4% slower.
 
 #### Saving
 
@@ -488,7 +488,7 @@ Each row is one option or setting, so most entries show both ways to set it. Not
 | `-crtcolors=<n>` | `CRTcolors` | `0` | CRT color emulation:<br>`0` none<br>`1` ARI/D93 (Japanese games)<br>`2` PVM_20M2U/D93<br>`3` BT601_525/D93<br>`4` BT601_525/D65 (US games)<br>`5` BT601_625/D65 (European and Australian games) |
 | `-throttle`<br>`-no-throttle` | `Throttle` | `true` | Lock the frame rate. Unthrottled operation may not work on some systems, because graphics drivers can lock the refresh rate themselves. |
 | `-vsync`<br>`-no-vsync` | `VSync` | `true` | Lock to the vertical refresh rate. |
-| `-true-hz` | `RefreshRate` | `60` | Refresh rate in Hz, with millihertz accuracy. `-true-hz` sets the original hardware's 57.524 Hz, which can cause judder on 60 Hz displays. |
+| `-true-hz` | `RefreshRate` | `60` | Refresh rate in Hz, with millihertz accuracy. `0` (set by `-true-hz`) selects the original rate of the system: 57.52 Hz on Model 1 and Model 2, 57.524 Hz on Model 3 and PRO-1000, and 60 Hz on System 32. Other values must be from `50` to `120`. Each frame runs one frame of the game, so the rate also sets the speed of the game and its sound. Rates other than 60 Hz can cause judder on 60 Hz displays. |
 | `-show-fps`<br>`-no-fps` | `ShowFrameRate` | `false` | Show the frame rate in the window title bar. |
 | `-crosshairs=<n>` | `Crosshairs` | `0` | Crosshairs in gun games: `0` none, `1` player 1, `2` player 2, `3` both. |
 | `-crosshair-style=<s>` | `CrosshairStyle` | `vector` | Crosshair style: `vector` or `bmp`. |
