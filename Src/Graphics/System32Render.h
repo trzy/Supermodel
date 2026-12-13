@@ -140,6 +140,7 @@ private:
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
   GLuint m_aaTarget = 0;
   UpscaleMode m_upscaleMode = UpscaleMode::Nearest;   // tilemap layer and sprite filtering
+  bool m_sharp = false;                   // UpscaleMode nearest: sharp (not SUPERMODEL_SYSTEM32_EXACT)
   bool m_ready = false;
   std::string m_dumpFile;
   GLuint m_imageVAO = 0;                  // (no attributes: the shaders make a quad covering the viewport)

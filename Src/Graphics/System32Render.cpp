@@ -32,6 +32,7 @@
 #include "Util/BMPFile.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <string>
 
@@ -72,9 +73,10 @@ void main(void)
 // transparent pixels given a neighbour's colour), the sprite frame buffer as
 // raw pixels; the layer order for each sprite group, the blending and the
 // shadows as the hardware's mixer. The tilemap layers are upscaled with the
-// 2D layer filter (UpscaleMode); a layer is there where its alpha is >= 0.5.
-// Nearest: the hardware's integer arithmetic exactly (the CPU mixer's
-// output); filtered, the same in fractions of the 5 bit levels.
+// 2D layer filter (UpscaleMode; nearest is sharp, mode 4 here); a layer is
+// there where its alpha is >= 0.5. Mode 0 (SUPERMODEL_SYSTEM32_EXACT): the
+// hardware's integer arithmetic exactly (the CPU mixer's output); filtered,
+// the same in fractions of the 5 bit levels.
 // Preceded by "#version" and "#define UPSCALEMODE n".
 static const char s_mixFragmentShader[] = R"glsl(
 
@@ -155,6 +157,18 @@ vec4 SampleLayer(int slice)
 vec4 SampleLayer(int slice)
 {
   return texture(layers, vec3(fsTexCoord, float(slice)));
+}
+#elif (UPSCALEMODE == 4)
+// sharp: each source pixel solid, blended only over about one output pixel
+// where two meet
+vec2 sharpPPX;                            // output pixels per source pixel (set in main)
+vec4 SampleLayer(int slice)
+{
+  vec2 ts = vec2(textureSize(layers, 0).xy);
+  vec2 uv = fsTexCoord * ts - 0.5;
+  vec2 i = floor(uv);
+  vec2 f = clamp((uv - i - 0.5) * sharpPPX + 0.5, 0.0, 1.0);
+  return texture(layers, vec3((i + f + 0.5) / ts, float(slice)));
 }
 #else
 vec4 SampleLayer(int slice)
@@ -262,6 +276,9 @@ void SpritePixel()
 
 void main(void)
 {
+#if (UPSCALEMODE == 4)
+  sharpPPX = max(1.0 / max(fwidth(fsTexCoord * vec2(textureSize(layers, 0).xy)), vec2(1e-6)), vec2(1.0));
+#endif
   p = clamp(ivec2(floor(fsTexCoord * nativeSize)), ivec2(0), ivec2(nativeSize) - 1);
   SpritePixel();
   int group = (sprpix >> sprParams.x) & sprParams.y;
@@ -380,6 +397,7 @@ uniform usamplerBuffer rowEnds;
 uniform int  romWords;
 uniform vec2 scale;                       // target pixels per native pixel
 uniform bool filtering;
+uniform bool sharp;                       // the filter's weights sharpened (see the mixer's mode 4)
 
 flat in int rec;
 
@@ -509,6 +527,8 @@ void main(void)
     vec2 u = vec2(ix * float(R1.z), iy * float(R1.w)) / 65536.0 - 0.5;
     ivec2 i0 = ivec2(floor(u));
     f = u - vec2(i0);
+    if (sharp)
+      f = clamp((f - 0.5) * max(scale * 65536.0 / vec2(R1.zw), vec2(1.0)) + 0.5, 0.0, 1.0);
     ivec2 lim = ivec2(((R1.x & 4) != 0 ? 4 : 8) * R.r2.x - 1, R.r2.y - 1);
     v = int[](Tap(R, i0, lim), Tap(R, i0 + ivec2(1, 0), lim), Tap(R, i0 + ivec2(0, 1), lim), Tap(R, i0 + ivec2(1, 1), lim));
     float a = mix(mix(v[0] >= 0 ? 1.0 : 0.0, v[1] >= 0 ? 1.0 : 0.0, f.x), mix(v[2] >= 0 ? 1.0 : 0.0, v[3] >= 0 ? 1.0 : 0.0, f.x), f.y);
@@ -551,7 +571,12 @@ void main(void)
 
 bool CSystem32Render::InitGPU()
 {
-  const std::string fragment = std::string("#version 410 core\n#define UPSCALEMODE ") + std::to_string((int) m_upscaleMode) + "\n" + s_mixFragmentShader;
+  // UpscaleMode nearest is sharp (mixer mode 4), unless SUPERMODEL_SYSTEM32_EXACT
+  // (testing): the hardware's picture exactly
+  const char *exact = getenv("SUPERMODEL_SYSTEM32_EXACT");
+  m_sharp = m_upscaleMode == UpscaleMode::Nearest && !(exact && exact[0] == '1');
+  const int mixMode = m_sharp ? 4 : (int) m_upscaleMode;
+  const std::string fragment = std::string("#version 410 core\n#define UPSCALEMODE ") + std::to_string(mixMode) + "\n" + s_mixFragmentShader;
   if (!m_mixShader.LoadShaders(s_imageVertexShader, fragment.c_str()))
   {
     ErrorLog("System 32 renderer: unable to compile the System 32 shaders.");
@@ -593,7 +618,7 @@ bool CSystem32Render::InitGPU()
   glBindBuffer(GL_TEXTURE_BUFFER, 0);
   glBindTexture(GL_TEXTURE_BUFFER, 0);
 
-  const GLint filter = m_upscaleMode == UpscaleMode::Nearest ? GL_NEAREST : GL_LINEAR;
+  const GLint filter = m_upscaleMode == UpscaleMode::Nearest && !m_sharp ? GL_NEAREST : GL_LINEAR;
   glGenTextures(1, &m_layers);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_layers);
   glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 320, 224, GPUFrame::NUM_SLICES, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
@@ -743,13 +768,14 @@ void CSystem32Render::SpriteCommands(SpriteState &s, const GPUFrame &f)
       glBindTexture(GL_TEXTURE_BUFFER, m_bufferTex[i]);
     }
 
-    // filtered when upscaled, unless UpscaleMode is nearest (as the tilemap layers)
-    const bool filtering = m_upscaleMode != UpscaleMode::Nearest && (s.scale[0] > 1.0f || s.scale[1] > 1.0f);
+    // filtered when upscaled (sharp with UpscaleMode nearest), unless exact (as the tilemap layers)
+    const bool filtering = (m_upscaleMode != UpscaleMode::Nearest || m_sharp) && (s.scale[0] > 1.0f || s.scale[1] > 1.0f);
     m_spriteShader.EnableShader();
     glUniform2f(m_spriteShader.GetUniformLocation("scale"), s.scale[0], s.scale[1]);
     glUniform2f(m_spriteShader.GetUniformLocation("extent"), float(s.w) / s.scale[0], float(s.h) / s.scale[1]);
     glUniform1i(m_spriteShader.GetUniformLocation("romWords"), m_romWords);
     glUniform1i(m_spriteShader.GetUniformLocation("filtering"), filtering ? 1 : 0);
+    glUniform1i(m_spriteShader.GetUniformLocation("sharp"), m_sharp ? 1 : 0);
     const GLint baseLoc = m_spriteShader.GetUniformLocation("base");
     for (const auto &op : f.spriteOps)
     {
