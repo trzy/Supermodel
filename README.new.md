@@ -74,20 +74,31 @@ The aim of the Supermodel project is to develop an emulator that is accurate and
 
 > **TODO (Bart):** Keep the Model 3 story below and add Model 1, Model 2 and System 32. Consider a short table of the platforms, their years and their signature games.
 
+### Sega System 32
+
+In the mid-1980's, Sega reached commanding heights in the arcade industry thanks to its legendary "super scaler" series of boards. *Hang-On* roared to the top of the charts in 1985, becoming the best-selling arcade title globally. A rapid succession of pseudo-3D sprite-based classics followed: *Space Harrier*, *Outrun*, *Afterburner*, and more.
+
+But winds of change were blowing and System 32, debuted in 1990, would be the final entry in the company's storied line of 2D hardware.
+
 ### Sega Model 1
 
-By the late 1980's, it was clear that polygon 3D graphics were the future of gaming. Namco, Atari, and others were demonstrating compelling 3D polygon-based games. Sega's System 32, debuted in 1990, would be the final entry in the company's storied line of 2D "super-scaler" hardware. In 1992, *CG Board* -- or *Model 1* as it later became known -- dazzled the industry with polygon counts triple that of the nearest competitor, Namco System 21. Powered by the same NEC V60 CPU as System 32 but with Fujitsu DSPs to handle transformation, lighting, and polygon setup, Model 1 left no doubt that 3D gaming was the future.
+By the late 1980's, futuristic 3D polygon-based arcade games were beginning to appear in arcades. The pioneering efforts of Namco, Atari, and others made it clear that 3D was the future of gaming. It was against this backdrop in 1989 that Sega began work on their own 3D platform.
+
+In 1992, *CG Board* -- or *Model 1* as it later became known -- exploded onto the scene and dazzled audiences with polygon counts triple that of the nearest competitor, Namco System 21. Powered by the same NEC V60 CPU as System 32 but with Fujitsu DSPs to handle transformation, lighting, and polygon setup, Model 1 was an industry milestone.
 
 The platform's inaugural game, *Virtua Racing*, became an instant classic and was one of the top ten highest-grossing arcade games in 1992 in both the US and Japan. By the following year it climbed to the top five in the US.
 
-In 1993, *Virtua Fighter* raised the bar even higher and became one of Sega's best-selling arcade games of all time. The polygon era had officially begun!
-
+*Virtua Fighter* raised the bar even higher in 1993 and became one of Sega's best-selling arcade games of all time. The polygon era had officially begun!
 
 ### Sega Model 2
 
+Locked into a polygonal arms race, Sega recruited the help of GE Aerospace to build a more advanced texture-mapped successor to Model 1. GE Aerospace pioneered real-time 3D graphics as far back as the Apollo program and had a long history developing flight simulators. Via a series of acquisitions and mergers, the group became Real3D, a divison of defense giant Lockheed Martin.
+
+*Model 2* hit arcades in 1994 with the iconic *Daytona USA*, arguably the most recognizable arcade racer of all time with its whimsical blue sky aesthetic, number 41 Hornet with cloud reflections, and distinctive vocal sound track. This was followed with a string of hits such as *Virtua Cop*, *Virtua Fighter 2*, *Sega Rally*, and many more, making Model 2 Sega's best-selling arcade platform of all time.
+
 ### Sega Model 3
 
-<img src="Docs/Images/Real3D_Logo.png" align="right" height="100"> Model 3 first made its debut in 1996 with *Virtua Fighter 3* and *Scud Race*, and for the subsequent three years boasted the most powerful 3D hardware of any gaming platform. Developed by Real3D, then a Lockheed Martin company, and with a heritage rooted in advanced flight simulator technology, Model 3 featured capabilities that would not appear on PCs for several years. Using an on-board scene graph and geometry processor, it could store, transform, light, and rasterize tens of thousands of polygons per frame at a fluid 57.524 frames per second.
+<img src="Docs/Images/Real3D_Logo.png" align="right" height="100"> Model 3 made its debut in 1996 with *Virtua Fighter 3* and *Scud Race*, and for the subsequent three years boasted the most powerful 3D hardware of any gaming platform. Like Model 2, it was co-developed with Real3D and featured capabilities that would not appear on PCs for several years. Using an on-board scene graph and geometry processor, it could store, transform, light, and rasterize tens of thousands of polygons per frame at a fluid 57.524 frames per second.
 
 ## Getting Started
 
