@@ -23,6 +23,7 @@ Experience your favorite arcade hits from Sega's classic polygon-era. **Supermod
   - [Download](#download)
   - [ROM Sets](#rom-sets)
   - [Running a Game](#running-a-game)
+  - [Bypassing Network Board Errors](#bypassing-network-board-errors)
   - [Where Files Live](#where-files-live)
   - [Running on macOS](#running-on-macos)
 - [Using Supermodel](#using-supermodel)
@@ -112,14 +113,14 @@ Extract the archive to a folder of your choice. It contains:
 | Path | Purpose |
 |---|---|
 | `supermodel` (`supermodel.exe` on Windows) | The emulator |
-| `wnaspi32.dll` (Windows only) | Connects PRO-1000 host programs to Supermodel. See [PRO-1000](#pro-1000). Not needed to play games. |
+| `wnaspi32.dll` (Windows only) | Connects PRO-1000 host programs to Supermodel. See [PRO-1000](#pro-1000). Not needed for arcade games. |
 | `Config/Games.xml` | Game and ROM set definitions |
-| `Config/Music.xml` | Music track definitions |
+| `Config/Music.xml` | Custom MPEG music track definitions |
 | `Config/Overlays/` | Where your own ROM patches go. See [ROM Patches](#rom-patches). |
 | `Assets/` | Files such as the bitmap crosshairs |
 | `NVRAM/`, `Saves/` | Where NVRAM contents and save states are written |
 | `ROMs/` | A convenient place for your ROM sets, and where the GUI looks by default |
-| `README.txt`, `LICENSE.txt`, `CHANGES.txt` | Documentation, license and change log |
+| `README.txt`, `LICENSE.txt`, `CHANGES.txt` | Documentation, license, and change log |
 
 `Config/Supermodel.ini` is created the first time you run Supermodel.
 
@@ -135,9 +136,9 @@ supermodel -list-games
 
 ### Running a Game
 
-Run Supermodel with no arguments to open the settings GUI, where you can change settings and load a game from the folder given by `ROMDirectory` (`ROMs/` by default). The GUI edits only the global section of the [configuration file](#configuration-file).
+Run Supermodel with no arguments to open the settings GUI, where you can change settings and load a game from the ROMs directory. The GUI saves settings to the [configuration file](#configuration-file). Edits apply globally by default unless **Per game settings** is ticked. The tabs then edit solely that game's settings and only those that differ from the global ones are saved in a game-specific section. Unticking **Per game settings** removes the game's own settings and **Load Defaults** sets the game back to the global settings.
 
-Or give it a ROM set and any [options](#reference) on the command line. Messages are printed to the console:
+A ROM set and [options](#reference) can also be given on the command line. Messages are printed to the console:
 
 ```
 supermodel scud.zip -fullscreen
@@ -150,7 +151,20 @@ supermodel -print-inputs
 supermodel -config-inputs
 ```
 
-> **TODO (Bart):** Add a short "first five minutes": which keys insert a coin and start a game, and how to reach the test menu. Add a GUI screenshot.
+By default, keys **3** (above the letter keys) and **4** coin up players 1 and 2, respectively, and **1** and **2** are the corresponding
+start buttons. To access the service menu, press **6** (test button). To navigate it, **5** (service button) is typically used.
+
+### Bypassing Network Board Errors
+
+Some network-capable games, such as many Model 3 racing games, will display a network board error:
+
+> **TODO (Bart):** Add image.
+
+Press the test button (**6**) to enter the service menu. Navigate with the service button (**5**) to *Game Assignments* and press test (**6**) to enter this menu. Test always toggles settings or enters menus, service navigates. 
+
+> **TODO (Bart):** Add image.
+
+Change *Link ID* from *Master* to *Single* using the test button (**6**). Then, make sure to navigate to *Exit* in both menus to ensure the changes are saved. Now the game should boot to attract mode and you can coin up (**3**) and press Start (**1**) to play.
 
 ### Where Files Live
 
