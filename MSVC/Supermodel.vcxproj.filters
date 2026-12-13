@@ -386,9 +386,6 @@
     <ClCompile Include="..\Src\OSD\Outputs.cpp">
       <Filter>Source Files\OSD</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\OSD\RefreshRate.cpp">
-      <Filter>Source Files\OSD</Filter>
-    </ClCompile>
     <ClCompile Include="..\Src\OSD\SDL\Audio.cpp">
       <Filter>Source Files\OSD\SDL</Filter>
     </ClCompile>
@@ -552,6 +549,9 @@
       <Filter>Source Files\Pkgs</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\OSD\ConsoleInput.cpp">
+      <Filter>Source Files\OSD</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\OSD\RefreshRate.cpp">
       <Filter>Source Files\OSD</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\OSD\Logger.cpp">
@@ -835,12 +835,6 @@
     <ClInclude Include="..\Src\Sound\MultiPCM.h">
       <Filter>Header Files\Sound</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\Graphics\Model1Render.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Src\Graphics\System32Render.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm.h">
       <Filter>Header Files\Pkgs</Filter>
     </ClInclude>
@@ -934,13 +928,13 @@
     <ClInclude Include="..\Src\OSD\ConsoleInput.h">
       <Filter>Header Files\OSD</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\OSD\RefreshRate.h">
+      <Filter>Header Files\OSD</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\OSD\Logger.h">
       <Filter>Header Files\OSD</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\OSD\Outputs.h">
-      <Filter>Header Files\OSD</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Src\OSD\RefreshRate.h">
       <Filter>Header Files\OSD</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\OSD\Thread.h">
@@ -1261,10 +1255,22 @@
     <ClInclude Include="..\Src\Model3\DriveBoard\Z80CTC.h">
       <Filter>Header Files\Model3\DriveBoard</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\Graphics\System32Render.h">
+      <Filter>Header Files\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\Graphics\Model1Render.h">
+      <Filter>Header Files\Graphics</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="..\Src\Debugger\ReadMe.txt">
       <Filter>Source Files\Debugger</Filter>
     </CustomBuild>
   </ItemGroup>
-</Project>
+  <ItemGroup>
+    <ResourceCompile Include="Supermodel.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="..\Resources\supermodel.ico" />
+  </ItemGroup>
+</Project>
