@@ -34,6 +34,7 @@ Experience your favorite arcade hits from Sega's classic polygon-era. **Supermod
   - [Save States and NVRAM](#save-states-and-nvram)
   - [Outputs](#outputs)
   - [Game-Specific Tips](#game-specific-tips)
+  - [ROM Patches](#rom-patches)
   - [System 32](#system-32)
   - [PRO-1000](#pro-1000)
 - [Configuration File](#configuration-file)
@@ -114,6 +115,7 @@ Extract the archive to a folder of your choice. It contains:
 | `wnaspi32.dll` (Windows only) | Connects PRO-1000 host programs to Supermodel. See [PRO-1000](#pro-1000). Not needed to play games. |
 | `Config/Games.xml` | Game and ROM set definitions |
 | `Config/Music.xml` | Music track definitions |
+| `Config/Overlays/` | Where your own ROM patches go. See [ROM Patches](#rom-patches). |
 | `Assets/` | Files such as the bitmap crosshairs |
 | `NVRAM/`, `Saves/` | Where NVRAM contents and save states are written |
 | `ROMs/` | A convenient place for your ROM sets, and where the GUI looks by default |
@@ -128,7 +130,7 @@ Extract the archive to a folder of your choice. It contains:
 Supermodel uses MAME-compatible ROM sets. It identifies a game from the checksums of the files inside its ZIP archive, so file names are not important. You must legally possess the ROM images of any game you run. To list every ROM set Supermodel recognizes:
 
 ```
-supermodel -print-games
+supermodel -list-games
 ```
 
 ### Running a Game
@@ -231,6 +233,69 @@ Each machine connects to the next, and the last connects back to the first. All 
 ### Game-Specific Tips
 
 > **TODO (Bart):** Migrate from `Docs/README.txt` section 9 (line 678): *Virtual-On Oratorio Tangram*, *Dirt Devils*, *Emergency Call Ambulance*, *Get Bass* / *Sega Bass Fishing*, *Magical Truck Adventure*, *Ski Champ*, *Spikeout*, *Spikeout Final Edition*, *Star Wars Trilogy*, *The Lost World*, *The Ocean Hunter*. Add Model 1 and Model 2 titles as needed.
+
+### ROM Patches
+
+Some games have optional changes to their program ROMs, called *patch sets*. Each one has a name and is on or off by default. `Config/Games.xml` defines these:
+
+| Game | Patch set | Default | What it does |
+|---|---|---|---|
+| `magtruck` (*Magical Truck Adventure*) | `region_change` | on | Lets you change the region. Turn it off to return to the Japan region. |
+| `scudau` (*Scud Race*) | `debug_menu` | off | Turns on the secret debug menu. |
+| `srally2` (*Sega Rally 2*) | `forest_course` | off | Adds the hidden FOREST course in PRACTICE mode. |
+
+A clone ROM set does not get the patch sets of its parent. To list the patch sets of all games, or of one game:
+
+```
+supermodel -list-patches
+supermodel -list-patches=srally2
+```
+
+#### Turning Patch Sets On and Off
+
+The `Patches` setting (`-patches` on the command line) lists only the changes to the defaults, separated by commas. `+name` or `name` turns a patch set on, and `-name` turns it off. Supermodel logs unknown names and ignores them. When the game loads, the log lists the patch sets that are active.
+
+```
+supermodel srally2.zip -patches=forest_course
+supermodel magtruck.zip -patches=-region_change
+```
+
+To keep a change, put it in the game's section of the [configuration file](#configuration-file):
+
+```ini
+[ srally2 ]
+Patches = +forest_course
+```
+
+The GUI shows the selected game's patch sets as checkboxes, with each description as a tooltip. To change them, turn on **Per game settings**. Otherwise, the checkboxes are disabled and show the patch sets that the game runs with.
+
+#### Adding Your Own Patches
+
+You can add patches to a game without changing `Games.xml`. Put them in an *overlay*: a file in `Config/Overlays/` (option `GameXMLOverlayDirectory`) that is named after the ROM set, for example `scudau.xml`. Name it after the ROM set, not the ZIP file, because one ZIP file can hold more than one ROM set. When a game starts, the log gives the overlay that Supermodel loaded, or the file name it looked for.
+
+An overlay uses the format of `Games.xml`, but Supermodel reads only the ROM patches from it. This example turns the *Scud Race* debug menu on by default:
+
+```xml
+<games>
+  <game name="scudau">
+    <roms>
+      <patches>
+        <patchset name="debug_menu" default="on" description="Secret debug menu">
+          <patch region="crom" bits="32" offset="0x199DE8" value="0x00050208"
+                 expect="0x0004F3D4" />
+        </patchset>
+      </patches>
+    </roms>
+  </game>
+</games>
+```
+
+- **`<patch>`:** writes `value` into the ROM region named by `region`, at the byte `offset`, with a size of 8, 16, 32 or 64 `bits`. The value is big-endian. Use the region names from the game's entry in `Games.xml`.
+- **`expect`:** optional. It gives the value that the ROM must contain before it is patched. If the ROM contains a different value, Supermodel ignores the patch, or the whole patch set if the patch is in one, and logs the value that it found. Use `expect` to prevent a patch from damaging a different ROM version.
+- **`<patchset>`:** a group of patches that can be turned on or off. `name` can contain only letters, digits and `_`. `default` is `on` or `off` (the default is `off`). `description` is shown by `-list-patches` and in the GUI. A patch set with the same name as one in `Games.xml` replaces it, and Supermodel logs a warning.
+- A `<patch>` that is not in a patch set is always applied.
+
+`Config/Overlays/DIR.txt` in the release has the same example.
 
 ### System 32
 
@@ -360,7 +425,7 @@ On Windows and macOS, Supermodel's folders are always in the working directory. 
 2. **`~/.supermodel/`**, if it exists. All of the folders are inside it, so the configuration file is `~/.supermodel/Config/Supermodel.ini`.
 3. **The XDG base directories.** The configuration goes to `~/.config/supermodel/Config/`, so the file is `~/.config/supermodel/Config/Supermodel.ini`. Everything else goes to `~/.local/share/supermodel/`: `NVRAM/`, `Saves/`, `ROMs/`, `Assets/` and so on. If `~/.config/supermodel` doesn't exist yet and `$XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/supermodel` is used instead. The same goes for `~/.local/share/supermodel` and `$XDG_DATA_HOME`.
 
-Supermodel creates the folders it needs and writes a default `Supermodel.ini`, but it doesn't copy any other files there. It reads `Games.xml` and `Music.xml` from the same `Config/` folder as `Supermodel.ini`, so with the second or third location, copy them there from the release. Otherwise, Supermodel won't recognize any games. Copy the contents of the release's `Assets/` folder to the `Assets/` folder there too. Alternatively, `-game-xml-file` can point to `Games.xml` wherever it is.
+Supermodel creates the folders it needs and writes a default `Supermodel.ini`, but it doesn't copy any other files there. It reads `Games.xml` and `Music.xml` from the same `Config/` folder as `Supermodel.ini`, so with the second or third location, copy them there from the release. Otherwise, Supermodel won't recognize any games. It looks for [overlays](#adding-your-own-patches) in the `Overlays/` folder inside the same `Config/` folder. Copy the contents of the release's `Assets/` folder to the `Assets/` folder there too. Alternatively, `-game-xml-file` can point to `Games.xml` wherever it is.
 
 Screenshots and log files are written to the working directory itself with the first location, and to `Screenshots/` and `Log/` folders with the others.
 
@@ -373,7 +438,7 @@ Each row is one option or setting, so most entries show both ways to set it. Not
 | Example row | Meaning |
 |---|---|
 | `-vsync`<br>`-no-vsync` and `VSync` | Available both ways |
-| `-print-games` and `—` | A command line action, with nothing to store in the configuration file |
+| `-list-games` and `—` | A command line action, with nothing to store in the configuration file |
 | `—` and `ROMDirectory` | Set only in the configuration file or the GUI |
 
 - **Command line:** options are case sensitive, and no spaces are allowed around `=`. Write `-ss=2`, not `-ss = 2`.
@@ -386,8 +451,10 @@ Each row is one option or setting, so most entries show both ways to set it. Not
 |---|---|---|---|
 | `-?`<br>`-h`<br>`-help`<br>`--help` | — | — | Print command line help and quit. |
 | `-version`<br>`--version` | — | — | Print the version and quit. |
-| `-print-games` | — | — | List all recognized ROM sets and quit. Not all of them are playable yet. |
+| `-list-games` | — | — | List all recognized ROM sets and quit. Not all of them are playable yet. |
+| `-list-patches`<br>`-list-patches=<romset>` | — | — | List the [ROM patch sets](#rom-patches) of all games, or of one game, and quit. |
 | `-game-xml-file=<file>` | `GameXMLFile` | `Config/Games.xml` | ROM set definition file. Global section only. |
+| `-game-xml-overlay-dir=<dir>` | `GameXMLOverlayDirectory` | `Config/Overlays` | Folder of [overlays](#adding-your-own-patches): files named `<romset>.xml` that add ROM patches to one game each. Global section only. |
 | `-log-output=<outputs>` | — | `Supermodel.log` | Comma-separated log destinations: `stdout`, `stderr`, `syslog`, or file names. |
 | `-log-level=<level>` | — | `info` | Logging threshold: `debug`, `info`, `error` or `all`. |
 
@@ -401,6 +468,7 @@ Each row is one option or setting, so most entries show both ways to set it. Not
 | `-ppc-frequency=<mhz>` | `PowerPCFrequency` | `0` | PowerPC frequency in MHz. `0` matches the hardware: 66 MHz for Step 1.0, 100 MHz for Step 1.5, and 166 MHz for Step 2.x. Higher values let games do more per frame but may slow Supermodel down. Lower values can improve performance but may cause timing problems. The GUI offers 0 to 200. *Model 3 and PRO-1000.* |
 | `-high-level-geometrizer`<br>`-no-high-level-geometrizer` | `HighLevelGeometrizer` | `true` | Simulate the video board's geometrizer (fast) instead of running its DSP programs (more accurate, slower). On Model 1, the low-level DSPs each get a thread if there are at least 4 CPU cores and `MultiThreaded` is on. *Model 1 and Model 2. On Model 2, only 2B games have the low-level option.* |
 | `-load-state=<file>` | `InitStateFile` | *(none)* | Load this save state after starting. |
+| `-patches=<list>` | `Patches` | *(none)* | Changes to the game's default [ROM patch sets](#rom-patches), separated by commas: `+name` or `name` turns one on, `-name` turns one off. Put it in the game's section. |
 | — | `ROMDirectory` | `ROMs/` | Folder where the GUI looks for `<romset>.zip`. Not used when a ROM set is given on the command line. |
 
 ### Video Options
