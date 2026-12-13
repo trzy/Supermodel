@@ -49,7 +49,7 @@ namespace RefreshRate
     if (valid == hz)
       s_warned = false;
     else if (!s_warned.exchange(true))
-      ErrorLog("RefreshRate=%g is not valid. Use 0 (the system's own rate) or %g to %g Hz. Using %g Hz.", hz, MIN_HZ, MAX_HZ, valid);
+      ErrorLog("A refresh rate of %g Hz is invalid. Must be 0 (emulated system native rate) or %g-%g Hz. Using %g Hz.", hz, MIN_HZ, MAX_HZ, valid);
     return valid;
   }
 }
