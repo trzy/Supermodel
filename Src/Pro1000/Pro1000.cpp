@@ -1606,6 +1606,9 @@ void CPro1000::RunFrame(void)
   timings.frameId++;
 }
 
+// Model 3's rate, not the real device's (60 Hz for VGA, see "Open Questions")
+static constexpr double REFRESH_RATE_HZ = 57.524160;
+
 void CPro1000::RunMainBoardFrame(void)
 {
   UINT32 start = GetTicks();
@@ -1616,7 +1619,7 @@ void CPro1000::RunMainBoardFrame(void)
    */
   unsigned mhz = m_config["PowerPCFrequency"].ValueAsDefault<unsigned>(0);
   unsigned ppcCycles    = (mhz ? mhz : PPC_FREQUENCY_MHZ) * 1000000;
-  unsigned frameCycles  = (unsigned)((float)ppcCycles / 57.524160f);
+  unsigned frameCycles  = (unsigned)((float)ppcCycles / (float)REFRESH_RATE_HZ);
   unsigned lineCycles   = frameCycles / 424;
   unsigned vBlankCycles = lineCycles * 40;
 
@@ -1856,6 +1859,11 @@ void CPro1000::Reset(void)
 const Game &CPro1000::GetGame() const
 {
   return m_game;
+}
+
+double CPro1000::GetNativeRefreshRateHz() const
+{
+  return REFRESH_RATE_HZ;
 }
 
 void CPro1000::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)

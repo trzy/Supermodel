@@ -386,6 +386,9 @@
     <ClCompile Include="..\Src\OSD\Outputs.cpp">
       <Filter>Source Files\OSD</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\OSD\RefreshRate.cpp">
+      <Filter>Source Files\OSD</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\OSD\SDL\Audio.cpp">
       <Filter>Source Files\OSD\SDL</Filter>
     </ClCompile>
@@ -935,6 +938,9 @@
       <Filter>Header Files\OSD</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\OSD\Outputs.h">
+      <Filter>Header Files\OSD</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\OSD\RefreshRate.h">
       <Filter>Header Files\OSD</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\OSD\Thread.h">

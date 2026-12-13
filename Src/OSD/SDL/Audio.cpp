@@ -62,10 +62,9 @@
 #include <cmath>
 #include <algorithm>
 
-// Model3 audio output is 44.1KHz 4-channel sound. The sound board sends one frame at a time: 1/refresh rate of a
-// second, which is 735 samples at 60 Hz and 766-767 at 57.524 Hz (at most 981, for 45 Hz).
+// Audio output is 44.1KHz 4-channel sound on all systems. The sound board sends one frame at a time: 1/refresh rate
+// of a second, which is 735 samples at 60 Hz and 766-767 at 57.524 Hz (at most 981, for 45 Hz).
 #define SAMPLE_RATE_M3     (44100)
-#define MODEL3_FPS         (57.524f)    // nominal frame length used for buffer bookkeeping
 
 #define MAX_INPUT_SAMPLES  (SAMPLE_RATE_M3 / 45 + 1)                // longest frame the sound board sends
 #define MAX_OUTPUT_SAMPLES (MAX_INPUT_SAMPLES + MAX_INPUT_SAMPLES / 100 + 2) // after rate control (at most +0.5%)
@@ -76,14 +75,16 @@
 Game::AudioTypes AudioType;
 int nbHostAudioChannels = NUM_CHANNELS_M3;   // Number of channels on host
 
-#define SAMPLES_PER_FRAME_M3  (INT32)(SAMPLE_RATE_M3 / MODEL3_FPS)
+// Fixed margin of about one frame (17 ms) kept between the play and write positions. It does not change with the
+// refresh rate: the length of each frame is the number of samples given to OutputAudio().
+#define GUARD_SAMPLES      (INT32)(SAMPLE_RATE_M3 / 57.524f)
 
 #define BYTES_PER_SAMPLE_M3   (NUM_CHANNELS_M3 * sizeof(INT16))
-#define BYTES_PER_FRAME_M3   (SAMPLES_PER_FRAME_M3 * BYTES_PER_SAMPLE_M3)
+#define GUARD_BYTES_M3        (GUARD_SAMPLES * BYTES_PER_SAMPLE_M3)
 
 
 static int bytes_per_sample_host = BYTES_PER_SAMPLE_M3;
-static int bytes_per_frame_host = BYTES_PER_FRAME_M3;
+static int guard_bytes_host = GUARD_BYTES_M3;
 
 // Balance percents for mixer
 float BalanceLeftRight = 0; // 0 mid balance, 100: left only,  -100:right only 
@@ -233,7 +234,7 @@ static void PlayCallback(void* data, Uint8* stream, int len)
         else if (underRunLoop)
         {
             // If loop, then move play position back to beginning of data in buffer
-            playPos = adjWritePos + bytes_per_frame_host;
+            playPos = adjWritePos + guard_bytes_host;
 
             // Check if play position has moved past end of buffer
             if (playPos >= audioBufferSize)
@@ -523,7 +524,7 @@ Result OpenAudio(const Util::Config::Node& config)
     }
 
     bytes_per_sample_host = (nbHostAudioChannels * sizeof(INT16));
-    bytes_per_frame_host =  (SAMPLES_PER_FRAME_M3 * bytes_per_sample_host);
+    guard_bytes_host = GUARD_SAMPLES * bytes_per_sample_host;
 
 
     // Create audio buffer
@@ -533,7 +534,7 @@ Result OpenAudio(const Util::Config::Node& config)
     }
     audioBufferSize = bufferSize;
 
-    int minBufferSize = 3 * bytes_per_frame_host;
+    int minBufferSize = 3 * guard_bytes_host;
     audioBufferSize = std::max<int>(minBufferSize, audioBufferSize);
     audioBuffer = new(std::nothrow) INT8[audioBufferSize];
     if (audioBuffer == NULL) {
@@ -544,7 +545,7 @@ Result OpenAudio(const Util::Config::Node& config)
 
     // Amount of audio to keep queued. The rest of the buffer is headroom for slow frames.
     targetFillBytes = ((SAMPLE_RATE_M3 * targetLatencyMs) / 1000) * bytes_per_sample_host;
-    targetFillBytes = std::min<UINT32>(targetFillBytes, audioBufferSize - 3 * bytes_per_frame_host);
+    targetFillBytes = std::min<UINT32>(targetFillBytes, audioBufferSize - 3 * guard_bytes_host);
 
     // Set initial play position to be beginning of buffer and initial write position the target amount ahead of it
     playPos = 0;
@@ -662,7 +663,7 @@ bool OutputAudio(unsigned numSamples, const float* leftFrontBuffer, const float*
     UINT32 numBytes = numSamples * bytes_per_sample_host;
 
     // Get end of current play region (writing must occur past this point)
-    UINT32 playEndPos = playPos + bytes_per_frame_host;
+    UINT32 playEndPos = playPos + guard_bytes_host;
 
     // Undo any wrap-around of the write position that may have occurred to create following ordering: playPos < playEndPos < writePos
     if (playEndPos > writePos && writeWrapped)
@@ -687,7 +688,7 @@ bool OutputAudio(unsigned numSamples, const float* leftFrontBuffer, const float*
 		else if (underRunLoop)
 		{
             // If loop, then move play position back to beginning of data in buffer
-            playPos = writePos + numBytes + bytes_per_frame_host;
+            playPos = writePos + numBytes + guard_bytes_host;
 
             // Check if play position has moved past end of buffer
             if (playPos >= audioBufferSize)

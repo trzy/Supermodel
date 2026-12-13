@@ -111,6 +111,11 @@ public:
     return m_game;
   }
 
+  double GetNativeRefreshRateHz(void) const override
+  {
+    return 57.524160;   // Model 3
+  }
+
   void AttachRenderers(IRender2D *render2D, IRender3D *render3D, SuperAA* superAA) override
   {
     m_tileGen.AttachRenderer(dynamic_cast<CRender2D *>(render2D));

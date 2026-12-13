@@ -135,6 +135,16 @@ public:
   virtual const Game &GetGame(void) const = 0;
 
   /*
+   * GetNativeRefreshRateHz(void):
+   *
+   * Returns:
+   *    The refresh rate of the emulated system's display, in Hz: the rate at
+   *    which RunFrame() runs in real time. It does not read the RefreshRate
+   *    setting. It can be called before Init().
+   */
+  virtual double GetNativeRefreshRateHz(void) const = 0;
+
+  /*
    * AttachRenderers(Render2DPtr, Render3DPtr):
    *
    * Attaches the renderers to the appropriate device objects. Call it after

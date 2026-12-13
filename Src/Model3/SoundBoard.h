@@ -175,7 +175,7 @@ public:
 	Result Init(const UINT8 *soundROMPtr, const UINT8 *sampleROMPtr);
 
 	/*
-	 * CSoundBoard(config):
+	 * CSoundBoard(config, nativeRefreshHz):
 	 * ~CSoundBoard(void):
 	 *
 	 * Constructor and destructor.
@@ -183,8 +183,9 @@ public:
    * Paramters:
    *    config  Run-time configuration. The reference should be held because
    *            this changes at run-time.
+   *    nativeRefreshHz  The system's own refresh rate (RefreshRate = 0).
 	 */
-	CSoundBoard(const Util::Config::Node &config);
+	CSoundBoard(const Util::Config::Node &config, double nativeRefreshHz);
 	~CSoundBoard(void);
 	
 private:
@@ -194,6 +195,7 @@ private:
 	
 	// Config
 	const Util::Config::Node &m_config;
+	const double m_nativeRefreshHz;
 
 	// Digital Sound Board
 	CDSB		*DSB;

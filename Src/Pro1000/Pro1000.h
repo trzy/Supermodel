@@ -80,6 +80,7 @@ public:
   void RenderFrame(void) override;
   void Reset(void) override;
   const Game &GetGame(void) const override;
+  double GetNativeRefreshRateHz(void) const override;
   void AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA) override;
   Result Init(const Game &game, const ROMSet &rom_set) override;
 
