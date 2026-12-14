@@ -278,6 +278,7 @@ void CNamcoS22::DSPRAM16Write(unsigned offset, uint16_t data)
   default: break;
   }
   w = uint32_t(hi) << 16 | lo;
+  PolygonRAMWritten(offset);
 }
 
 // The point ROM, and the point RAM above it
@@ -365,13 +366,17 @@ void CNamcoS22::CMasterDSPBus::DataWrite(uint16_t addr, uint16_t data)
     b.m_masterDataRAM[addr - 0x1000] = data;
 }
 
-// The PDP's own commands (MAME's pdp_handle_commands): moves between the
-// polygon RAM and the point RAM, followed until a "goto self"; the render
-// commands themselves are parsed by the slave simulation
+// The PDP: it follows the display list (its own commands move data between the
+// polygon RAM and the point RAM; the render commands themselves are parsed by the
+// slave simulation, so they're skipped here). The master DSP adds to the list as
+// the PDP goes: it ends what it has written with a "goto self", where the PDP waits
+// until the DSP changes that goto to go on (PolygonRAMWritten)
 void CNamcoS22::PDPCommands(uint16_t offs)
 {
   auto rd = [this](uint32_t a) { return m_polygonRAM[a & 0x7FFF]; };
   auto wr = [this](uint32_t a, uint32_t d) { m_polygonRAM[a & 0x7FFF] = uint32_t(Signed24(d)); };
+  m_pdpWaiting = false;
+  m_pdpRunning = true;
   for (int guard = 0; guard < 0x8000; guard++)
   {
     offs &= 0x7FFF;
@@ -398,7 +403,12 @@ void CNamcoS22::PDPCommands(uint16_t offs)
       while (n--)
         wr(dst++, rd(src++));
       break;
-    case 0xFFF8:    // (unknown: one word)
+    case 0xFFF8:    // the point address of FFF9's table
+      m_pdpTable = rd(offs++) & 0xFFFFFF;
+      break;
+    case 0xFFF9:    // vertices, each to every place it's used in the point RAM
+      PDPScatter(offs);
+      break;
     case 0xFFFE:    // (unknown: one word, usually 400 or 0)
       offs++;
       break;
@@ -426,15 +436,77 @@ void CNamcoS22::PDPCommands(uint16_t offs)
       n = rd(offs++) & 0xFFFF;
       offs = uint16_t(offs + n);
       break;
-    case 0xFFFF:    // goto (a goto to itself ends the list)
+    case 0xFFFF:    // goto (a goto to itself: wait there)
       offs = uint16_t(rd(offs) & 0x7FFF);
       if (offs == start)
+      {
+        m_pdpWaiting = true;
+        m_pdpWaitAt = start;
+        m_pdpRunning = false;
         return;
+      }
       break;
-    default:        // (FFF9 and anything else: unknown, stop)
-      return;
+    default:        // a render command (code, length, data): skipped; anything else stops it
+      n = rd(offs) & 0xFFFF;
+      if (cmd >= 0xFFF0 || (n != 0x15 && n != 0x10 && n != 0x0A && n != 0x0D))
+      {
+        m_pdpRunning = false;
+        return;
+      }
+      offs = uint16_t(offs + 1 + n);
+      break;
     }
   }
+  m_pdpRunning = false;
+}
+
+// FFF9 (Alpine Racer 2's title: the logo's mesh between two shapes): FFF9, fields
+// (bits 0-3, and again in 4-7), count, then that many vertices. A vertex has, for each
+// field: bit 0, 1 word (brightness); bit 1, 2 (u, v); bit 2, 3 (x, y, z); bit 3, 3.
+// FFF8's table has, for each vertex, the number of places it's used and then, for each
+// field, that many point addresses (a quad's word for the corner's brightness, its
+// u and v, its x, y and z)
+void CNamcoS22::PDPScatter(uint16_t &offs)
+{
+  auto rd = [this](uint32_t a) { return m_polygonRAM[a & 0x7FFF]; };
+  static const int fieldWords[4] = { 1, 2, 3, 3 };
+  const unsigned fields = rd(offs++) & 0xF;
+  unsigned n = rd(offs++) & 0xFFFF;
+  while (n--)
+  {
+    const uint32_t uses = uint32_t(PointRead(m_pdpTable++)) & 0xFFFF;
+    for (int f = 0; f < 4; f++)
+    {
+      if (!BIT(fields, f))
+        continue;
+      for (uint32_t i = 0; i < uses; i++)
+      {
+        const uint32_t dst = uint32_t(PointRead(m_pdpTable++));
+        for (int w = 0; w < fieldWords[f]; w++)
+        {
+          const uint32_t value = rd(offs + w) & 0xFFFF;
+          const uint32_t old = uint32_t(PointRead(dst + w)) & 0xFFFFFF;
+          if (f == 0)   // (brightness: bits 16-23)
+            PointWrite(dst, (old & 0x00FFFF) | (value & 0xFF) << 16);
+          else if (f == 1)   // (u and v: bits 0-15)
+            PointWrite(dst + w, (old & 0xFF0000) | value);
+          else
+            PointWrite(dst + w, uint32_t(int32_t(int16_t(value))));
+        }
+      }
+      offs = uint16_t(offs + fieldWords[f]);
+    }
+  }
+}
+
+// A write to the polygon RAM: the PDP goes on if it was waiting on that goto
+void CNamcoS22::PolygonRAMWritten(unsigned offset)
+{
+  offset &= 0x7FFF;
+  if (!m_super || !m_pdpWaiting || m_pdpRunning || offset != ((m_pdpWaitAt + 1u) & 0x7FFF))
+    return;
+  if ((m_polygonRAM[offset] & 0x7FFF) != m_pdpWaitAt)
+    PDPCommands(m_pdpWaitAt);
 }
 
 uint16_t CNamcoS22::CMasterDSPBus::IORead(unsigned port)
@@ -781,6 +853,7 @@ void CNamcoS22::WriteLong(uint32_t addr, uint32_t data, uint32_t mask)
     }
     uint32_t &w = m_polygonRAM[(addr >> 2) & 0x7FFF];
     w = (w & ~mask) | (data & mask);
+    PolygonRAMWritten((addr >> 2) & 0x7FFF);
   }
   else if (addr >= 0x90010000 && addr < 0x90018000)
     PutBE32(&m_czRAM[addr & 0x7FFF], data, mask);
@@ -1011,6 +1084,7 @@ void CNamcoS22::WriteLongSuper(uint32_t addr, uint32_t data, uint32_t mask)
     }
     uint32_t &w = m_polygonRAM[(addr >> 2) & 0x7FFF];
     w = (w & ~mask) | (data & mask);
+    PolygonRAMWritten((addr >> 2) & 0x7FFF);
   }
   else if (addr >= 0xE00000 && addr < 0xE40000)
     PutBE32(&m_workRAM[addr - 0xE00000], data, mask);
@@ -2023,6 +2097,9 @@ void CNamcoS22::Reset(void)
   m_masterOn = m_slaveOn = false;
   m_dspIRQEnabled = false;
   m_dspMasterBioz = 0;
+  m_pdpWaiting = false;
+  m_pdpRunning = false;
+  m_pdpTable = 0;
   m_uploadState = UPLOAD_READY;
   m_masterFrac = m_slaveFrac = 0.0;
   m_serialClock = int64_t(DSP_HZ / SERIAL_HZ);
@@ -2105,6 +2182,9 @@ void CNamcoS22::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_pdpBase);
   SaveState->Write(m_pdpFrame);
   SaveState->Write(m_pdpRenderDone);
+  SaveState->Write(m_pdpWaiting);
+  SaveState->Write(m_pdpWaitAt);
+  SaveState->Write(m_pdpTable);
   SaveState->Write(m_renderRefresh);
   SaveState->Write(m_serialSlaveToMasterNext);
   SaveState->Write(m_serialSlaveToMasterCurrent);
@@ -2216,6 +2296,10 @@ void CNamcoS22::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_pdpBase);
   SaveState->Read(m_pdpFrame);
   SaveState->Read(m_pdpRenderDone);
+  SaveState->Read(m_pdpWaiting);
+  SaveState->Read(m_pdpWaitAt);
+  SaveState->Read(m_pdpTable);
+  m_pdpRunning = false;
   SaveState->Read(m_renderRefresh);
   SaveState->Read(m_serialSlaveToMasterNext);
   SaveState->Read(m_serialSlaveToMasterCurrent);
@@ -2447,7 +2531,6 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
   polyMemory.czRAM = m_czRAM.data();
   polyMemory.paletteRAM = m_paletteRAM.data();
   polyMemory.pointRead = [this](uint32_t addr) { return PointRead(addr); };
-  polyMemory.pdpCommands = [this](uint16_t offs) { PDPCommands(offs); };
   if (m_super)
   {
     polyMemory.super = true;

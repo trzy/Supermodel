@@ -49,8 +49,7 @@ namespace NamcoS22
       const uint8_t *czRAM = nullptr;         // the depth cueing tables, in the 68020's byte order
       const uint8_t *paletteRAM = nullptr;    // red, green, blue planes of 0x8000
       std::function<int32_t(uint32_t)> pointRead;   // the point ROM/RAM (24 bits, sign-extended)
-      std::function<void(uint16_t)> pdpCommands;    // the PDP's own commands, from a display list address
-      bool alpineRacer2 = false;              // Alpine Racer 2: FFF8 entries in the list run PDP commands
+      bool alpineRacer2 = false;              // Alpine Racer 2: FFF8 entries in the list (PDP commands) skipped
       bool remapTiles = false;                // Ridge Racer, Ridge Racer 2, Ace Driver, Cyber Commando
 
       // Super System 22

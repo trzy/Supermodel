@@ -713,11 +713,10 @@ namespace NamcoS22
       const uint16_t code = uint16_t(ram[index & 0x7FFF]);
       const uint16_t len = uint16_t(ram[(index + 1) & 0x7FFF]);
       index += 2;
-      // Alpine Racer 2's title screen changes the point RAM from its list
-      // (MAME's hack: run the commands, then skip past them)
-      if (m_mem.alpineRacer2 && code == 0xFFF8 && m_mem.pdpCommands)
+      // Alpine Racer 2's title screen: PDP commands (run by the PDP as the list was
+      // built) in the list; skipped (MAME's hack)
+      if (m_mem.alpineRacer2 && code == 0xFFF8)
       {
-        m_mem.pdpCommands(uint16_t(index - 2));
         index += 0x56;
         continue;
       }

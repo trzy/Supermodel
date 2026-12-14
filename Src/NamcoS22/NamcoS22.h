@@ -165,6 +165,8 @@ private:
   int32_t PointRead(uint32_t offs) const;
   void PointWrite(uint32_t offs, uint32_t data);
   void PDPCommands(uint16_t offs);
+  void PDPScatter(uint16_t &offs);
+  void PolygonRAMWritten(unsigned offset);
   void UploadToSlave(uint16_t data);
   void RunDSPs();
 
@@ -346,6 +348,12 @@ private:
   uint16_t m_pdpBase = 0;
   uint64_t m_pdpFrame = 0;
   bool     m_pdpRenderDone = false;
+  // The PDP waits on a "goto self" until its target is changed (the master DSP adds to
+  // the list as the PDP goes)
+  bool     m_pdpWaiting = false;
+  uint16_t m_pdpWaitAt = 0;               // (the goto's address)
+  bool     m_pdpRunning = false;
+  uint32_t m_pdpTable = 0;                // (FFF8: the point address of FFF9's destinations)
   bool     m_renderRefresh = false;       // (the master's port 8 written: a new frame of direct quads)
   uint16_t m_serialSlaveToMasterNext = 0, m_serialSlaveToMasterCurrent = 0;
   unsigned m_renderBufSize = 0;
