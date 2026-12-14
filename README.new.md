@@ -3,7 +3,7 @@
 
 <p align="center">
   <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/VF_1.gif?raw=true" width="375" height="250" /> <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Daytona_2.gif?raw=true" width="375" height="250" />
-  <img src="Docs/Images/StarWars.gif" width="525" /> <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Bayou_1.gif?raw=true" width="375" height="250" />
+  <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/SWT_1.gif?raw=true" width="375" height="250" /> <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Bayou_1.gif?raw=true" width="375" height="250" />
 </p>
 
 <p align="center">
@@ -158,17 +158,22 @@ start buttons. To access the service menu, press **6** (test button). To navigat
 
 Some network-capable games, such as many Model 3 racing games, will display a network board error:
 
-> **TODO (Bart):** Add image.
-
 <p align="center">
-  <img src="Docs/Images/Daytona2_1.gif" alt="Network board error">
+  <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Daytona2_Network_Board_Error.png?raw=true" alt="Network board error">
 </p>
 
-Press the test button (**6**) to enter the service menu. Navigate with the service button (**5**) to *Game Assignments* and press test (**6**) to enter this menu. Test always toggles settings or enters menus, service navigates. 
+Press the test button (**6**) to enter the service menu. Navigate with the service button (**5**) to *Game Assignments* and press test (**6**) to enter this menu. Test always toggles settings or enters menus, service navigates.
 
-> **TODO (Bart):** Add image.
+<p align="center">
+  <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Daytona2_Test_Menu.png?raw=true" alt="Test menu">
+</p>
 
 Change *Link ID* from *Master* to *Single* using the test button (**6**). Then, make sure to navigate to *Exit* in both menus to ensure the changes are saved. Now the game should boot to attract mode and you can coin up (**3**) and press Start (**1**) to play.
+
+<p align="center">
+  <img src="https://github.com/trzy/Supermodel/blob/readme-assets/Docs/Images/Daytona2_Game_Assignments_Single.png?raw=true" alt="Game assignments menu with Link ID set to Single">
+</p>
+
 
 ### Where Files Live
 
