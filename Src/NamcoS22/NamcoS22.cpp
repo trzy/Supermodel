@@ -499,13 +499,15 @@ void CNamcoS22::PDPScatter(uint16_t &offs)
   }
 }
 
-// A write to the polygon RAM: the PDP goes on if it was waiting on that goto
+// A write to the polygon RAM: the PDP goes on if it was waiting on that goto and it now goes somewhere
+// else. If the goto itself was overwritten, the list is being rebuilt (the DSP tests do this) and the
+// next PDP start runs it.
 void CNamcoS22::PolygonRAMWritten(unsigned offset)
 {
   offset &= 0x7FFF;
   if (!m_super || !m_pdpWaiting || m_pdpRunning || offset != ((m_pdpWaitAt + 1u) & 0x7FFF))
     return;
-  if ((m_polygonRAM[offset] & 0x7FFF) != m_pdpWaitAt)
+  if ((m_polygonRAM[m_pdpWaitAt] & 0xFFFF) == 0xFFFF && (m_polygonRAM[offset] & 0x7FFF) != m_pdpWaitAt)
     PDPCommands(m_pdpWaitAt);
 }
 
