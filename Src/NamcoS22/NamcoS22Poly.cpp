@@ -53,30 +53,13 @@ namespace NamcoS22
 
     /*
      * Super 22's mixer compares a sprite's depth with the polygons' at each
-     * pixel at a lower precision than the 21-bit depths: as a float with a
-     * 7-bit mantissa (and so presumably 5-bit exponent, 3 priority bits on
-     * top), the polygon's rounded down and the sprite's up, a tie going to the
-     * polygon. So a sprite has to be about 1-2 steps (0.4-1.6 %) nearer to be
-     * in front. Not documented: it fits Time Crisis's attract against PCB
-     * footage (the tower explosion, where fireballs 1720 nearer than a wall at
-     * depth 453000 stay behind it and 4000 nearer go in front, and the hero
-     * in the fire, at depth 11600) and Dirt Dash's dust; exact compares
-     * (MAME's) and fixed offsets don't.
+     * pixel exactly: the 3 priority bits and the 21-bit depth, a tie going to
+     * the polygon. The video test's PRIORITY screen shows it on PCB: direct
+     * polygons and sprites whose depths differ by 1 still go in the right
+     * order. (3D polygons' depths are a little nearer than MAME's formula,
+     * see SimulateSlave's depth.)
      */
-    uint32_t MixerDepth(uint32_t depth, bool roundUp)
-    {
-      const int mantissaBits = 7;
-      uint32_t v = depth & 0x1FFFFF;
-      int exponent = 0;
-      for (uint32_t t = v; t > 1; t >>= 1)
-        exponent++;
-      if (exponent > mantissaBits)
-      {
-        const uint32_t step = 1u << (exponent - mantissaBits);
-        v = roundUp ? std::min((v + step - 1) & ~(step - 1), 0x1FFFFFu) : v & ~(step - 1);
-      }
-      return (depth & 0xE00000) | v;
-    }
+    inline uint32_t MixerDepth(uint32_t depth) { return depth & 0xFFFFFF; }
     inline int32_t Signed12(int32_t v) { return int32_t(uint32_t(v) << 20) >> 20; }
     inline int32_t Signed18(int32_t v) { return int32_t(uint32_t(v) << 14) >> 14; }
     inline int32_t Signed24(int32_t v) { return int32_t(uint32_t(v) << 8) >> 8; }
@@ -475,6 +458,16 @@ namespace NamcoS22
       absolutePriority += (m_objectShift & 0x1C0000) >> 18;
     }
     zsort = std::clamp(zsort, 0, 0x1FFFFF);
+    // The depth the render chips give a 3D polygon (not emulated: the formula
+    // above is MAME's guess) is about 1/128 nearer than this. Not documented:
+    // it fits Time Crisis's attract against PCB footage (the tower explosion,
+    // where fireballs 1720 nearer than a wall at depth 453000 stay behind it
+    // and 4000 nearer go in front; the hero in the fire) with the mixer's
+    // exact compare. Direct polygons don't go through the render chips' depth,
+    // and the video test's PRIORITY screen shows theirs exact. (Only seen on
+    // Super 22, which has the sprites to compare with.)
+    if (m_mem.super)
+      zsort = int(int64_t(zsort) * 128 / 129);
     absolutePriority &= 7;
     zsort |= absolutePriority << 21;
 
@@ -935,7 +928,7 @@ namespace NamcoS22
     const int invFade = st.invFade, invAlpha = st.invAlpha, alphaPen = st.alphaPen;
     const bool polyFade = st.polyFade, alphaEnabled = st.alphaEnabled;
     const uint32_t fadeColor = st.fadeColor, polyColor = st.polyColor;
-    const uint32_t polyDepth = MixerDepth(q.zsort, false);
+    const uint32_t polyDepth = MixerDepth(q.zsort);
     if (!st.spotLight)
       spotLight = nullptr;
     ScanConvert(clipv, numVerts, clipLeft, clipRight, clipTop, clipBottom,
@@ -1037,7 +1030,7 @@ namespace NamcoS22
       std::sort(sprites.begin(), sprites.end(), [](const Quad *a, const Quad *b) { return a->sprite > b->sprite; });
       // the sprite layer: all the sprites, the first in the list on top
       for (const Quad *q: sprites)
-        DrawSprite(m_sprites[size_t(q->sprite)], mix, MixerDepth(q->zsort, true));
+        DrawSprite(m_sprites[size_t(q->sprite)], mix, MixerDepth(q->zsort));
       // their pixels of one priority class mixed in where nearer than the polygons
       auto mixSprites = [&](int spriteClass)
       {
@@ -1432,7 +1425,7 @@ namespace NamcoS22
         if (super)
           gv.data[2] |= 1u << 24 | (st.alphaEnabled ? 1u << 25 : 0) | (st.invFade != 0xFF ? 1u << 26 : 0) | (st.polyFade ? 1u << 27 : 0) |
                         (st.spotLight ? 1u << 28 : 0);
-        gv.data[3] = super ? MixerDepth(q.zsort, false) : 0;
+        gv.data[3] = super ? MixerDepth(q.zsort) : 0;
         for (int i = 0; i < 4; i++)
         {
           const Vertex &p = q.v[i];
@@ -1463,7 +1456,7 @@ namespace NamcoS22
       gpu.overTextStart = gpu.spriteStart;
     std::sort(sprites.begin(), sprites.end(), [](const Quad *a, const Quad *b) { return a->sprite > b->sprite; });
     for (const Quad *q: sprites)
-      AddGPUSprite(gpu, m_sprites[size_t(q->sprite)], mix, MixerDepth(q->zsort, true));
+      AddGPUSprite(gpu, m_sprites[size_t(q->sprite)], mix, MixerDepth(q->zsort));
     gpu.pens = m_pens;
     gpu.textile = m_mem.textile;
     gpu.tilemap = m_tileCombined.data();
