@@ -352,7 +352,6 @@ private:
   // the list as the PDP goes)
   bool     m_pdpWaiting = false;
   uint16_t m_pdpWaitAt = 0;               // (the goto's address)
-  bool     m_pdpRunning = false;
   uint32_t m_pdpTable = 0;                // (FFF8: the point address of FFF9's destinations)
   bool     m_renderRefresh = false;       // (the master's port 8 written: a new frame of direct quads)
   uint16_t m_serialSlaveToMasterNext = 0, m_serialSlaveToMasterCurrent = 0;

@@ -376,7 +376,6 @@ void CNamcoS22::PDPCommands(uint16_t offs)
   auto rd = [this](uint32_t a) { return m_polygonRAM[a & 0x7FFF]; };
   auto wr = [this](uint32_t a, uint32_t d) { m_polygonRAM[a & 0x7FFF] = uint32_t(Signed24(d)); };
   m_pdpWaiting = false;
-  m_pdpRunning = true;
   for (int guard = 0; guard < 0x8000; guard++)
   {
     offs &= 0x7FFF;
@@ -442,22 +441,17 @@ void CNamcoS22::PDPCommands(uint16_t offs)
       {
         m_pdpWaiting = true;
         m_pdpWaitAt = start;
-        m_pdpRunning = false;
         return;
       }
       break;
     default:        // a render command (code, length, data): skipped; anything else stops it
       n = rd(offs) & 0xFFFF;
       if (cmd >= 0xFFF0 || (n != 0x15 && n != 0x10 && n != 0x0A && n != 0x0D))
-      {
-        m_pdpRunning = false;
         return;
-      }
       offs = uint16_t(offs + 1 + n);
       break;
     }
   }
-  m_pdpRunning = false;
 }
 
 // FFF9 (Alpine Racer 2's title: the logo's mesh between two shapes): FFF9, fields
@@ -469,7 +463,7 @@ void CNamcoS22::PDPCommands(uint16_t offs)
 void CNamcoS22::PDPScatter(uint16_t &offs)
 {
   auto rd = [this](uint32_t a) { return m_polygonRAM[a & 0x7FFF]; };
-  static const int fieldWords[4] = { 1, 2, 3, 3 };
+  static constexpr int fieldWords[4] = { 1, 2, 3, 3 };
   const unsigned fields = rd(offs++) & 0xF;
   unsigned n = rd(offs++) & 0xFFFF;
   while (n--)
@@ -500,14 +494,19 @@ void CNamcoS22::PDPScatter(uint16_t &offs)
 }
 
 // A write to the polygon RAM: the PDP goes on if it was waiting on that goto and it now goes somewhere
-// else. If the goto itself was overwritten, the list is being rebuilt (the DSP tests do this) and the
-// next PDP start runs it.
+// else. If the goto itself is overwritten, the list is being rebuilt (the DSP tests do this): the wait
+// ends, and the next PDP start runs it.
 void CNamcoS22::PolygonRAMWritten(unsigned offset)
 {
   offset &= 0x7FFF;
-  if (!m_super || !m_pdpWaiting || m_pdpRunning || offset != ((m_pdpWaitAt + 1u) & 0x7FFF))
+  if (!m_pdpWaiting)
     return;
-  if ((m_polygonRAM[m_pdpWaitAt] & 0xFFFF) == 0xFFFF && (m_polygonRAM[offset] & 0x7FFF) != m_pdpWaitAt)
+  if (offset == m_pdpWaitAt)
+  {
+    if ((m_polygonRAM[offset] & 0xFFFF) != 0xFFFF)
+      m_pdpWaiting = false;
+  }
+  else if (offset == ((m_pdpWaitAt + 1u) & 0x7FFF) && (m_polygonRAM[offset] & 0x7FFF) != m_pdpWaitAt)
     PDPCommands(m_pdpWaitAt);
 }
 
@@ -2100,7 +2099,6 @@ void CNamcoS22::Reset(void)
   m_dspIRQEnabled = false;
   m_dspMasterBioz = 0;
   m_pdpWaiting = false;
-  m_pdpRunning = false;
   m_pdpTable = 0;
   m_uploadState = UPLOAD_READY;
   m_masterFrac = m_slaveFrac = 0.0;
@@ -2303,7 +2301,6 @@ void CNamcoS22::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_pdpWaiting);
   SaveState->Read(m_pdpWaitAt);
   SaveState->Read(m_pdpTable);
-  m_pdpRunning = false;
   SaveState->Read(m_renderRefresh);
   SaveState->Read(m_serialSlaveToMasterNext);
   SaveState->Read(m_serialSlaveToMasterCurrent);
