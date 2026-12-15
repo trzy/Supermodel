@@ -1032,21 +1032,34 @@ namespace NamcoS22
       m_spritePri.assign(n, 0);
       std::vector<const Quad *> sprites;
       for (const Quad &q: m_scene)
-      {
         if (q.sprite >= 0)
           sprites.push_back(&q);
-        else
-          DrawQuad(q, image, pri, &mix, spotLight);
-      }
       std::sort(sprites.begin(), sprites.end(), [](const Quad *a, const Quad *b) { return a->sprite > b->sprite; });
+      // the sprite layer: all the sprites, the first in the list on top
       for (const Quad *q: sprites)
         DrawSprite(m_sprites[size_t(q->sprite)], mix, MixerDepth(q->zsort, true));
-      for (size_t i = 0; i < n; i++)
+      // their pixels of one priority class mixed in where nearer than the polygons
+      auto mixSprites = [&](int spriteClass)
       {
-        if (!m_spritePri[i] || m_spriteDepth[i] >= m_polyDepth[i])
-          continue;
-        image[i] = m_spriteAlpha[i] != 0xFF ? Blend(m_spriteRGB[i], image[i], m_spriteAlpha[i]) : m_spriteRGB[i];
-        pri[i] = uint8_t((pri[i] & ~1) | (m_spritePri[i] & 3));
+        for (size_t i = 0; i < n; i++)
+        {
+          if (!m_spritePri[i] || (m_spritePri[i] & 1) != spriteClass || m_spriteDepth[i] >= m_polyDepth[i])
+            continue;
+          image[i] = m_spriteAlpha[i] != 0xFF ? Blend(m_spriteRGB[i], image[i], m_spriteAlpha[i]) : m_spriteRGB[i];
+          pri[i] = uint8_t((pri[i] & ~1) | (m_spritePri[i] & 3));
+        }
+      };
+      // the polygons and sprites under the text layer, by depth; then the ones
+      // over it, by depth among themselves, over all of those (a translucent
+      // polygon over the text layer blends with a sprite under it, as the
+      // video test's screen #04 on a PCB)
+      for (int overText = 0; overText < 2; overText++)
+      {
+        m_polyDepth.assign(n, 0xFFFFFFFF);
+        for (const Quad &q: m_scene)
+          if (q.sprite < 0 && ((q.cmode & 7) == 1 ? 1 : 0) == overText)
+            DrawQuad(q, image, pri, &mix, spotLight);
+        mixSprites(overText);
       }
     }
     else
@@ -1383,59 +1396,71 @@ namespace NamcoS22
       mix = ReadSuperMixer();
     }
     std::vector<const Quad *> sprites;
-    for (const Quad &q: m_scene)
+    // Super 22: the polygons under the text layer, then the ones over it (as Render()'s)
+    gpu.priorityClasses = super;
+    for (int overText = 0; overText < (super ? 2 : 1); overText++)
     {
-      if (q.sprite >= 0)
+      if (overText)
+        gpu.overTextStart = gpu.vertices.size();
+      for (const Quad &q: m_scene)
       {
-        sprites.push_back(&q);
-        continue;
-      }
-      const QuadState st = GetQuadState(q, super ? &mix : nullptr);
-      if (st.clipLeft > st.clipRight || st.clipTop > st.clipBottom)
-        continue;
-      bool anyInFront = q.direct;
-      for (int i = 0; i < 4 && !anyInFront; i++)
-        anyInFront = q.v[i].z >= 0.00001f;
-      if (!anyInFront)
-        continue;
-      GPUVertex gv;
-      gv.clip[0] = WideLeft(st.clipLeft);
-      gv.clip[1] = float(st.clipTop);
-      gv.clip[2] = WideRight(st.clipRight);
-      gv.clip[3] = float(st.clipBottom);
-      gv.data[0] = uint32_t(st.penBase & 0x7FFF) | uint32_t(st.penShift) << 16 | uint32_t(st.penMask) << 20 |
-                   (st.texture ? 1u << 28 : 0) | (st.shade ? 1u << 29 : 0) | ((st.prioverchar & 1) ? 1u << 30 : 0);
-      gv.data[1] = uint32_t(st.bank & 0xFFFF) | uint32_t(st.invFog & 0xFF) << 16 | uint32_t(st.invAlpha & 0xFF) << 24;
-      gv.data[2] = st.fogColor & 0xFFFFFF;
-      if (super)
-        gv.data[2] |= 1u << 24 | (st.alphaEnabled ? 1u << 25 : 0) | (st.invFade != 0xFF ? 1u << 26 : 0) | (st.polyFade ? 1u << 27 : 0) |
-                      (st.spotLight ? 1u << 28 : 0);
-      gv.data[3] = super ? MixerDepth(q.zsort, false) : 0;
-      for (int i = 0; i < 4; i++)
-      {
-        const Vertex &p = q.v[i];
-        if (q.direct)
+        if (q.sprite >= 0)
         {
-          // native position given, z is 1/z
-          const float w = p.z != 0.0f ? 1.0f / p.z : 1.0e30f;
-          gv.x = (float(st.cx) + p.x) * w;
-          gv.y = (float(st.cy) - p.y) * w;
-          gv.w = w;
+          if (!overText)
+            sprites.push_back(&q);
+          continue;
         }
-        else
+        if (super && ((q.cmode & 7) == 1 ? 1 : 0) != overText)
+          continue;
+        const QuadState st = GetQuadState(q, super ? &mix : nullptr);
+        if (st.clipLeft > st.clipRight || st.clipTop > st.clipBottom)
+          continue;
+        bool anyInFront = q.direct;
+        for (int i = 0; i < 4 && !anyInFront; i++)
+          anyInFront = q.v[i].z >= 0.00001f;
+        if (!anyInFront)
+          continue;
+        GPUVertex gv;
+        gv.clip[0] = WideLeft(st.clipLeft);
+        gv.clip[1] = float(st.clipTop);
+        gv.clip[2] = WideRight(st.clipRight);
+        gv.clip[3] = float(st.clipBottom);
+        gv.data[0] = uint32_t(st.penBase & 0x7FFF) | uint32_t(st.penShift) << 16 | uint32_t(st.penMask) << 20 |
+                     (st.texture ? 1u << 28 : 0) | (st.shade ? 1u << 29 : 0) | ((st.prioverchar & 1) ? 1u << 30 : 0);
+        gv.data[1] = uint32_t(st.bank & 0xFFFF) | uint32_t(st.invFog & 0xFF) << 16 | uint32_t(st.invAlpha & 0xFF) << 24;
+        gv.data[2] = st.fogColor & 0xFFFFFF;
+        if (super)
+          gv.data[2] |= 1u << 24 | (st.alphaEnabled ? 1u << 25 : 0) | (st.invFade != 0xFF ? 1u << 26 : 0) | (st.polyFade ? 1u << 27 : 0) |
+                        (st.spotLight ? 1u << 28 : 0);
+        gv.data[3] = super ? MixerDepth(q.zsort, false) : 0;
+        for (int i = 0; i < 4; i++)
         {
-          gv.x = float(st.cx) * p.z + p.x;
-          gv.y = float(st.cy) * p.z - p.y;
-          gv.w = p.z;
+          const Vertex &p = q.v[i];
+          if (q.direct)
+          {
+            // native position given, z is 1/z
+            const float w = p.z != 0.0f ? 1.0f / p.z : 1.0e30f;
+            gv.x = (float(st.cx) + p.x) * w;
+            gv.y = (float(st.cy) - p.y) * w;
+            gv.w = w;
+          }
+          else
+          {
+            gv.x = float(st.cx) * p.z + p.x;
+            gv.y = float(st.cy) * p.z - p.y;
+            gv.w = p.z;
+          }
+          gv.u = float(p.u) + 0.5f;
+          gv.v = float(p.v) + 0.5f;
+          gv.bri = float(p.bri) + 0.5f;
+          gpu.vertices.push_back(gv);
         }
-        gv.u = float(p.u) + 0.5f;
-        gv.v = float(p.v) + 0.5f;
-        gv.bri = float(p.bri) + 0.5f;
-        gpu.vertices.push_back(gv);
       }
     }
     // the sprite layer, as Render()'s
     gpu.spriteStart = gpu.vertices.size();
+    if (!super)
+      gpu.overTextStart = gpu.spriteStart;
     std::sort(sprites.begin(), sprites.end(), [](const Quad *a, const Quad *b) { return a->sprite > b->sprite; });
     for (const Quad *q: sprites)
       AddGPUSprite(gpu, m_sprites[size_t(q->sprite)], mix, MixerDepth(q->zsort, true));

@@ -429,6 +429,7 @@ static const char s_spriteMixFragmentShader[] = R"glsl(
 
 uniform usampler2D spriteLayer;           // as the polygon shader's spriteOut
 uniform sampler2D  polyDepth;             // the polygons' depth / 2^24 (1.0: none)
+uniform int        spriteClass;           // only the sprite pixels under (0) or over (1) the text layer; -1: all
 
 layout(location = 0, index = 0) out vec4 fragColor;
 layout(location = 0, index = 1) out vec4 blendFactor;
@@ -437,7 +438,8 @@ void main(void)
 {
   ivec2 fp = ivec2(gl_FragCoord.xy);
   uvec4 s = texelFetch(spriteLayer, fp, 0);
-  if (s.w == 0u || float(s.y) >= texelFetch(polyDepth, fp, 0).r * 16777216.0)
+  if (s.w == 0u || (spriteClass >= 0 && int((s.x >> 24) & 1u) != spriteClass) ||
+      float(s.y) >= texelFetch(polyDepth, fp, 0).r * 16777216.0)
     discard;
   vec3 rgb = vec3(float((s.x >> 16) & 0xffu), float((s.x >> 8) & 0xffu), float(s.x & 0xffu)) / 255.0;
   fragColor = vec4(rgb, (s.x & (1u << 24)) != 0u ? 1.0 : 0.5);
@@ -889,14 +891,30 @@ void CNamcoS22Render::DrawGPUFrame(const GPUFrame &f)
     glClear(GL_COLOR_BUFFER_BIT);
   }
   const size_t spriteStart = std::min(f.spriteStart, f.vertices.size());
+  const size_t overTextStart = std::min(f.overTextStart, spriteStart);
   if (!f.vertices.empty())
   {
     glBindVertexArray(m_polyVAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
     glBufferData(GL_ARRAY_BUFFER, f.vertices.size() * sizeof(GPUVertex), f.vertices.data(), GL_STREAM_DRAW);
   }
-  if (spriteStart > 0)
+  const bool sprites = f.super && spriteStart < f.vertices.size();
+  if (sprites)
   {
+    // Super 22's sprites: their layer (each pixel the last drawn)
+    glBindFramebuffer(GL_FRAMEBUFFER, m_spriteFBO);
+    const GLuint none[4] = { 0, 0, 0, 0 };
+    glClearBufferuiv(GL_COLOR, 0, none);
+    glUseProgram(m_spriteProgram);
+    SetPolyUniforms(m_spriteProgram, f);
+    glDrawArrays(GL_LINES_ADJACENCY, GLint(spriteStart), GLsizei(f.vertices.size() - spriteStart));
+    glUseProgram(0);
+  }
+  auto drawPolygons = [&](size_t first, size_t end)
+  {
+    glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO);
+    if (first >= end)
+      return;
     glUseProgram(m_polyProgram);
     SetPolyUniforms(m_polyProgram, f);
     if (f.super)
@@ -910,23 +928,15 @@ void CNamcoS22Render::DrawGPUFrame(const GPUFrame &f)
       glDepthFunc(GL_ALWAYS);
       glDepthMask(GL_TRUE);
     }
-    glDrawArrays(GL_LINES_ADJACENCY, 0, GLsizei(spriteStart));
+    glDrawArrays(GL_LINES_ADJACENCY, GLint(first), GLsizei(end - first));
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
     glUseProgram(0);
-  }
-  if (f.super && spriteStart < f.vertices.size())
+  };
+  // the sprite layer's pixels (of one priority class, or all: -1) mixed into
+  // the polygons' colour where nearer than the polygons
+  auto mixSprites = [&](int spriteClass)
   {
-    // Super 22's sprites: their layer (each pixel the last drawn), then
-    // mixed into the polygons' colour where nearer than the polygons
-    glBindFramebuffer(GL_FRAMEBUFFER, m_spriteFBO);
-    const GLuint none[4] = { 0, 0, 0, 0 };
-    glClearBufferuiv(GL_COLOR, 0, none);
-    glUseProgram(m_spriteProgram);
-    SetPolyUniforms(m_spriteProgram, f);
-    glDrawArrays(GL_LINES_ADJACENCY, GLint(spriteStart), GLsizei(f.vertices.size() - spriteStart));
-    glUseProgram(0);
-
     glBindFramebuffer(GL_FRAMEBUFFER, m_spriteMixFBO);
     glActiveTexture(GL_TEXTURE0 + UNIT_SPRITE_LAYER);
     glBindTexture(GL_TEXTURE_2D, m_spriteLayer);
@@ -936,10 +946,34 @@ void CNamcoS22Render::DrawGPUFrame(const GPUFrame &f)
     glBlendEquation(GL_FUNC_ADD);
     glBlendFuncSeparate(GL_SRC1_ALPHA, GL_ONE_MINUS_SRC1_ALPHA, GL_ONE, GL_ZERO);
     m_spriteMixShader.EnableShader();
+    glUniform1i(m_spriteMixShader.GetUniformLocation("spriteClass"), spriteClass);
     glBindVertexArray(m_imageVAO);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(m_polyVAO);
     m_spriteMixShader.DisableShader();
     glDisable(GL_BLEND);
+  };
+  if (f.priorityClasses)
+  {
+    // Super 22: the polygons and sprites under the text layer, by depth; then
+    // the ones over it, by depth among themselves, over all of those (a
+    // translucent polygon over it blends with a sprite under it)
+    drawPolygons(0, overTextStart);
+    if (sprites)
+      mixSprites(0);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO);
+    glDepthMask(GL_TRUE);
+    glClearDepth(1.0);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    drawPolygons(overTextStart, spriteStart);
+    if (sprites)
+      mixSprites(1);
+  }
+  else
+  {
+    drawPolygons(0, spriteStart);
+    if (sprites)
+      mixSprites(-1);
   }
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);

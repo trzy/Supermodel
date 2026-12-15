@@ -70,6 +70,8 @@ namespace NamcoS22
     // mixed under the scene, then over what isn't over it). The gamma tables
     // are the mixer's (gammaPROMs points there)
     bool super = false;
+    bool priorityClasses = false;           // the polygons and sprites under the text layer, then the ones over it
+    size_t overTextStart = 0;               // (vertices) the polygons over the text layer, after the ones under it
     size_t spriteStart = 0;                 // (vertices)
     const uint8_t *spriteROM = nullptr;     // 16 MB: 32x32 8-bit tiles (doesn't change)
     // the polygons and sprites: the global fade (0xFF - factor: FF = none),

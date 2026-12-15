@@ -2205,6 +2205,8 @@ void CNamcoS22::SaveState(CBlockFile *SaveState)
   SaveState->NewBlock("Namco System 22 volume", __FILE__);
   SaveState->Write(&m_volControl, sizeof(m_volControl));
   SaveState->Write(m_volLatch, sizeof(m_volLatch));
+  SaveState->NewBlock("Namco System 22 switches", __FILE__);
+  SaveState->Write(m_testSwitch);
   m_link.SaveState(SaveState);
   if (m_super)
   {
@@ -2338,6 +2340,10 @@ void CNamcoS22::LoadState(CBlockFile *SaveState)
   }
   VolumeRecalc();
   ResetAudio();
+  // the test switch is a slide switch: a state saved in the test menu stays in it
+  m_testSwitch = false;
+  if (SaveState->FindBlock("Namco System 22 switches") == Result::OKAY)
+    SaveState->Read(m_testSwitch);
   m_link.LoadState(SaveState);
   if (m_super && SaveState->FindBlock("Namco System Super 22") == Result::OKAY)
   {
