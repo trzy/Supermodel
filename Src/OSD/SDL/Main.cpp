@@ -1611,7 +1611,7 @@ static bool PrintPatchSets(const std::string &xml_file, const std::string &overl
   for (const Game *game: listed)
   {
     for (auto &patch_set: game->patch_sets)
-      name_width = std::max(name_width, patch_set.name.length());
+      name_width = (std::max)(name_width, patch_set.name.length());
   }
 
   printf("Patch sets defined in %s and the overlays in %s:\n", xml_file.c_str(), overlay_dir.c_str());
