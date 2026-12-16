@@ -112,6 +112,7 @@ namespace NamcoSystem22
     memset(m_reg, 0, sizeof(m_reg));
     m_reg[1] = 0xF;   // (everything masked until the game sets it up)
     m_received = false;
+    m_request = false;
     m_txBusy = 0;
     m_sent.clear();
     m_incoming.clear();
@@ -146,6 +147,7 @@ namespace NamcoSystem22
     switch (reg)
     {
     case 0:
+      m_request = false;
       if (!(m_reg[0] & 2))
         m_received = false;
       break;
@@ -205,29 +207,65 @@ namespace NamcoSystem22
     if (!m_txBusy && !(m_reg[1] & 4))
       causes |= 4;
     if (causes && raiseIRQ())
+    {
       m_reg[1] |= causes;
+      m_request = true;
+    }
   }
 
-  // Between machines, one block a frame (LinkProtocol)
   void CLink::FrameSync()
   {
-    using namespace LinkProtocol;
-    static_assert(MAX_QUEUE <= 0xFF && MAX_FRAME <= 0xFFFF, "The counts must fit in the headers");
-
     if (!m_link || !m_connected)
     {
       m_sent.clear();   // (no cable: nobody hears it)
       return;
     }
+    if (m_role == Role::Relay)
+    {
+      // what arrives is this machine's, and goes on to the next (its own
+      // transmitter isn't on the cable)
+      m_sent.clear();
+      std::deque<std::vector<uint16_t>> got;
+      if (m_frameSync || m_link->CheckDataAvailable())
+        if (!ReceiveBlock(got))
+          return;
+      for (const auto &frame : got)
+      {
+        if (m_incoming.size() >= MAX_QUEUE)
+          m_incoming.pop_front();
+        m_incoming.push_back(frame);
+      }
+      SendBlock(got);
+      return;
+    }
+    SendBlock(m_sent);
+    m_sent.clear();
+    if (!m_frameSync && !m_link->CheckDataAvailable())
+      return;
+    std::deque<std::vector<uint16_t>> dropped;
+    do
+    {
+      if (!ReceiveBlock(m_role == Role::Sender ? dropped : m_incoming))
+        return;
+      dropped.clear();
+    } while (!m_frameSync && m_link->CheckDataAvailable());
+  }
+
+  // Between machines, one block a frame (LinkProtocol)
+  void CLink::SendBlock(const std::deque<std::vector<uint16_t>> &frames)
+  {
+    using namespace LinkProtocol;
+    static_assert(MAX_QUEUE <= 0xFF && MAX_FRAME <= 0xFFFF, "The counts must fit in the headers");
+
     size_t size = sizeof(BlockHeader);
-    for (const auto &frame : m_sent)
+    for (const auto &frame : frames)
       size += sizeof(FrameHeader) + frame.size() * sizeof(uint16_t);
     std::vector<uint8_t> block(size);
     uint8_t *out = block.data();
-    BlockHeader blockHeader = { uint8_t(m_sent.size()) };
+    BlockHeader blockHeader = { uint8_t(frames.size()) };
     memcpy(out, &blockHeader, sizeof(blockHeader));
     out += sizeof(blockHeader);
-    for (const auto &frame : m_sent)
+    for (const auto &frame : frames)
     {
       FrameHeader frameHeader = { uint16_t(frame.size()) };
       memcpy(out, &frameHeader, sizeof(frameHeader));
@@ -236,44 +274,44 @@ namespace NamcoSystem22
         memcpy(out, frame.data(), frame.size() * sizeof(uint16_t));
       out += frame.size() * sizeof(uint16_t);
     }
-    m_sent.clear();
     m_link->Send(block.data(), block.size());
+  }
 
-    if (!m_frameSync && !m_link->CheckDataAvailable())
-      return;
-    do
+  bool CLink::ReceiveBlock(std::deque<std::vector<uint16_t>> &frames)
+  {
+    using namespace LinkProtocol;
+
+    std::vector<uint8_t> &in = m_link->Receive();
+    if (in.empty())
     {
-      std::vector<uint8_t> &in = m_link->Receive();
-      if (in.empty())
-      {
-        if (!m_lost)
-          ErrorLog("Namco System 22 link: connection lost.");
-        m_lost = true;
-        m_connected = false;
-        return;
-      }
-      BlockHeader blockHeader;
-      memcpy(&blockHeader, in.data(), sizeof(blockHeader));
-      size_t p = sizeof(blockHeader);
-      for (unsigned i = 0; i < blockHeader.frames; i++)
-      {
-        FrameHeader frameHeader;
-        if (p + sizeof(frameHeader) > in.size())
-          break;
-        memcpy(&frameHeader, &in[p], sizeof(frameHeader));
-        p += sizeof(frameHeader);
-        const size_t bytes = frameHeader.words * sizeof(uint16_t);
-        if (p + bytes > in.size() || frameHeader.words > MAX_FRAME)
-          break;
-        std::vector<uint16_t> frame(frameHeader.words);
-        if (bytes > 0)
-          memcpy(frame.data(), &in[p], bytes);
-        p += bytes;
-        if (m_incoming.size() >= MAX_QUEUE)
-          m_incoming.pop_front();
-        m_incoming.push_back(std::move(frame));
-      }
-    } while (!m_frameSync && m_link->CheckDataAvailable());
+      if (!m_lost)
+        ErrorLog("Namco System 22 link: connection lost.");
+      m_lost = true;
+      m_connected = false;
+      return false;
+    }
+    BlockHeader blockHeader;
+    memcpy(&blockHeader, in.data(), sizeof(blockHeader));
+    size_t p = sizeof(blockHeader);
+    for (unsigned i = 0; i < blockHeader.frames; i++)
+    {
+      FrameHeader frameHeader;
+      if (p + sizeof(frameHeader) > in.size())
+        break;
+      memcpy(&frameHeader, &in[p], sizeof(frameHeader));
+      p += sizeof(frameHeader);
+      const size_t bytes = frameHeader.words * sizeof(uint16_t);
+      if (p + bytes > in.size() || frameHeader.words > MAX_FRAME)
+        break;
+      std::vector<uint16_t> frame(frameHeader.words);
+      if (bytes > 0)
+        memcpy(frame.data(), &in[p], bytes);
+      p += bytes;
+      if (frames.size() >= MAX_QUEUE)
+        frames.pop_front();
+      frames.push_back(std::move(frame));
+    }
+    return true;
   }
 
   void CLink::SaveState(CBlockFile *file)

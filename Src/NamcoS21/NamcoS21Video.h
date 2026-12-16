@@ -116,6 +116,10 @@ namespace NamcoS21
   // extension's first word, bits 8-10. Writes SCREEN_WIDTH x SCREEN_HEIGHT pens.
   void Mix(uint16_t *out, const uint16_t *spriteLayer, const uint16_t *polyPens, const uint16_t *polyZ, int pri1);
 
+  // Driver's Eyes' frame (MAME's namcos21_de.cpp screen_update): the sprites
+  // of priority 14, the polygons, the sprites of priority 15
+  void MixDriverEyes(uint16_t *out, const uint16_t *spriteLayer, const uint16_t *polyPens);
+
   // Winning Run's frame (MAME's namcos21.cpp screen_update, bitmap_draw):
   // bitmapLayer from the GPU (base | pen, 0xFFFF where transparent), lineInfo
   // two words a line (the background pen; the mixing mode | the video enable

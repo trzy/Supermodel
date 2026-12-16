@@ -25,7 +25,8 @@
  * Sled): two 68000s (master and slave), five TMS320C25 DSPs (Namco C67: one
  * master, four slaves) turning the display list into flat shaded quads, a C68
  * I/O MCU (M37450), a 6809 running the sound (C140, YM2151), and the C355
- * sprites. See NamcoS21.cpp; the port follows MAME's namcos21_c67.cpp.
+ * sprites. See NamcoS21.cpp; the port follows MAME's namcos21_c67.cpp. Also
+ * Driver's Eyes (MAME's namcos21_de.cpp): this board with one DSP.
  */
 
 #ifndef INCLUDED_NAMCOS21_H
@@ -40,6 +41,7 @@
 #include "CPU/M6809/M6809.h"
 #include "Sound/C140.h"
 #include "NamcoS21/NamcoS21Video.h"
+#include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Network/NetServer.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
@@ -141,6 +143,29 @@ private:
   private:
     CNamcoS21 &b;
   };
+  // Driver's Eyes' DSP: one TMS320C25 with an uploaded program (MAME's
+  // namcos21_dsp, Winning Run's)
+  class CDEDSPBus: public ITMS32025Bus
+  {
+  public:
+    CDEDSPBus(CNamcoS21 &board): b(board) {}
+    uint16_t ProgramRead(uint16_t addr) override;
+    void     ProgramWrite(uint16_t addr, uint16_t data) override;
+    uint16_t DataRead(uint16_t addr) override;
+    void     DataWrite(uint16_t addr, uint16_t data) override;
+    uint16_t IORead(unsigned port) override;
+    void     IOWrite(unsigned port, uint16_t data) override;
+    int      BIO() override { return 0; }
+    int      HOLD() override { return 0; }
+  private:
+    CNamcoS21 &b;
+  };
+  uint16_t DECuskeyRead();
+  void DERenderWrite(uint16_t data);
+  void DECompleteWrite(uint16_t data);
+  bool DEReadWord(uint32_t addr, uint16_t &data);
+  bool DEWriteWord(uint32_t addr, uint16_t data, uint16_t mask);
+
   void ResetDSPs(bool asserted);
   void DSPDeviceReset();
   void Kickstart();
@@ -250,8 +275,27 @@ private:
     int32_t needKickstart;
   } m_dsp = {};
   std::vector<uint16_t> m_slaveInput, m_slaveOutput;
-  enum { STARBLADE = 1, SOLVALOU, CYBERSLED, AIRCOMBAT };
+  enum { STARBLADE = 1, SOLVALOU, CYBERSLED, AIRCOMBAT, DRIVEYES };
   int m_gameType = STARBLADE;
+
+  // Driver's Eyes' DSP
+  CDEDSPBus m_deDSPBus{ *this };
+  CTMS32025 m_deDSP;
+  bool m_deDSPSuspended = true;           // (until its program is loaded)
+  bool m_deDSPRunning = false, m_deDSPResetPending = false;
+  std::vector<uint16_t> m_deDSPProgram, m_polyData, m_dspComRAM, m_pointROM16;
+  static constexpr unsigned DE_MAX_POLY_PARAM = 256 * 3 + 1;
+  struct DEDSPState
+  {
+    uint16_t comRAMControl[8];
+    uint16_t polyBuf[DE_MAX_POLY_PARAM];
+    uint32_t polyIndex, polySize;
+    uint32_t pointROMAddr;
+    uint16_t busy, complete;
+  } m_deDSPState = {};
+  NamcoSystem22::CLink m_link;                 // (Driver's Eyes: the C139, the link between the screens' boards)
+  enum { SCREEN_CENTRE, SCREEN_LEFT, SCREEN_RIGHT };
+  int m_screen = SCREEN_CENTRE;           // (Driver's Eyes: which screen's board this is)
 
   // The C68
   CC68Bus m_c68Bus{ *this };
@@ -259,6 +303,9 @@ private:
   bool m_c68Halted = true;
   uint8_t m_playerMux = 0;
   uint8_t m_mcuB = 0xFF, m_mcuC = 0xFF, m_mcuH = 0xFF, m_dsw = 0xFF, m_analog[8] = {};
+  uint8_t m_mcuDI0 = 0xFF;                // (Driver's Eyes: the gearbox)
+  int m_gear = 0;                         // (Driver's Eyes: 0 neutral, 1-6)
+  bool m_shiftUpWas = false, m_shiftDownWas = false;
 
   // Sound
   CSoundBus m_soundBus{ *this };
@@ -271,7 +318,13 @@ private:
   uint64_t m_soundCycles = 0;             // the 6809's clocks run so far
   uint64_t m_c140Done = 0, m_ymDone = 0;  // the samples made so far
   std::vector<float> m_c140L, m_c140R, m_ymL, m_ymR;   // this frame's
-  std::vector<float> m_outL, m_outR, m_rearL, m_rearR;   // (rear: Cyber Sled's second speaker)
+  std::vector<float> m_outL, m_outR, m_rearL, m_rearR;   // (rear: Cyber Sled's and Driver's Eyes' speakers)
+  struct MB87077                          // (Driver's Eyes: the speakers' volumes)
+  {
+    uint8_t data = 0, control = 0;
+    uint16_t latch[4] = { 0x7F, 0x7F, 0x7F, 0x7F };
+  } m_mb87077[2];
+  void MB87077Write(int chip, int offset, uint8_t data);
   double m_outRate = 0.0, m_sampleRemainder = 0.0;
 
   // Video

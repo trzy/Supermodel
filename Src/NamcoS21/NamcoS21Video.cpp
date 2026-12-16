@@ -452,13 +452,14 @@ namespace NamcoS21
 
   namespace
   {
-    // MAME's sprite_mix_callback, for the sprites of priority pri
-    inline void MixSprite(uint16_t &dest, uint16_t layerPixel, int pri)
+    // MAME's sprite_mix_callback, for the sprites of priority pri (of the bits
+    // in priMask)
+    inline void MixSprite(uint16_t &dest, uint16_t layerPixel, int pri, int priMask = 3)
     {
       if (layerPixel == 0xFFFF)
         return;
       const int srcpri = (layerPixel >> 12) & 0xF;
-      if ((srcpri & 3) != pri)
+      if ((srcpri & priMask) != pri)
         return;
       uint16_t src = uint16_t((layerPixel & 0xFFF) ^ 0xF00);
       switch (src & 0xFF)
@@ -526,6 +527,19 @@ namespace NamcoS21
         }
         out[i] = dest & 0x7FFF;
       }
+    }
+  }
+
+  void MixDriverEyes(uint16_t *out, const uint16_t *spriteLayer, const uint16_t *polyPens)
+  {
+    for (size_t i = 0; i < FRAME_PIXELS; i++)
+    {
+      uint16_t dest = 0xFF;
+      MixSprite(dest, spriteLayer[i], 14, 0xF);
+      if (polyPens[i])
+        dest = polyPens[i];
+      MixSprite(dest, spriteLayer[i], 15, 0xF);
+      out[i] = dest;
     }
   }
 

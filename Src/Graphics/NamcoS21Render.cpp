@@ -108,14 +108,15 @@ uniform ivec2 polyOrigin;     // the viewport's origin (the polygons' frame buff
 uniform int mixLayer0;
 uniform int enabled;
 uniform int winRun;
+uniform int driverEyes;    // (Driver's Eyes: sprites 14, the polygons, sprites 15)
 uniform uint priTable[16];
 
 in vec2 fsTexCoord;
 out vec4 fragColor;
 
-uint MixSprite(uint dest, uint s, uint pri)
+uint MixSprite(uint dest, uint s, uint pri, uint priMask)
 {
-  if (s == 0xFFFFu || ((s >> 12) & 3u) != pri)
+  if (s == 0xFFFFu || ((s >> 12) & priMask) != pri)
     return dest;
   uint src = (s & 0xFFFu) ^ 0xF00u;
   uint low = src & 0xFFu;
@@ -181,18 +182,27 @@ void main(void)
     return;
   }
   uint dest = 0xFFu;
-  dest = MixSprite(dest, s, 2u);
+  if (driverEyes != 0)
+  {
+    dest = MixSprite(dest, s, 14u, 15u);
+    if (p.r != 0u)
+      dest = p.r;
+    dest = MixSprite(dest, s, 15u, 15u) & 0x7FFFu;
+    fragColor = vec4(texelFetch(palette, ivec2(int(dest & 255u), int(dest >> 8)), 0).rgb, 1.0);
+    return;
+  }
+  dest = MixSprite(dest, s, 2u, 3u);
   if (p.r != 0u)
     dest = p.r;
   if (mixLayer0 == 0)
-    dest = MixSprite(dest, s, 0u);
+    dest = MixSprite(dest, s, 0u, 3u);
   else
   {
-    uint src = MixSprite(dest, s, 0u);
+    uint src = MixSprite(dest, s, 0u, 3u);
     if (((src & 0x5000u) != 0u && priTable[(src >> 8) & 15u] <= p.g) || src < 0x1000u)
       dest = src;
   }
-  dest = MixSprite(dest, s, 3u) & 0x7FFFu;
+  dest = MixSprite(dest, s, 3u, 3u) & 0x7FFFu;
   fragColor = vec4(texelFetch(palette, ivec2(int(dest & 255u), int(dest >> 8)), 0).rgb, 1.0);
 }
 )glsl";
@@ -338,6 +348,7 @@ void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
   glUniform1i(m_mixShader.GetUniformLocation("mixLayer0"), (frame.pri1 == 0 || frame.pri1 == 2) ? 0 : 1);
   glUniform1i(m_mixShader.GetUniformLocation("enabled"), frame.enabled ? 1 : 0);
   glUniform1i(m_mixShader.GetUniformLocation("winRun"), frame.winRun ? 1 : 0);
+  glUniform1i(m_mixShader.GetUniformLocation("driverEyes"), frame.driverEyes ? 1 : 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);

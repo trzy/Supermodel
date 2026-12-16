@@ -61,6 +61,7 @@ public:
     const uint32_t *palette = nullptr;            // (0x8000 colours, 0x00RRGGBB)
     int pri1 = 0;                                 // the mixing mode (the palette extension's word 0, bits 8-10)
     bool winRun = false;                          // Winning Run's board (MAME's namcos21.cpp mixing)
+    bool driverEyes = false;                      // Driver's Eyes (MAME's namcos21_de.cpp mixing)
     const uint16_t *lineInfo = nullptr;           // (Winning Run: per line, the background pen; the mode | the enable << 8)
   };
 

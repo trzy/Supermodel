@@ -52,6 +52,13 @@
  * Master: 000000-0FFFFF ROM, 100000-10FFFF RAM, 180000-183FFF NVRAM (low
  * byte), 1C0000-1FFFFF C148. Slave: 000000-07FFFF ROM, 100000-13FFFF RAM,
  * 1C0000-1FFFFF C148.
+ *
+ * Driver's Eyes is this board with Winning Run's DSP (one TMS320C25, MAME's
+ * namcos21_dsp: see its section) and the two MB87077 volume controls, as
+ * MAME's namcos21_de.cpp. It has three of these board stacks, one a screen,
+ * linked by their C139s: the centre's sends, the sides' receive. Here each is
+ * an instance (SUPERMODEL_NAMCOS21_SCREEN=left or right for now), the link
+ * NamcoSystem22::CLink over the network.
  */
 
 #include "NamcoS21/NamcoS21.h"
@@ -157,6 +164,12 @@ uint16_t CNamcoS21::ReadWord(int cpu, uint32_t addr)
       return C148Read(cpu, addr - 0x1C0000);
     return 0;
   }
+  if (m_gameType == DRIVEYES && cpu == MASTER)
+  {
+    uint16_t data;
+    if (DEReadWord(addr, data))
+      return data;
+  }
   switch (addr >> 16)
   {
   case 0x20:
@@ -191,10 +204,14 @@ uint16_t CNamcoS21::ReadWord(int cpu, uint32_t addr)
       return m_dpram[(addr >> 1) & 0x7FF];
     return 0;
   case 0xB0:
+    if (m_gameType == DRIVEYES)
+      return addr < 0xB04000 ? m_link.ReadRAM((addr - 0xB00000) >> 1) : 0;
     if (addr < 0xB04000)
       return GetBE16(m_c139RAM, addr - 0xB00000);
     return 0;
   case 0xB8:
+    if (m_gameType == DRIVEYES)
+      return addr < 0xB80010 ? m_link.ReadRegister((addr >> 1) & 7) : 0;
     if (addr < 0xB80002)
       return 4;   // (MAME's C139 status: "STATUS bit?")
     return 0;
@@ -237,6 +254,8 @@ void CNamcoS21::WriteWord(int cpu, uint32_t addr, uint16_t data, uint16_t mask)
       C148Write(cpu, addr - 0x1C0000, data);
     return;
   }
+  if (m_gameType == DRIVEYES && cpu == MASTER && DEWriteWord(addr, data, mask))
+    return;
   switch (addr >> 16)
   {
   case 0x20:
@@ -293,8 +312,20 @@ void CNamcoS21::WriteWord(int cpu, uint32_t addr, uint16_t data, uint16_t mask)
       m_dpram[(addr >> 1) & 0x7FF] = uint8_t(data);
     return;
   case 0xB0:
+    if (m_gameType == DRIVEYES)
+    {
+      if (addr < 0xB04000)
+        m_link.WriteRAM((addr - 0xB00000) >> 1, data, mask);
+      return;
+    }
     if (addr < 0xB04000)
       put(m_c139RAM, addr - 0xB00000);
+    return;
+  case 0xB8:
+    if (m_gameType == DRIVEYES && addr < 0xB80010)
+    {
+      m_link.WriteRegister((addr >> 1) & 7, data, mask);
+    }
     return;
   default:
     return;
@@ -448,7 +479,7 @@ void CNamcoS21::SoundReset(uint8_t data)
   else if (!reset && m_soundHalted)
     m_soundCPU.Reset();
   m_soundHalted = reset;
-  if (BIT(data, 2))
+  if (BIT(data, 2) && m_gameType != DRIVEYES)
     ResetKickstart();
 }
 
@@ -473,8 +504,9 @@ void CNamcoS21::ResetSubCPUs(bool asserted)
   if (asserted || m_c68Halted)
     m_c68.Reset();
   m_c68Halted = asserted;
-  // the DSPs
-  ResetDSPs(asserted);
+  // the DSPs (not Driver's Eyes': MAME's reset_all_subcpus)
+  if (m_gameType != DRIVEYES)
+    ResetDSPs(asserted);
   if (asserted)
     C148Reset(SLAVE);
 }
@@ -850,6 +882,201 @@ void CNamcoS21::CSlaveDSPBus::IOWrite(unsigned port, uint16_t data)
 
 
 /******************************************************************************
+ Driver's Eyes' DSP (namcos21_dsp.cpp, as Winning Run's)
+
+ The master's map adds: 250000-25FFFF the DSP's tables (its data memory
+ 8000-FFFF), 280000-281FFF its program (writing the last word starts it),
+ 380000-38000F the communication RAM's control (word 2 bit 0: the bank the
+ 68000 sees; word 4: the DSP's busy flag), 3C0000-3C0FFF that bank.
+******************************************************************************/
+
+bool CNamcoS21::DEReadWord(uint32_t addr, uint16_t &data)
+{
+  switch (addr >> 16)
+  {
+  case 0x25:
+    data = m_polyData[(addr >> 1) & 0x7FFF];
+    return true;
+  case 0x28:
+    data = 0;
+    return true;
+  case 0x38:
+  {
+    const unsigned offset = (addr >> 1) & 7;
+    data = addr >= 0x380010 ? 0 : offset == 4 ? m_deDSPState.busy : m_deDSPState.comRAMControl[offset];
+    return true;
+  }
+  case 0x3C:
+    data = addr < 0x3C1000 ? m_dspComRAM[0x800 * (m_deDSPState.comRAMControl[2] & 1) + ((addr >> 1) & 0x7FF)] : 0;
+    return true;
+  case 0x20: case 0x48:
+    data = 0;   // (not the C67 board's DSP RAM and depth cue tables)
+    return true;
+  default:
+    return false;
+  }
+}
+
+bool CNamcoS21::DEWriteWord(uint32_t addr, uint16_t data, uint16_t mask)
+{
+  auto combine = [&](uint16_t &w) { w = uint16_t((w & ~mask) | (data & mask)); };
+  switch (addr >> 16)
+  {
+  case 0x25:
+    combine(m_polyData[(addr >> 1) & 0x7FFF]);
+    return true;
+  case 0x28:
+    if (addr < 0x282000)
+    {
+      const unsigned offset = (addr >> 1) & 0xFFF;
+      combine(m_deDSPProgram[offset]);
+      if (offset == 0xFFF)
+        m_deDSPSuspended = false;   // (MAME: "is this the real trigger?")
+    }
+    return true;
+  case 0x38:
+    if (addr < 0x380010)
+    {
+      const unsigned offset = (addr >> 1) & 7;
+      const uint16_t prev = m_deDSPState.comRAMControl[offset];
+      combine(m_deDSPState.comRAMControl[offset]);
+      // (the polygon frame buffers swap with the communication RAM's banks;
+      // as MAME's, the old value of the word written against word 2's)
+      if ((prev ^ m_deDSPState.comRAMControl[2]) & 1)
+        m_polygons.Swap();
+    }
+    return true;
+  case 0x3C:
+    if (addr < 0x3C1000)
+      combine(m_dspComRAM[0x800 * (m_deDSPState.comRAMControl[2] & 1) + ((addr >> 1) & 0x7FF)]);
+    return true;
+  case 0x20: case 0x48:
+    return true;
+  default:
+    return false;
+  }
+}
+
+uint16_t CNamcoS21::DECuskeyRead()
+{
+  // (MAME's: the protection's answers by the DSP's PC, as Winning Run '91's)
+  switch (m_deDSP.GetPC())
+  {
+  case 0x0064: return 0xFEBB;
+  case 0x006C: return 0xFFFF;
+  case 0x0073: return 0x0144;
+  case 0x0075: return 0x0024;
+  default: return 0;
+  }
+}
+
+void CNamcoS21::DERenderWrite(uint16_t data)
+{
+  DEDSPState &d = m_deDSPState;
+  if (d.polyIndex >= DE_MAX_POLY_PARAM)
+  {
+    ErrorLog("Namco System 21: the DSP's quad overflowed.");
+    d.polyIndex = 0;
+    return;
+  }
+  // (MAME: AR1 holds the vertices less one when the first word is written)
+  if (d.polyIndex == 0)
+    d.polySize = uint32_t(m_deDSP.GetAR(1) + 1) * 3 + 1;
+  d.polyBuf[d.polyIndex++] = data;
+  if (d.polyIndex == d.polySize)
+  {
+    const uint16_t *source = d.polyBuf;
+    const uint16_t color = *source++;
+    if (color & 0x8000)
+      m_polygons.DrawDirectQuad(source, color);
+    else
+      m_polygons.DrawQuads(source, m_pointRAM.data(), PTRAM_SIZE, color);
+    std::fill_n(d.polyBuf, d.polyIndex, uint16_t(0xFFFF));
+    d.polyIndex = 0;
+  }
+}
+
+void CNamcoS21::DECompleteWrite(uint16_t data)
+{
+  // (a rising edge resets the DSP: from its own access, after the instruction)
+  if (~m_deDSPState.complete & data & 1)
+  {
+    m_deDSPState.polyIndex = 0;
+    if (m_deDSPRunning)
+    {
+      m_deDSPResetPending = true;
+      m_deDSP.AbortTimeslice();
+    }
+    else
+      m_deDSP.Reset();
+  }
+  m_deDSPState.complete = data;
+}
+
+uint16_t CNamcoS21::CDEDSPBus::ProgramRead(uint16_t addr)
+{
+  return addr < 0x1000 ? b.m_deDSPProgram[addr] : 0;
+}
+
+void CNamcoS21::CDEDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
+{
+  if (addr < 0x1000)
+    b.m_deDSPProgram[addr] = data;
+}
+
+uint16_t CNamcoS21::CDEDSPBus::DataRead(uint16_t addr)
+{
+  if (addr >= 0x8000)
+    return b.m_polyData[addr - 0x8000];
+  if (addr >= 0x4000 && addr < 0x5000)
+  {
+    // (the bank the 68000 doesn't see)
+    const unsigned bank = ~b.m_deDSPState.comRAMControl[2] & 1;
+    return b.m_dspComRAM[(0x800 * bank + (addr - 0x4000)) & 0xFFF];
+  }
+  if (addr >= 0x2000 && addr < 0x2010)
+    return b.DECuskeyRead();
+  return 0;
+}
+
+void CNamcoS21::CDEDSPBus::DataWrite(uint16_t addr, uint16_t data)
+{
+  if (addr >= 0x4000 && addr < 0x5000)
+  {
+    const unsigned bank = ~b.m_deDSPState.comRAMControl[2] & 1;
+    b.m_dspComRAM[(0x800 * bank + (addr - 0x4000)) & 0xFFF] = data;
+  }
+}
+
+uint16_t CNamcoS21::CDEDSPBus::IORead(unsigned port)
+{
+  if (port == 0x8 || port == 0x9)
+  {
+    // the point ROM, auto increment
+    DEDSPState &d = b.m_deDSPState;
+    const uint16_t data = b.m_pointROM16.empty() ? 0 : b.m_pointROM16[d.pointROMAddr & (b.m_pointROM16.size() - 1)];
+    d.pointROMAddr++;
+    return data;
+  }
+  return 0;
+}
+
+void CNamcoS21::CDEDSPBus::IOWrite(unsigned port, uint16_t data)
+{
+  DEDSPState &d = b.m_deDSPState;
+  switch (port)
+  {
+  case 0x8: d.pointROMAddr = (d.pointROMAddr & ~0xFFFFu) | data; break;
+  case 0x9: d.pointROMAddr = (d.pointROMAddr & 0xFFFFu) | (uint32_t(data) << 16); break;
+  case 0xA: b.DERenderWrite(data); break;
+  case 0xB: d.busy = data; break;
+  case 0xC: b.DECompleteWrite(data); break;
+  default: break;
+  }
+}
+
+
+/******************************************************************************
  The C68 (namco68.cpp)
 ******************************************************************************/
 
@@ -859,8 +1086,10 @@ uint8_t CNamcoS21::CC68Bus::Read(uint16_t addr)
     return b.m_c68ROM[addr - 0x8000];
   if (addr == 0x2000)
     return b.m_dsw;
-  if (addr >= 0x3000 && addr < 0x3004)
-    return 0xFF;    // (DI0-3, unused)
+  if (addr == 0x3000)
+    return b.m_mcuDI0;    // (DI0: Driver's Eyes' gearbox)
+  if (addr >= 0x3001 && addr < 0x3004)
+    return 0xFF;    // (DI1-3, unused)
   if (addr >= 0x5000 && addr < 0x5800)
     return b.m_dpram[addr - 0x5000];
   if (addr >= 0x6000 && addr < 0x7000)
@@ -929,6 +1158,47 @@ void CNamcoS21::UpdateInputs()
   if (testKey && !m_testKeyWas)
     m_testSwitch = !m_testSwitch;
   m_testKeyWas = testKey;
+
+  if (m_gameType == DRIVEYES)
+  {
+    // (MAME's driveyes, the centre screen's stack; active low)
+    m_mcuC = 0xFF;
+    if (sw(m_inputs->coin[0])) m_mcuC &= ~0x20;
+    if (sw(m_inputs->coin[1])) m_mcuC &= ~0x10;
+    if (sw(m_inputs->service[0])) m_mcuC &= ~0x80;
+    m_mcuB = 0xFF;                        // (bit 3: the clutch, released)
+    m_mcuH = 0xFF;
+    if (sw(m_inputs->start[0])) m_mcuH &= ~0x20;   // the green button
+    if (sw(m_inputs->start[1])) m_mcuH &= ~0x08;   // the red button
+    m_dsw = 0xFF;                         // (bits 2-3 set: the centre screen; bit 5: "PCM ROM" 2M)
+    if (m_testSwitch)
+      m_dsw &= ~0x01;
+    for (auto &a : m_analog)
+      a = 0xFF;
+    auto analog = [](const std::shared_ptr<CAnalogInput> &in) { return in ? std::min(unsigned(in->value), 0xFFu) : 0u; };
+    m_analog[1] = uint8_t(analog(m_inputs->accelerator) * 0x40 / 0xFF);
+    m_analog[2] = uint8_t(std::min(axis(m_inputs->steering), 0xFFu));
+    m_analog[3] = uint8_t(analog(m_inputs->brake) * 0x40 / 0xFF);
+    // the gearbox: an H gate (MAME's namcoio_gearbox; active low up, down,
+    // left, right), here moved a gear at a time by the shift up and down
+    const bool up = sw(m_inputs->gearShiftUp), down = sw(m_inputs->gearShiftDown);
+    if (up && !m_shiftUpWas && m_gear < 6) m_gear++;
+    if (down && !m_shiftDownWas && m_gear > 0) m_gear--;
+    m_shiftUpWas = up;
+    m_shiftDownWas = down;
+    static const uint8_t gate[7] = { 0x0F, 0x0A, 0x09, 0x0E, 0x0D, 0x06, 0x05 };   // N, 1-6
+    m_mcuDI0 = uint8_t(0xF0 | gate[m_gear]);
+    if (m_screen != SCREEN_CENTRE)
+    {
+      // a side screen's board: no controls (the centre's reach it over the
+      // link); the screen DIP switches 3-4 (MAME's: 08 left, 04 right)
+      m_mcuB = m_mcuC = m_mcuH = m_mcuDI0 = 0xFF;
+      for (auto &a : m_analog)
+        a = 0xFF;
+      m_dsw &= m_screen == SCREEN_LEFT ? ~0x04 : ~0x08;
+    }
+    return;
+  }
 
   // (MAME's starblad inputs, active low)
   // (Solvalou has no start buttons: its bits 7 and 6 are debug switches)
@@ -1034,12 +1304,49 @@ void CNamcoS21::CSoundBus::Write(uint16_t addr, uint8_t data)
     b.UpdateSound();
     b.m_c140.Write(addr & 0x1FF, data);
   }
+  else if ((addr == 0x6000 || addr == 0x6001) && b.m_gameType == DRIVEYES)
+    b.MB87077Write(0, addr & 1, data);
+  else if ((addr == 0x6800 || addr == 0x6801) && b.m_gameType == DRIVEYES)
+    b.MB87077Write(1, addr & 1, data);
   else if (addr >= 0x7000 && addr < 0x8000)
     b.m_dpram[addr & 0x7FF] = data;
   else if (addr >= 0x8000 && addr < 0xA000)
     b.m_soundRAM[addr - 0x8000] = data;
   else if (addr == 0xC001)
     b.m_audioBank = data >> 4;
+}
+
+// (Driver's Eyes: MB87077 0 the C140's volumes, 1 the YM2151's)
+void CNamcoS21::MB87077Write(int chip, int offset, uint8_t data)
+{
+  MB87077 &m = m_mb87077[chip];
+  if (offset & 1)
+    m.control = data & 0x1F;
+  else
+  {
+    UpdateSound();    // (the samples so far at the old gains)
+    m.data = data & 0x3F;
+    m.latch[m.control & 3] = uint16_t((m.control << 4 & 0x1C0) | m.data);
+  }
+}
+
+namespace
+{
+  // An MB87077 channel's gain (MAME's gain_recalc): EN clear mutes, C32 -32
+  // dB, C0 0 dB, else -0.5 dB a step of the inverted data
+  float MBGain(uint16_t latch)
+  {
+    int index;
+    if (~latch & 0x40)
+      return 0.0f;
+    if (latch & 0x100)
+      index = 64;
+    else if (latch & 0x80)
+      index = 0;
+    else
+      index = ~latch & 0x3F;
+    return std::pow(10.0f, (-0.5f * float(index)) / 20.0f);
+  }
 }
 
 // The sound chips' samples up to the 6809's time
@@ -1107,8 +1414,26 @@ void CNamcoS21::MixAudio()
   };
   const bool emulateSound = m_config["EmulateSound"].ValueAsDefault<bool>(true);
   const float volume = float(std::clamp(m_config["SoundVolume"].ValueAsDefault<int>(100), 0, 200)) / 100.0f;
-  const float scale = emulateSound ? 32768.0f * volume : 0.0f;
-  for (int k = 0; k < numSamples; k++)
+  // (Driver's Eyes: the side screens' boards have no speakers, as MAME's)
+  const float scale = emulateSound && m_screen == SCREEN_CENTRE ? 32768.0f * volume : 0.0f;
+  // (Driver's Eyes, as Winning Run: each of the four speakers' gains from the
+  // MB87077s, channels 0 FR, 1 RR, 2 FL, 3 RL; the mixers at 0.5)
+  float gc[4] = {}, gy[4] = {};
+  for (int i = 0; i < 4 && m_gameType == DRIVEYES; i++)
+  {
+    gc[i] = MBGain(m_mb87077[0].latch[i]) * 0.5f * scale * 0.5f;
+    gy[i] = MBGain(m_mb87077[1].latch[i]) * 0.3f * scale * 0.5f;
+  }
+  for (int k = 0; k < numSamples && m_gameType == DRIVEYES; k++)
+  {
+    const float cl = resample(m_c140L, k), cr = resample(m_c140R, k);
+    const float yl = resample(m_ymL, k), yr = resample(m_ymR, k);
+    m_outR[k] = cr * gc[0] + yr * gy[0];
+    m_rearR[k] = cr * gc[1] + yr * gy[1];
+    m_outL[k] = cl * gc[2] + yl * gy[2];
+    m_rearL[k] = cl * gc[3] + yl * gy[3];
+  }
+  for (int k = 0; k < numSamples && m_gameType != DRIVEYES; k++)
   {
     const float l = (resample(m_c140L, k) * 0.5f + resample(m_ymL, k) * 0.3f) * scale;
     const float r = (resample(m_c140R, k) * 0.5f + resample(m_ymR, k) * 0.3f) * scale;
@@ -1176,7 +1501,10 @@ void CNamcoS21::MakeFrame()
       std::fill(m_image.begin(), m_image.end(), 0xFF000000u);
     else
     {
-      NamcoS21::Mix(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens(), m_polygons.VisibleZ(), pri1);
+      if (m_gameType == DRIVEYES)
+        NamcoS21::MixDriverEyes(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens());
+      else
+        NamcoS21::Mix(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens(), m_polygons.VisibleZ(), pri1);
       for (size_t i = 0; i < m_image.size(); i++)
         m_image[i] = 0xFF000000u | m_palette[m_pens[i] & 0x7FFF];
     }
@@ -1242,6 +1570,7 @@ void CNamcoS21::RenderFrame(void)
       frame.spriteLayer = m_spriteLayer.data();
       frame.palette = m_palette.data();
       frame.pri1 = (m_paletteExt[0] >> 8) & 7;
+      frame.driverEyes = m_gameType == DRIVEYES;
     }
     m_render->DrawFrame(frame);
     if (m_superAA)
@@ -1257,8 +1586,7 @@ void CNamcoS21::RenderFrame(void)
 
 void CNamcoS21::Run68K(int cpu, int cycles)
 {
-  M68KSetContext(&m_68K[cpu]);
-  M68KAttachBus(cpu == MASTER ? static_cast<IBus *>(&m_masterBus) : static_cast<IBus *>(&m_slaveBus));
+  M68KSetContext(&m_68K[cpu]);   // (each context keeps its bus, attached at Init)
   // (active first: an interrupt can be taken, and acknowledged, in M68KSetIRQ)
   m_activeCPU = cpu;
   M68KSetIRQ(m_irqLevel[cpu]);
@@ -1308,6 +1636,21 @@ void CNamcoS21::RunSlice()
     }
     m_slaveDSPRunning = false;
   }
+  if (m_gameType == DRIVEYES && !m_deDSPSuspended)
+  {
+    int clocks = dspClocks;
+    m_deDSPRunning = true;
+    while (clocks > 0)
+    {
+      clocks -= std::max(m_deDSP.Run(clocks), 1);
+      if (m_deDSPResetPending)
+      {
+        m_deDSPResetPending = false;
+        m_deDSP.Reset();
+      }
+    }
+    m_deDSPRunning = false;
+  }
 
   const int c68Cycles = TakeCycles(m_frac[CPU_C68], C68_HZ);
   if (!m_c68Halted && !m_c68ROM.empty())
@@ -1326,8 +1669,34 @@ void CNamcoS21::RunFrame(void)
   // From the start of vblank round to the end of the frame's last visible
   // line: the start of vblank (the interrupts, the frame drawn) ends the frame
   for (int line = 0; line < TOTAL_LINES; line++)
+  {
     for (int s = 0; s < SLICES_PER_LINE; s++)
       RunSlice();
+    if (m_gameType == DRIVEYES)
+    {
+      // the C139, once a line: its interrupt is the C148s' SCI level (the
+      // slave's, on Driver's Eyes)
+      m_link.Tick([this]()
+      {
+        bool raised = false;
+        for (int cpu = 0; cpu < 2; cpu++)
+          if (m_c148[cpu].sci)
+          {
+            SetLine(cpu, m_c148[cpu].sci, true);
+            raised = true;
+          }
+        return raised;
+      });
+      // (the C139's interrupt output stays asserted until the game clears
+      // its status: an acknowledge of the C148 alone doesn't lose it)
+      if (m_link.RequestPending())
+        for (int cpu = 0; cpu < 2; cpu++)
+          if (m_c148[cpu].sci && !(m_lines[cpu] & (1u << m_c148[cpu].sci)))
+            SetLine(cpu, m_c148[cpu].sci, true);
+    }
+  }
+  if (m_gameType == DRIVEYES)
+    m_link.FrameSync();   // (the frames sent this frame, to and from the other boards)
   VBlank();
   m_frameNumber++;
   MixAudio();
@@ -1381,6 +1750,21 @@ void CNamcoS21::Reset(void)
   M68KSetIRQ(0);
   M68KReset();
   M68KGetContext(&m_68K[MASTER]);
+  if (m_gameType == DRIVEYES)
+  {
+    // (the DSP suspended until its program is loaded)
+    for (auto &m : m_mb87077)
+      m = MB87077();
+    m_deDSPState = DEDSPState();
+    std::fill(std::begin(m_deDSPState.polyBuf), std::end(m_deDSPState.polyBuf), uint16_t(0xFFFF));
+    m_deDSPSuspended = true;
+    m_deDSPResetPending = false;
+    m_deDSP.Reset();
+    m_polygons.Swap();
+    m_polygons.Swap();
+    m_gear = 0;
+    m_link.Reset();
+  }
   std::fill(std::begin(m_frac), std::end(m_frac), 0.0);
   ResetAudio();
   DebugLog("Namco System 21 reset\n");
@@ -1445,6 +1829,20 @@ void CNamcoS21::SaveState(CBlockFile *file)
   m_c140.SaveState(file, "Namco System 21 C140");
   m_ym2151->SaveState(file, "Namco System 21 YM2151");
   m_polygons.SaveState(file);
+  if (m_gameType == DRIVEYES)
+  {
+    file->NewBlock("Namco System 21 Driver's Eyes", __FILE__);
+    file->Write(&m_deDSPSuspended, sizeof(m_deDSPSuspended));
+    file->Write(&m_deDSPState, sizeof(m_deDSPState));
+    file->Write(m_deDSPProgram.data(), uint32_t(m_deDSPProgram.size() * 2));
+    file->Write(m_polyData.data(), uint32_t(m_polyData.size() * 2));
+    file->Write(m_dspComRAM.data(), uint32_t(m_dspComRAM.size() * 2));
+    file->Write(m_mb87077, sizeof(m_mb87077));
+    file->Write(&m_gear, sizeof(m_gear));
+    file->Write(m_link.RAM(), 0x4000);
+    m_deDSP.SaveState(file, "Namco System 21 DSP");
+    m_link.SaveState(file);
+  }
 }
 
 void CNamcoS21::LoadState(CBlockFile *file)
@@ -1506,6 +1904,20 @@ void CNamcoS21::LoadState(CBlockFile *file)
   m_c140.LoadState(file, "Namco System 21 C140");
   m_ym2151->LoadState(file, "Namco System 21 YM2151");
   m_polygons.LoadState(file);
+  if (m_gameType == DRIVEYES && file->FindBlock("Namco System 21 Driver's Eyes") == Result::OKAY)
+  {
+    file->Read(&m_deDSPSuspended, sizeof(m_deDSPSuspended));
+    file->Read(&m_deDSPState, sizeof(m_deDSPState));
+    file->Read(m_deDSPProgram.data(), uint32_t(m_deDSPProgram.size() * 2));
+    file->Read(m_polyData.data(), uint32_t(m_polyData.size() * 2));
+    file->Read(m_dspComRAM.data(), uint32_t(m_dspComRAM.size() * 2));
+    file->Read(m_mb87077, sizeof(m_mb87077));
+    file->Read(&m_gear, sizeof(m_gear));
+    file->Read(m_link.RAM(), 0x4000);
+    m_deDSP.LoadState(file, "Namco System 21 DSP");
+    m_link.LoadState(file);
+    m_deDSPResetPending = false;
+  }
   m_slaveResetPending = -1;
   m_activeCPU = -1;
   m_c140L.clear(); m_c140R.clear(); m_ymL.clear(); m_ymR.clear();
@@ -1576,10 +1988,29 @@ bool CNamcoS21::LoadROMs(const ROMSet &rom_set)
     load("nvram", m_nvramDefault, 0x2000, false);
   else
     m_nvramDefault.clear();
+  // (Driver's Eyes: the side screens' boards have their own sound program)
+  if (m_screen != SCREEN_CENTRE && rom_set.GetROM("audioside").size)
+    load("audioside", m_audioROM, std::max<size_t>(0x4000, rom_set.GetROM("audioside").size), true);
 
-  m_pointROM.resize(point.size() / 4);
-  for (size_t i = 0; i < m_pointROM.size(); i++)
-    m_pointROM[i] = int32_t(uint32_t(point[i * 4]) << 24 | uint32_t(point[i * 4 + 1]) << 16 | uint32_t(point[i * 4 + 2]) << 8 | point[i * 4 + 3]);
+  if (m_gameType == DRIVEYES)
+  {
+    // (16-bit words, MAME's point16; a power of two of them, for the DSP's
+    // address mask)
+    const size_t bytes = rom_set.GetROM("pointrom").size;
+    size_t words = 1;
+    while (words < bytes / 2)
+      words <<= 1;
+    m_pointROM16.assign(words, 0);
+    for (size_t i = 0; i < bytes / 2 && i * 2 + 1 < point.size(); i++)
+      m_pointROM16[i] = uint16_t(point[i * 2] << 8 | point[i * 2 + 1]);
+    m_pointROM.assign(1, 0);
+  }
+  else
+  {
+    m_pointROM.resize(point.size() / 4);
+    for (size_t i = 0; i < m_pointROM.size(); i++)
+      m_pointROM[i] = int32_t(uint32_t(point[i * 4]) << 24 | uint32_t(point[i * 4 + 1]) << 16 | uint32_t(point[i * 4 + 2]) << 8 | point[i * 4 + 3]);
+  }
   m_c140ROM.resize(c140.size() / 2);
   for (size_t i = 0; i < m_c140ROM.size(); i++)
     m_c140ROM[i] = uint16_t(c140[i * 2] << 8 | c140[i * 2 + 1]);
@@ -1593,7 +2024,7 @@ bool CNamcoS21::LoadROMs(const ROMSet &rom_set)
   }
   if (!load("c68", m_c68ROM, 0x8000, false) || !rom_set.GetROM("c68").size)
     m_c68ROM.clear();
-  if (m_c67ROM.empty())
+  if (m_c67ROM.empty() && m_gameType != DRIVEYES)
     ErrorLog("Namco System 21: the C67 BIOS (c67.bin, the DSPs' program) is missing. There will be no 3D.");
   if (m_c68ROM.empty())
     ErrorLog("Namco System 21: the C68 BIOS (c68.bin, the I/O MCU's program) is missing. There will be no controls.");
@@ -1605,10 +2036,16 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
   m_game = game;
   s_board = this;
   m_softwareRender = m_config["NamcoS21SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_NAMCOS21_SOFTWARE") != nullptr;
+  const std::string &name = game.parent.empty() ? game.name : game.parent;
+  m_gameType = name == "solvalou" ? SOLVALOU : name == "cybsled" ? CYBERSLED : name == "aircomb" ? AIRCOMBAT
+    : name == "driveyes" ? DRIVEYES : STARBLADE;
+  // (temporary) the Driver's Eyes screen (left, right, else the centre) until
+  // there's a setting for the DIP switches
+  m_screen = SCREEN_CENTRE;
+  if (const char *screen = getenv("SUPERMODEL_NAMCOS21_SCREEN"); screen && m_gameType == DRIVEYES)
+    m_screen = !strcmp(screen, "left") ? SCREEN_LEFT : !strcmp(screen, "right") ? SCREEN_RIGHT : SCREEN_CENTRE;
   if (!LoadROMs(rom_set))
     return Result::FAIL;
-  const std::string &name = game.parent.empty() ? game.name : game.parent;
-  m_gameType = name == "solvalou" ? SOLVALOU : name == "cybsled" ? CYBERSLED : name == "aircomb" ? AIRCOMBAT : STARBLADE;
   if (name == "solvalou" && m_masterROM.size() >= 0x20CE8)
   {
     // (MAME's init_solvalou: the word at 20CE6 cleared, "$200128")
@@ -1642,10 +2079,24 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
   m_rearL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_rearR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
 
-  m_polygons.Init(m_gameType == SOLVALOU ? 0x20 : 0x10, m_softwareRender);
+  m_polygons.Init(m_gameType == SOLVALOU || m_gameType == DRIVEYES ? 0x20 : 0x10, m_softwareRender);
   m_sprites.Attach(m_spriteROM.data(), m_spriteROM.size(), m_spriteRAM.data(), m_spritePosition);
 
-  m_dspsPresent = !m_c67ROM.empty();
+  if (m_gameType == DRIVEYES)
+  {
+    m_deDSPProgram.assign(0x1000, 0);
+    m_polyData.assign(0x8000, 0);
+    m_dspComRAM.assign(0x1000, 0);
+    m_deDSP.Init(&m_deDSPBus, nullptr);
+    // the link: the centre screen's board sends, the sides' take it and pass
+    // it on round the ring of instances (the Network options: -net, PortIn,
+    // PortOut and AddressOut, the next instance's)
+    m_link.SetRole(m_screen == SCREEN_CENTRE ? NamcoSystem22::CLink::Role::Sender : NamcoSystem22::CLink::Role::Relay);
+    m_link.Init(m_server, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()), true);
+    InfoLog("Driver's Eyes: the %s screen's board%s.", m_screen == SCREEN_LEFT ? "left" : m_screen == SCREEN_RIGHT ? "right" : "centre",
+            m_server ? ", linked" : " (no link: the network is off)");
+  }
+  m_dspsPresent = !m_c67ROM.empty() && m_gameType != DRIVEYES;
   if (m_dspsPresent)
   {
     m_masterDSP.Init(&m_masterDSPBus, m_c67ROM.data());

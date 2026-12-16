@@ -14514,7 +14514,70 @@
       </region>
     </roms>
   </game>
-  <game name="winrun">
+  <game name="driveyes">
+    <identity>
+      <title>Driver's Eyes</title>
+      <version>Japan, 1992/01/10, Main Ver 2.1, Sub Ver 1.1</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="de2-mp-ub.3j" crc32="0xF9C86FB5" size="0x20000" />
+        <file offset="1" name="de2-mp-lb.1j" crc32="0x11D8587A" size="0x20000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="de1-sp-ub.6c" crc32="0x231B144F" size="0x20000" />
+        <file offset="1" name="de1-sp-lb.4c" crc32="0x50CB9F59" size="0x20000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="de1-snd0.8j" crc32="0x5474F203" size="0x20000" />
+      </region>
+      <region name="audioside" stride="1" chunk_size="1">
+        <file offset="0" name="de1-snd0r.8j" crc32="0x7BBEDA42" size="0x20000" />
+      </region>
+      <region name="sprite" stride="4" chunk_size="1">
+        <file offset="0x000000" name="de1-obj0.5s" crc32="0x7438BD53" size="0x40000" />
+        <file offset="0x000001" name="de1-obj1.5x" crc32="0x45F2334E" size="0x40000" />
+        <file offset="0x000002" name="de1-obj2.3s" crc32="0x8F1A542C" size="0x40000" />
+        <file offset="0x000003" name="de1-obj3.3x" crc32="0xFC94544C" size="0x40000" />
+        <file offset="0x100000" name="de1-obj4.4s" crc32="0x335F0EA4" size="0x40000" />
+        <file offset="0x100001" name="de1-obj5.4x" crc32="0x9E22999C" size="0x40000" />
+        <file offset="0x100002" name="de1-obj6.2s" crc32="0x346DF4D5" size="0x40000" />
+        <file offset="0x100003" name="de1-obj7.2x" crc32="0x9CE325D7" size="0x40000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="de1-data-u.3a" crc32="0xFE65D2AB" size="0x80000" />
+        <file offset="1" name="de1-data-l.1a" crc32="0x9BB37ACA" size="0x80000" />
+      </region>
+      <region name="pointrom" stride="2" chunk_size="1">
+        <file offset="0x00000" name="de1-pt0-ub.8j" crc32="0x3B6B746D" size="0x20000" />
+        <file offset="0x00001" name="de1-pt0-lb.8d" crc32="0x9C5C477E" size="0x20000" />
+        <file offset="0x40000" name="de1-pt1-u.8l" crc32="0x23BC72A1" size="0x20000" />
+        <file offset="0x40001" name="de1-pt1-l.8e" crc32="0xA05EE081" size="0x20000" />
+        <file offset="0x80000" name="de1-pt2-u.5n" crc32="0x10E83D81" size="0x20000" />
+        <file offset="0x80001" name="de1-pt2-l.7n" crc32="0x3339A976" size="0x20000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x080000" name="de1-voi0.12b" crc32="0xFC44ADBD" size="0x40000" />
+        <file offset="0x180000" name="de1-voi1.12c" crc32="0xA71DC55A" size="0x40000" />
+        <file offset="0x280000" name="de1-voi2.12d" crc32="0x4D32879A" size="0x40000" />
+        <file offset="0x380000" name="de1-voi3.12e" crc32="0xE4832D18" size="0x40000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="nvram" crc32="0xFA6623E9" size="0x2000" />
+      </region>
+    </roms>
+  </game>  <game name="winrun">
     <identity>
       <title>Winning Run</title>
       <version>World, 89/06/06, Ver.09</version>

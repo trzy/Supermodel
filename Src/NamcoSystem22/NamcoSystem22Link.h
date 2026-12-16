@@ -97,6 +97,11 @@ namespace NamcoSystem22
      */
     void Tick(const std::function<bool()> &raiseIRQ);
 
+    // An interrupt raised and not yet cleared by writing the status (register
+    // 0): the chip's interrupt output, held until then (System 21's C148 sees
+    // it as a level, so an acknowledge alone doesn't lose it)
+    bool RequestPending() const { return m_request; }
+
     // Once a video frame: the frames sent go to the next machine, and the
     // previous machine's arrive
     void FrameSync();
@@ -114,6 +119,16 @@ namespace NamcoSystem22
      */
     void Init(std::shared_ptr<CNetServer> server, const std::string &address, uint16_t port, bool frameSync);
 
+    /*
+     * The machine's place on the cable. Ring (System 22): each machine's
+     * transmitter feeds the next one's receiver. Sender and Relay (Driver's
+     * Eyes, one transmitter wired to the other machines' receivers): the
+     * sender's frames go round the ring of instances, each relay taking them
+     * and passing them on; what comes back to the sender is dropped.
+     */
+    enum class Role { Ring, Sender, Relay };
+    void SetRole(Role role) { m_role = role; }
+
     CLink();
     ~CLink();
 
@@ -125,6 +140,8 @@ namespace NamcoSystem22
     void Transmit(unsigned pointer, unsigned count);
     void Place(const std::vector<uint16_t> &frame);
     void ConnectProc();
+    void SendBlock(const std::deque<std::vector<uint16_t>> &frames);
+    bool ReceiveBlock(std::deque<std::vector<uint16_t>> &frames);
 
     uint16_t m_ram[0x2000];
     uint16_t m_reg[8];
@@ -139,6 +156,8 @@ namespace NamcoSystem22
     std::atomic_bool m_quit = false;
     bool m_frameSync = true;
     bool m_lost = false;
+    Role m_role = Role::Ring;
+    bool m_request = false;
   };
 }
 
