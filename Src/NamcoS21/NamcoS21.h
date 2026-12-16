@@ -271,7 +271,7 @@ private:
   uint64_t m_soundCycles = 0;             // the 6809's clocks run so far
   uint64_t m_c140Done = 0, m_ymDone = 0;  // the samples made so far
   std::vector<float> m_c140L, m_c140R, m_ymL, m_ymR;   // this frame's
-  std::vector<float> m_outL, m_outR;
+  std::vector<float> m_outL, m_outR, m_rearL, m_rearR;   // (rear: Cyber Sled's second speaker)
   double m_outRate = 0.0, m_sampleRemainder = 0.0;
 
   // Video

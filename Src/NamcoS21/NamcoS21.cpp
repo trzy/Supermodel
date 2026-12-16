@@ -931,9 +931,13 @@ void CNamcoS21::UpdateInputs()
   m_testKeyWas = testKey;
 
   // (MAME's starblad inputs, active low)
+  // (Solvalou has no start buttons: its bits 7 and 6 are debug switches)
   m_mcuB = 0xFF;
-  if (sw(m_inputs->start[0])) m_mcuB &= ~0x80;
-  if (sw(m_inputs->start[1])) m_mcuB &= ~0x40;
+  if (m_gameType != SOLVALOU)
+  {
+    if (sw(m_inputs->start[0])) m_mcuB &= ~0x80;
+    if (sw(m_inputs->start[1])) m_mcuB &= ~0x40;
+  }
   m_mcuC = 0xFF;
   if (sw(m_inputs->coin[0])) m_mcuC &= ~0x20;
   if (sw(m_inputs->coin[1])) m_mcuC &= ~0x10;
@@ -947,6 +951,30 @@ void CNamcoS21::UpdateInputs()
   for (auto &a : m_analog)
     a = 0xFF;
   const unsigned x = axis(m_inputs->analogJoyX), y = axis(m_inputs->analogJoyY);
+  if (m_gameType == CYBERSLED)
+  {
+    // (MAME's cybsled: twin sticks, each axis 3F-BF; the left stick is
+    // AN3/AN1, the right AN2/AN0; the view change button is MCUH bit 1)
+    if (sw(m_inputs->analogJoyEvent1)) m_mcuH &= ~0x02;
+    auto stick = [](unsigned v) { return uint8_t(0x3F + std::min(v, 0xFFu) * 0x80 / 0xFF); };
+    m_analog[3] = stick(x);
+    m_analog[1] = stick(y);
+    m_analog[2] = stick(axis(m_inputs->analogJoy2X));
+    m_analog[0] = stick(axis(m_inputs->analogJoy2Y));
+    return;
+  }
+  if (m_gameType == AIRCOMBAT)
+  {
+    // (MAME's aircomb: the stick's X 40-C0 and Y 08-F8, the throttle 40-C0;
+    // buttons 3 and 4 are MCUH bits 1 and 0)
+    if (sw(m_inputs->analogJoyEvent1)) m_mcuH &= ~0x02;
+    if (sw(m_inputs->analogJoyEvent2)) m_mcuH &= ~0x01;
+    const unsigned throttle = m_inputs->throttle ? unsigned(m_inputs->throttle->value) : 0u;
+    m_analog[1] = uint8_t(0x40 + x * 0x80 / 0xFF);
+    m_analog[2] = uint8_t(0x08 + y * (0xF8 - 0x08) / 0xFF);
+    m_analog[3] = uint8_t(0x40 + std::min(throttle, 0xFFu) * 0x80 / 0xFF);
+    return;
+  }
   m_analog[1] = uint8_t(std::clamp(x, 1u, 0xFFu));
   if (m_gameType == STARBLADE)
     m_analog[2] = uint8_t(0x18 + y * (0xE8 - 0x18) / 0xFF);
@@ -1082,8 +1110,21 @@ void CNamcoS21::MixAudio()
   const float scale = emulateSound ? 32768.0f * volume : 0.0f;
   for (int k = 0; k < numSamples; k++)
   {
-    m_outL[k] = (resample(m_c140L, k) * 0.5f + resample(m_ymL, k) * 0.3f) * scale;
-    m_outR[k] = (resample(m_c140R, k) * 0.5f + resample(m_ymR, k) * 0.3f) * scale;
+    const float l = (resample(m_c140L, k) * 0.5f + resample(m_ymL, k) * 0.3f) * scale;
+    const float r = (resample(m_c140R, k) * 0.5f + resample(m_ymR, k) * 0.3f) * scale;
+    if (m_gameType == CYBERSLED)
+    {
+      // (MAME: the speakers are front and rear, each in the middle: the
+      // chips' right output in front, the left behind. Mixed to stereo, the
+      // two come out at MAME's 0.25 and 0.15.)
+      m_outL[k] = m_outR[k] = r;
+      m_rearL[k] = m_rearR[k] = l;
+    }
+    else
+    {
+      m_outL[k] = m_rearL[k] = l;
+      m_outR[k] = m_rearR[k] = r;
+    }
   }
   m_c140L.clear();
   m_c140R.clear();
@@ -1099,7 +1140,7 @@ void CNamcoS21::MixAudio()
         fwrite(s, sizeof(s), 1, fp);
       }
   }
-  OutputAudio(unsigned(numSamples), m_outL.data(), m_outR.data(), m_outL.data(), m_outR.data(),
+  OutputAudio(unsigned(numSamples), m_outL.data(), m_outR.data(), m_rearL.data(), m_rearR.data(),
     m_config["FlipStereo"].ValueAsDefault<bool>(false));
 }
 
@@ -1218,8 +1259,9 @@ void CNamcoS21::Run68K(int cpu, int cycles)
 {
   M68KSetContext(&m_68K[cpu]);
   M68KAttachBus(cpu == MASTER ? static_cast<IBus *>(&m_masterBus) : static_cast<IBus *>(&m_slaveBus));
-  M68KSetIRQ(m_irqLevel[cpu]);
+  // (active first: an interrupt can be taken, and acknowledged, in M68KSetIRQ)
   m_activeCPU = cpu;
+  M68KSetIRQ(m_irqLevel[cpu]);
   while (cycles > 0)
   {
     const int done = M68KRun(cycles);
@@ -1524,7 +1566,7 @@ bool CNamcoS21::LoadROMs(const ROMSet &rom_set)
   if (!load("maincpu", m_masterROM, 0x100000, true)
       || !load("slave", m_slaveROM, 0x80000, true)
       || !load("audiocpu", m_audioROM, std::max<size_t>(0x4000, rom_set.GetROM("audiocpu").size), true)
-      || !load("sprite", m_spriteROM, 0x200000, true)
+      || !load("sprite", m_spriteROM, 0x400000, true)
       || !load("data", m_dataROM, 0x100000, true)
       || !load("edata", m_edataROM, 0x100000, false, 0xFF)
       || !load("pointrom", point, 0x400000, true)
@@ -1597,6 +1639,8 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
   m_palette.assign(NamcoS21::NUM_PENS, 0);
   m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
+  m_rearL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
+  m_rearR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
 
   m_polygons.Init(m_gameType == SOLVALOU ? 0x20 : 0x10, m_softwareRender);
   m_sprites.Attach(m_spriteROM.data(), m_spriteROM.size(), m_spriteRAM.data(), m_spritePosition);

@@ -14333,6 +14333,187 @@
       </region>
     </roms>
   </game>
+  <game name="aircomb">
+    <identity>
+      <title>Air Combat</title>
+      <version>US, AC2</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="throttle" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ac2-mpr-u.3j" crc32="0xA7133F85" size="0x80000" />
+        <file offset="1" name="ac2-mpr-l.1j" crc32="0x520A52E6" size="0x80000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="ac2-spr-u.6c" crc32="0x42ACA956" size="0x20000" />
+        <file offset="1" name="ac2-spr-l.4c" crc32="0x3E15FA19" size="0x20000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="ac1-snd0.8j" crc32="0x5C1FB84B" size="0x20000" />
+      </region>
+      <region name="sprite" stride="4" chunk_size="1">
+        <file offset="0x000000" name="ac2-obj0.5s" crc32="0x8327FF22" size="0x80000" />
+        <file offset="0x000001" name="ac2-obj1.5x" crc32="0x43AF566D" size="0x80000" />
+        <file offset="0x000002" name="ac2-obj2.3s" crc32="0xDAFBF489" size="0x80000" />
+        <file offset="0x000003" name="ac2-obj3.3x" crc32="0xBD555A1D" size="0x80000" />
+        <file offset="0x200000" name="ac2-obj4.4s" crc32="0xE433E344" size="0x80000" />
+        <file offset="0x200001" name="ac2-obj5.4x" crc32="0xECB19199" size="0x80000" />
+        <file offset="0x200002" name="ac2-obj6.2s" crc32="0x24CC3F36" size="0x80000" />
+        <file offset="0x200003" name="ac2-obj7.2x" crc32="0xD561FBE3" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="ac1-data-u.3a" crc32="0x82320C71" size="0x80000" />
+        <file offset="1" name="ac1-data-l.1a" crc32="0xFD7947D3" size="0x80000" />
+      </region>
+      <region name="edata" stride="2" chunk_size="1">
+        <file offset="0" name="ac1-edata1-u.3c" crc32="0xA9547509" size="0x80000" />
+        <file offset="1" name="ac1-edata1-l.1c" crc32="0xA87087DD" size="0x80000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="1">
+        <file offset="0x000001" name="ac1-poi-h.2f" crc32="0x573BBC3B" size="0x80000" />
+        <file offset="0x000002" name="ac1-poi-lu.2k" crc32="0xD99084B9" size="0x80000" />
+        <file offset="0x000003" name="ac1-poi-ll.2n" crc32="0xABB32307" size="0x80000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x000000" name="ac1-voi0.12b" crc32="0xF427B119" size="0x80000" />
+        <file offset="0x100000" name="ac1-voi1.12c" crc32="0xC9490667" size="0x80000" />
+        <file offset="0x200000" name="ac1-voi2.12d" crc32="0x1FCB51BA" size="0x80000" />
+        <file offset="0x300000" name="ac1-voi3.12e" crc32="0xCD202E06" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="aircomb.nv" crc32="0xA97EA3E0" size="0x2000" />
+      </region>
+    </roms>
+  </game>
+  <game name="solvalou">
+    <identity>
+      <title>Solvalou</title>
+      <version>Japan, SV1</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="sv1-mp-u.bin" crc32="0xB6F92762" size="0x20000" />
+        <file offset="1" name="sv1-mp-l.bin" crc32="0x28C54C42" size="0x20000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="sv1-sp-u.bin" crc32="0xEBD4BF82" size="0x20000" />
+        <file offset="1" name="sv1-sp-l.bin" crc32="0x7ACAB679" size="0x20000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="sv1-snd0.bin" crc32="0x5E007864" size="0x20000" />
+      </region>
+      <region name="sprite" stride="4" chunk_size="1">
+        <file offset="0x000000" name="sv1-obj0.bin" crc32="0x773798BB" size="0x80000" />
+        <file offset="0x000001" name="sv1-obj1.bin" crc32="0xA36D9E79" size="0x80000" />
+        <file offset="0x000002" name="sv1-obj2.bin" crc32="0xC8672B8A" size="0x80000" />
+        <file offset="0x000003" name="sv1-obj3.bin" crc32="0x293EF1C5" size="0x80000" />
+        <file offset="0x200000" name="sv1-obj4.bin" crc32="0x33A008A7" size="0x80000" />
+        <file offset="0x200001" name="sv1-obj5.bin" crc32="0x31551245" size="0x80000" />
+        <file offset="0x200002" name="sv1-obj6.bin" crc32="0xFE319530" size="0x80000" />
+        <file offset="0x200003" name="sv1-obj7.bin" crc32="0x95ED6DCB" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="sv1-data-u.bin" crc32="0x2E561996" size="0x80000" />
+        <file offset="1" name="sv1-data-l.bin" crc32="0x495FB8DD" size="0x80000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="1">
+        <file offset="0x000001" name="sv1-pt0-h.bin" crc32="0x3BE21115" size="0x80000" />
+        <file offset="0x000002" name="sv1-pt0-u.bin" crc32="0x4AACFC42" size="0x80000" />
+        <file offset="0x000003" name="sv1-pt0-l.bin" crc32="0x6A4DDDFF" size="0x80000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x000000" name="sv1-voi0.bin" crc32="0x7F61BBCF" size="0x80000" />
+        <file offset="0x100000" name="sv1-voi1.bin" crc32="0xC732E66C" size="0x80000" />
+        <file offset="0x200000" name="sv1-voi2.bin" crc32="0x51076298" size="0x80000" />
+        <file offset="0x300000" name="sv1-voi3.bin" crc32="0x33085FF3" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="solvalou.nv" crc32="0x21ECC33A" size="0x2000" />
+      </region>
+    </roms>
+  </game>
+  <game name="cybsled">
+    <identity>
+      <title>Cyber Sled</title>
+      <version>World, CY2</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="cy2-mpr-u.3j" crc32="0xB35A72BC" size="0x80000" />
+        <file offset="1" name="cy2-mpr-l.1j" crc32="0xC4A25919" size="0x80000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="cy2-spr-u.6c" crc32="0x575A422D" size="0x80000" />
+        <file offset="1" name="cy2-spr-l.4c" crc32="0x4066291A" size="0x80000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="cy1-snd0.8j" crc32="0x3DDDF83B" size="0x20000" />
+      </region>
+      <region name="sprite" stride="4" chunk_size="1">
+        <file offset="0x000000" name="cy1-obj0.5s" crc32="0x5AE542D5" size="0x80000" />
+        <file offset="0x000001" name="cy1-obj1.5x" crc32="0x4AAE3EFF" size="0x80000" />
+        <file offset="0x000002" name="cy1-obj2.3s" crc32="0xD64EC4C3" size="0x80000" />
+        <file offset="0x000003" name="cy1-obj3.3x" crc32="0x3D1F7168" size="0x80000" />
+        <file offset="0x200000" name="cy1-obj4.4s" crc32="0x57904076" size="0x80000" />
+        <file offset="0x200001" name="cy1-obj5.4x" crc32="0x0E11CA47" size="0x80000" />
+        <file offset="0x200002" name="cy1-obj6.2s" crc32="0x7748B485" size="0x80000" />
+        <file offset="0x200003" name="cy1-obj7.2x" crc32="0xB6EB6AD2" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="cy1-data-u.3a" crc32="0x570DA15D" size="0x80000" />
+        <file offset="1" name="cy1-data-l.1a" crc32="0x9CF96F9E" size="0x80000" />
+      </region>
+      <region name="edata" stride="2" chunk_size="1">
+        <file offset="0" name="cy1-edata0-u.3b" crc32="0x77452533" size="0x80000" />
+        <file offset="1" name="cy1-edata0-l.1b" crc32="0xE812E290" size="0x80000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="1">
+        <file offset="0x000001" name="cy1-poi-h1.2f" crc32="0xEAF8BAC3" size="0x80000" />
+        <file offset="0x000002" name="cy1-poi-lu1.2k" crc32="0xC544A8DC" size="0x80000" />
+        <file offset="0x000003" name="cy1-poi-ll1.2n" crc32="0x30ACB99B" size="0x80000" />
+        <file offset="0x200001" name="cy1-poi-h2.2j" crc32="0x4079F342" size="0x80000" />
+        <file offset="0x200002" name="cy1-poi-lu2.2l" crc32="0x61D816D4" size="0x80000" />
+        <file offset="0x200003" name="cy1-poi-ll2.2p" crc32="0xFAF09158" size="0x80000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x000000" name="cy1-voi0.12b" crc32="0x99D7CE46" size="0x80000" />
+        <file offset="0x100000" name="cy1-voi1.12c" crc32="0x2B335F06" size="0x80000" />
+        <file offset="0x200000" name="cy1-voi2.12d" crc32="0x10CD15F0" size="0x80000" />
+        <file offset="0x300000" name="cy1-voi3.12e" crc32="0xC902B4A4" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="cybsled.nv" crc32="0xAA18BF9E" size="0x2000" />
+      </region>
+    </roms>
+  </game>
   <game name="winrun">
     <identity>
       <title>Winning Run</title>
