@@ -42,10 +42,11 @@ namespace NamcoS21
    The polygons (namcos21_3d.cpp)
   ****************************************************************************/
 
-  void CPolygons::Init(int numPalettes, bool rasterize)
+  void CPolygons::Init(int numPalettes, bool rasterize, bool depthReverse)
   {
     m_numPalettes = numPalettes;
     m_penMask = numPalettes == 0x20 ? 0x1F00 : 0x1E00;
+    m_depthReverse = depthReverse;
     m_rasterize = rasterize;
     for (int i = 0; i < 2; i++)
     {
@@ -159,7 +160,7 @@ namespace NamcoS21
     // the polygons' pens start at 0x2000; with 0x10 palettes (0x200 each), the
     // high bit comes from the colour's bit 9
     const uint8_t code = uint8_t(color >> 8);
-    color = uint16_t(0x2000 | m_penMask | (color & 0xFF));
+    color = uint16_t(0x2000 | (m_depthReverse ? 0 : m_penMask) | (color & 0xFF));
     if (m_numPalettes == 0x10 && !BIT(code, 1))
       color |= 0x100;
 
@@ -169,7 +170,8 @@ namespace NamcoS21
       zsort += zcode[i];
     zsort /= 4;
     zsort = std::max(zsort, 0);
-    color = uint16_t(color - ((zsort >> 2) & m_penMask));
+    const int depth = (zsort >> 2) & m_penMask;
+    color = uint16_t(m_depthReverse ? color + depth : color - depth);
 
     Quad q;
     for (int i = 0; i < 4; i++)
@@ -474,6 +476,55 @@ namespace NamcoS21
       default:
         dest = uint16_t(0x1000 | src);
         break;
+      }
+    }
+  }
+
+  void MixWinRun(uint16_t *out, const uint16_t *bitmapLayer, const uint16_t *lineInfo, const uint16_t *polyPens)
+  {
+    // (bitmap_draw: pens 0 and 1 shadow what's under them, unless that's
+    // still the background)
+    auto bitmap = [](uint16_t dest, uint16_t b, uint16_t bg) -> uint16_t
+    {
+      if (b == 0xFFFF)
+        return dest;
+      const uint16_t pen = b & 0xFF, base = b & 0x1F00;
+      if (pen == 0x00)
+        return dest != bg ? uint16_t(0x4000 | (dest & 0x1FFF)) : uint16_t(base & 0xF00);
+      if (pen == 0x01)
+        return dest != bg ? uint16_t(0x6000 | (dest & 0x1FFF)) : uint16_t((base & 0xF00) | 0x01);
+      return b;
+    };
+    for (int y = 0; y < SCREEN_HEIGHT; y++)
+    {
+      const uint16_t bg = lineInfo[y * 2], pri = lineInfo[y * 2 + 1] & 7;
+      const bool enabled = (lineInfo[y * 2 + 1] & 0x100) != 0;
+      const size_t row = size_t(y) * SCREEN_WIDTH;
+      for (int x = 0; x < SCREEN_WIDTH; x++)
+      {
+        const size_t i = row + x;
+        if (!enabled)
+        {
+          out[i] = 0xFFFF;
+          continue;
+        }
+        uint16_t dest = bg;
+        const uint16_t b = bitmapLayer[i], p = polyPens[i];
+        if (pri == 5)
+        {
+          dest = bitmap(dest, b, bg);
+          if (p)
+            dest = p;
+        }
+        else if (pri == 0)
+          dest = bitmap(dest, b, bg);
+        else
+        {
+          if (p)
+            dest = p;
+          dest = bitmap(dest, b, bg);
+        }
+        out[i] = dest & 0x7FFF;
       }
     }
   }

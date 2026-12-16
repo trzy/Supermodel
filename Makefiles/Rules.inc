@@ -139,6 +139,7 @@ SRC_FILES = \
 	Src/NamcoSystem22/NamcoSystem22Poly.cpp \
 	Src/NamcoS21/NamcoS21.cpp \
 	Src/NamcoS21/NamcoS21Video.cpp \
+	Src/NamcoS21/NamcoS21WinRun.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \
 	Src/CPU/M37710/M37710.cpp \
@@ -146,6 +147,7 @@ SRC_FILES = \
 	Src/CPU/TMS32025/TMS32025.cpp \
 	Src/CPU/TMS32025/TMS32025Disasm.cpp \
 	Src/CPU/M740/M740.cpp \
+	Src/CPU/HD63705/HD63705.cpp \
 	Src/CPU/M6809/M6809.cpp \
 	Src/CPU/V25/V25.cpp \
 	Src/CPU/MB86233/MB86233.cpp \

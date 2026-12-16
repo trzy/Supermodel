@@ -331,7 +331,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   };
   std::map<std::string, Game::Stepping> namcos21_steppings
   {
-    { "",         Game::Stepping::NAMCOS21_C67 }
+    { "",         Game::Stepping::NAMCOS21_C67 },
+    { "Winning Run", Game::Stepping::NAMCOS21_WINRUN }
   };
   std::map<std::string, Game::Stepping> model2_steppings
   {
@@ -354,7 +355,7 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
              namcos21 ? "Namco System 21" : namcosystem22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             model1 || namcos21 ? "none" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             model1 ? "none" : namcos21 ? "none or Winning Run" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;
@@ -1602,8 +1603,9 @@ void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::st
   {
     { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM22, "namcoc71", "c71.bin", 0x47c623ab, 0x2000, "c71" },  // TMS320C25 DSPs
     { Game::Stepping::NAMCOSYSTEM22,  Game::PLATFORM_NAMCOSYSTEM22, "namcoc74", "c74.bin", 0xa3dce360, 0x4000, "c74" },  // M37702 MCU (Super 22's has no ROM)
-    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS21, "namcoc67", "c67.bin", 0x6bd8988e, 0x2000, "c67" },  // TMS320C25 DSPs
-    { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc68", "c68.bin", 0xca64550a, 0x8000, "c68" }   // M37450 I/O MCU
+    { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc67", "c67.bin", 0x6bd8988e, 0x2000, "c67" },  // TMS320C25 DSPs
+    { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc68", "c68.bin", 0xca64550a, 0x8000, "c68" },  // M37450 I/O MCU
+    { Game::Stepping::NAMCOS21_WINRUN, Game::PLATFORM_NAMCOS21, "namcoc65", "sys2mcpu.bin", 0xa342a97e, 0x2000, "c65" }   // HD63705 I/O MCU
   };
   for (const auto &d: device_roms)
   {

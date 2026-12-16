@@ -57,9 +57,11 @@ public:
     bool enabled = false;                         // the video enable (else black)
     const std::vector<uint32_t> *softwareImage = nullptr;   // the complete image (496 x 480, 0xAARRGGBB), or
     const std::vector<NamcoS21::Quad> *quads = nullptr;     // what the GPU draws
-    const uint16_t *spriteLayer = nullptr;        // (496 x 480)
+    const uint16_t *spriteLayer = nullptr;        // (496 x 480; Winning Run: the bitmap layer)
     const uint32_t *palette = nullptr;            // (0x8000 colours, 0x00RRGGBB)
     int pri1 = 0;                                 // the mixing mode (the palette extension's word 0, bits 8-10)
+    bool winRun = false;                          // Winning Run's board (MAME's namcos21.cpp mixing)
+    const uint16_t *lineInfo = nullptr;           // (Winning Run: per line, the background pen; the mode | the enable << 8)
   };
 
   void DrawFrame(const VideoFrame &frame);
@@ -107,8 +109,8 @@ private:
 
   // The mixing pass: the sprite layer (R16UI, native), the palette (256 x 128)
   GLSLShader m_mixShader;
-  GLuint m_spriteTexture = 0, m_paletteTexture = 0;
-  enum { UNIT_POLYS = 1, UNIT_SPRITES = 2, UNIT_PALETTE = 3 };
+  GLuint m_spriteTexture = 0, m_paletteTexture = 0, m_lineTexture = 0;
+  enum { UNIT_POLYS = 1, UNIT_SPRITES = 2, UNIT_PALETTE = 3, UNIT_LINES = 4 };
 };
 
 #endif  // INCLUDED_NAMCOS21RENDER_H

@@ -103,9 +103,11 @@ static const char s_mixFragmentShader[] = R"glsl(
 uniform usampler2D polys;     // pen, zsort (the output's resolution)
 uniform usampler2D sprites;   // the C355 layer (native: pri << 12 | pen, FFFF none)
 uniform sampler2D palette;    // 256 x 128
+uniform usampler2D lines;     // (Winning Run: 1 x 480, the background pen; the mode | the enable << 8)
 uniform ivec2 polyOrigin;     // the viewport's origin (the polygons' frame buffer starts there)
 uniform int mixLayer0;
 uniform int enabled;
+uniform int winRun;
 uniform uint priTable[16];
 
 in vec2 fsTexCoord;
@@ -126,6 +128,20 @@ uint MixSprite(uint dest, uint s, uint pri)
   return 0x1000u | src;
 }
 
+// Winning Run's bitmap layer (MAME's namcos21.cpp bitmap_draw): pens 0 and 1
+// shadow what's under them, unless that's the background
+uint MixBitmap(uint dest, uint b, uint bg)
+{
+  if (b == 0xFFFFu)
+    return dest;
+  uint pen = b & 0xFFu, base = b & 0x1F00u;
+  if (pen == 0x00u)
+    return dest != bg ? (0x4000u | (dest & 0x1FFFu)) : (base & 0xF00u);
+  if (pen == 0x01u)
+    return dest != bg ? (0x6000u | (dest & 0x1FFFu)) : ((base & 0xF00u) | 0x01u);
+  return b;
+}
+
 void main(void)
 {
   if (enabled == 0)
@@ -136,6 +152,34 @@ void main(void)
   ivec2 n = clamp(ivec2(fsTexCoord * vec2(496.0, 480.0)), ivec2(0), ivec2(495, 479));
   uint s = texelFetch(sprites, n, 0).r;
   uvec2 p = texelFetch(polys, ivec2(gl_FragCoord.xy) - polyOrigin, 0).rg;
+  if (winRun != 0)
+  {
+    uvec2 info = texelFetch(lines, ivec2(0, n.y), 0).rg;
+    if ((info.g & 0x100u) == 0u)
+    {
+      fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+      return;
+    }
+    uint mode = info.g & 7u, bg = info.r;
+    uint d = bg;
+    if (mode == 5u)
+    {
+      d = MixBitmap(d, s, bg);
+      if (p.r != 0u)
+        d = p.r;
+    }
+    else if (mode == 0u)
+      d = MixBitmap(d, s, bg);
+    else
+    {
+      if (p.r != 0u)
+        d = p.r;
+      d = MixBitmap(d, s, bg);
+    }
+    d &= 0x7FFFu;
+    fragColor = vec4(texelFetch(palette, ivec2(int(d & 255u), int(d >> 8)), 0).rgb, 1.0);
+    return;
+  }
   uint dest = 0xFFu;
   dest = MixSprite(dest, s, 2u);
   if (p.r != 0u)
@@ -183,6 +227,7 @@ bool CNamcoS21Render::InitGPU()
   glUniform1i(m_mixShader.GetUniformLocation("polys"), UNIT_POLYS);
   glUniform1i(m_mixShader.GetUniformLocation("sprites"), UNIT_SPRITES);
   glUniform1i(m_mixShader.GetUniformLocation("palette"), UNIT_PALETTE);
+  glUniform1i(m_mixShader.GetUniformLocation("lines"), UNIT_LINES);
   uint16_t table[16];
   NamcoS21::SpritePriorityTable(table);
   GLuint utable[16];
@@ -222,6 +267,7 @@ bool CNamcoS21Render::InitGPU()
 
   m_spriteTexture = CreateTexture(GL_R16UI, NamcoS21::SCREEN_WIDTH, NamcoS21::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT);
   m_paletteTexture = CreateTexture(GL_RGBA8, 256, NamcoS21::NUM_PENS / 256, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
+  m_lineTexture = CreateTexture(GL_RG16UI, 1, NamcoS21::SCREEN_HEIGHT, GL_RG_INTEGER, GL_UNSIGNED_SHORT);
   return true;
 }
 
@@ -271,6 +317,12 @@ void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
   glBindTexture(GL_TEXTURE_2D, m_spriteTexture);
   if (frame.spriteLayer)
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, NamcoS21::SCREEN_WIDTH, NamcoS21::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT, frame.spriteLayer);
+  if (frame.winRun && frame.lineInfo)
+  {
+    glActiveTexture(GL_TEXTURE0 + UNIT_LINES);
+    glBindTexture(GL_TEXTURE_2D, m_lineTexture);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, NamcoS21::SCREEN_HEIGHT, GL_RG_INTEGER, GL_UNSIGNED_SHORT, frame.lineInfo);
+  }
   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
   glActiveTexture(GL_TEXTURE0 + UNIT_PALETTE);
   glBindTexture(GL_TEXTURE_2D, m_paletteTexture);
@@ -285,11 +337,12 @@ void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
   glUniform2i(m_mixShader.GetUniformLocation("polyOrigin"), GLint(m_xOffset), GLint(m_yOffset));
   glUniform1i(m_mixShader.GetUniformLocation("mixLayer0"), (frame.pri1 == 0 || frame.pri1 == 2) ? 0 : 1);
   glUniform1i(m_mixShader.GetUniformLocation("enabled"), frame.enabled ? 1 : 0);
+  glUniform1i(m_mixShader.GetUniformLocation("winRun"), frame.winRun ? 1 : 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
   m_mixShader.DisableShader();
-  for (int unit: { UNIT_POLYS, UNIT_SPRITES, UNIT_PALETTE })
+  for (int unit: { UNIT_POLYS, UNIT_SPRITES, UNIT_PALETTE, UNIT_LINES })
   {
     glActiveTexture(GL_TEXTURE0 + unit);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -392,7 +445,7 @@ Result CNamcoS21Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
 
 CNamcoS21Render::~CNamcoS21Render()
 {
-  for (GLuint t: { m_softwareTexture, m_polyTarget, m_spriteTexture, m_paletteTexture })
+  for (GLuint t: { m_softwareTexture, m_polyTarget, m_spriteTexture, m_paletteTexture, m_lineTexture })
     if (t)
       glDeleteTextures(1, &t);
   if (m_polyDepth)

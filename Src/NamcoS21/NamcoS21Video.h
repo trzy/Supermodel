@@ -62,8 +62,10 @@ namespace NamcoS21
   class CPolygons
   {
   public:
-    // numPalettes: 0x10 (most games) or 0x20 (Solvalou)
-    void Init(int numPalettes, bool rasterize);
+    // numPalettes: 0x10 (most games) or 0x20 (Solvalou, Winning Run);
+    // depthReverse: the depth cue adds to the pen (Winning Run) instead of
+    // subtracting from the palette's top
+    void Init(int numPalettes, bool rasterize, bool depthReverse = false);
     void SetRasterize(bool rasterize) { m_rasterize = rasterize; }
     void Swap();                          // the work buffer becomes the visible one; the new work buffer is cleared
     void DrawDirectQuad(const uint16_t *source, uint16_t color);
@@ -85,6 +87,7 @@ namespace NamcoS21
 
     int m_numPalettes = 0x10;
     int m_penMask = 0x1E00;
+    bool m_depthReverse = false;
     bool m_rasterize = true;
     std::vector<Quad> m_quads[2];         // [0] the work buffer's, [1] the visible one's
     std::vector<uint16_t> m_pens[2], m_z[2];
@@ -112,6 +115,13 @@ namespace NamcoS21
   // polygon pens and z from CPolygons (the visible buffer); pri1 the palette
   // extension's first word, bits 8-10. Writes SCREEN_WIDTH x SCREEN_HEIGHT pens.
   void Mix(uint16_t *out, const uint16_t *spriteLayer, const uint16_t *polyPens, const uint16_t *polyZ, int pri1);
+
+  // Winning Run's frame (MAME's namcos21.cpp screen_update, bitmap_draw):
+  // bitmapLayer from the GPU (base | pen, 0xFFFF where transparent), lineInfo
+  // two words a line (the background pen; the mixing mode | the video enable
+  // << 8), polygon pens from CPolygons. Writes SCREEN_WIDTH x SCREEN_HEIGHT
+  // pens, 0xFFFF where the video is disabled (black).
+  void MixWinRun(uint16_t *out, const uint16_t *bitmapLayer, const uint16_t *lineInfo, const uint16_t *polyPens);
 
   // The priority table the mixing of the layer 0 sprites uses (MAME's: "not
   // accurate"), the sprites' pen bits 8-11 to a depth

@@ -74,7 +74,8 @@ struct Game
     SYSTEM32_MULTI, // Sega System Multi 32 (two screens)
     NAMCOSYSTEM22,       // Namco System 22
     NAMCOSYSTEM22_SUPER, // Namco System Super 22
-    NAMCOS21_C67    // Namco System 21, the later DSP board (5 C67s: Starblade, Solvalou, Air Combat, Cyber Sled)
+    NAMCOS21_C67,   // Namco System 21, the later DSP board (5 C67s: Starblade, Solvalou, Air Combat, Cyber Sled)
+    NAMCOS21_WINRUN // Namco System 21, the original board (1 DSP, the GPU's bitmap layer: the Winning Run series)
   };
   Stepping stepping = Stepping::UNKNOWN;
 
@@ -101,6 +102,7 @@ struct Game
     case Stepping::NAMCOSYSTEM22:      return "System 22";
     case Stepping::NAMCOSYSTEM22_SUPER: return "System Super 22";
     case Stepping::NAMCOS21_C67:  return "System 21";
+    case Stepping::NAMCOS21_WINRUN: return "System 21 (Winning Run)";
     default:                      return "Unknown";
     }
   }

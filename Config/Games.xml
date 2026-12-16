@@ -14333,4 +14333,194 @@
       </region>
     </roms>
   </game>
+  <game name="winrun">
+    <identity>
+      <title>Winning Run</title>
+      <version>World, 89/06/06, Ver.09</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1988</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <stepping>Winning Run</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="wr2-mpub.3k" crc32="0x3BB0EA17" size="0x20000" />
+        <file offset="1" name="wr2-mplb.1k" crc32="0x95465062" size="0x20000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="wr1-spu.6b" crc32="0xD4915D44" size="0x20000" />
+        <file offset="1" name="wr1-spl.4b" crc32="0x0C336505" size="0x20000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="wr1-snd0.7c" crc32="0x698BAE12" size="0x20000" />
+      </region>
+      <region name="c65ext" stride="1" chunk_size="1">
+        <file offset="0" name="sys2c65c.bin" crc32="0xA5B2A4FF" size="0x8000" />
+      </region>
+      <region name="gpu" stride="2" chunk_size="1">
+        <file offset="0x00000" name="wr1-gp0u.1k" crc32="0xC66A43BE" size="0x20000" />
+        <file offset="0x00001" name="wr1-gp0l.3k" crc32="0x91A70E6F" size="0x20000" />
+        <file offset="0x40000" name="wr1-gp1u.1l" crc32="0x8FF51A3D" size="0x20000" />
+        <file offset="0x40001" name="wr1-gp1l.3l" crc32="0x9360D34E" size="0x20000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0x00000" name="wr1-d0u.3a" crc32="0x84EA1492" size="0x20000" />
+        <file offset="0x00001" name="wr1-d0l.1a" crc32="0xB81508F9" size="0x20000" />
+        <file offset="0x40000" name="wr1-d1u.3b" crc32="0xBBD1FDD7" size="0x20000" />
+        <file offset="0x40001" name="wr1-d1l.1b" crc32="0x8DDD7EAC" size="0x20000" />
+      </region>
+      <region name="gdata" stride="2" chunk_size="1">
+        <file offset="0x00000" name="wr1-gd0u-2.1p" crc32="0x9752EEF5" size="0x40000" />
+        <file offset="0x00001" name="wr1-gd0l-2.3p" crc32="0x349C95CC" size="0x40000" />
+      </region>
+      <region name="pointrom" stride="2" chunk_size="1">
+        <file offset="0x00000" name="wr1-pt0u.8j" crc32="0x7EC4CF6B" size="0x20000" />
+        <file offset="0x00001" name="wr1-pt0l.8d" crc32="0x58C14B73" size="0x20000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x080000" name="wr-voi-0.11b" crc32="0x8040B645" size="0x40000" />
+        <file offset="0x180000" name="wr-voi-1.11c" crc32="0xD347E904" size="0x40000" />
+        <file offset="0x280000" name="wr-voi-2.11d" crc32="0xB34747AF" size="0x40000" />
+        <file offset="0x380000" name="wr-voi-3.11e" crc32="0x43085303" size="0x40000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="nvram" crc32="0x93B4C4B5" size="0x2000" />
+      </region>
+    </roms>
+  </game>
+  <game name="winrungp">
+    <identity>
+      <title>Winning Run: Suzuka GP</title>
+      <version>Japan, 89/12/03, Ver.02</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1989</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <stepping>Winning Run</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="sg1-mp-ub.3k" crc32="0x7F9B855A" size="0x20000" />
+        <file offset="1" name="sg1-mp-lb.1k" crc32="0xA45E8543" size="0x20000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="sg1-sp-u.6b" crc32="0x7C9C3A3F" size="0x20000" />
+        <file offset="1" name="sg1-sp-l.4b" crc32="0x5068FC5D" size="0x20000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="sg1-snd0.7c" crc32="0xDE04B794" size="0x20000" />
+      </region>
+      <region name="c65ext" stride="1" chunk_size="1">
+        <file offset="0" name="sys2c65c.bin" crc32="0xA5B2A4FF" size="0x8000" />
+      </region>
+      <region name="gpu" stride="2" chunk_size="1">
+        <file offset="0x00000" name="sg1-gp0-u.1j" crc32="0x475DA78A" size="0x20000" />
+        <file offset="0x00001" name="sg1-gp0-l.3j" crc32="0x580479BF" size="0x20000" />
+        <file offset="0x40000" name="sg1-gp1-u.1l" crc32="0xF5F2E927" size="0x20000" />
+        <file offset="0x40001" name="sg1-gp1-l.3l" crc32="0x17ED90A5" size="0x20000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0x00000" name="sg1-data0-u.3a" crc32="0x1DDE2AC2" size="0x20000" />
+        <file offset="0x00001" name="sg1-data0-l.1a" crc32="0x2AFEB77E" size="0x20000" />
+        <file offset="0x40000" name="sg1-data1-u.3b" crc32="0x5664B09E" size="0x20000" />
+        <file offset="0x40001" name="sg1-data1-l.1b" crc32="0x2DBC7DE4" size="0x20000" />
+      </region>
+      <region name="gdata" stride="2" chunk_size="1">
+        <file offset="0x00000" name="sg1-gd0-u.1p" crc32="0x7838FCDE" size="0x40000" />
+        <file offset="0x00001" name="sg1-gd0-l.3p" crc32="0x4BD02B9A" size="0x40000" />
+        <file offset="0x80000" name="sg1-gd1-u.1s" crc32="0x271DB29B" size="0x40000" />
+        <file offset="0x80001" name="sg1-gd1-l.3s" crc32="0xA6C4DA96" size="0x40000" />
+      </region>
+      <region name="pointrom" stride="2" chunk_size="1">
+        <file offset="0x00000" name="sg1-pt0-u.8j" crc32="0x160C3634" size="0x20000" />
+        <file offset="0x00001" name="sg1-pt0-l.8d" crc32="0xB5A665BF" size="0x20000" />
+        <file offset="0x40000" name="sg1-pt1-u.8l" crc32="0xB63D3006" size="0x20000" />
+        <file offset="0x40001" name="sg1-pt1-l.8e" crc32="0x6385E325" size="0x20000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x100000" name="sg-voi-1.11c" crc32="0x7DCCCB31" size="0x80000" />
+        <file offset="0x300000" name="sg-voi-3.11e" crc32="0xA198141C" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="nvram" crc32="0x93CCA84C" size="0x2000" />
+      </region>
+    </roms>
+  </game>
+  <game name="winrun91">
+    <identity>
+      <title>Winning Run '91</title>
+      <version>Japan, 1991/03/05, Ver 1.0</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <stepping>Winning Run</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="r911-mpu.3k" crc32="0x80A0E5BE" size="0x20000" />
+        <file offset="1" name="r911-mpl.1k" crc32="0x942172D8" size="0x20000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="r911-spu.6b" crc32="0x0221D4B2" size="0x20000" />
+        <file offset="1" name="r911-spl.4b" crc32="0x288799E2" size="0x20000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="r911-snd0.7c" crc32="0x6A321E1E" size="0x20000" />
+      </region>
+      <region name="c65ext" stride="1" chunk_size="1">
+        <file offset="0" name="sys2c65c.bin" crc32="0xA5B2A4FF" size="0x8000" />
+      </region>
+      <region name="gpu" stride="2" chunk_size="1">
+        <file offset="0x00000" name="r911-gp0u.1j" crc32="0xF5469A29" size="0x20000" />
+        <file offset="0x00001" name="r911-gp0l.3j" crc32="0x5C18F596" size="0x20000" />
+        <file offset="0x40000" name="r911-gp1u.1l" crc32="0x146AB6B8" size="0x20000" />
+        <file offset="0x40001" name="r911-gp1l.3l" crc32="0x96C2463C" size="0x20000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0x00000" name="r911-d0u.3a" crc32="0xDCB27DA5" size="0x20000" />
+        <file offset="0x00001" name="r911-d0l.1a" crc32="0xF692A8F3" size="0x20000" />
+        <file offset="0x40000" name="r911-d1u.3b" crc32="0xAC2AFD1B" size="0x20000" />
+        <file offset="0x40001" name="r911-d1l.1b" crc32="0xEBB51AF1" size="0x20000" />
+      </region>
+      <region name="gdata" stride="2" chunk_size="1">
+        <file offset="0x00000" name="r911-gd0u.1p" crc32="0x33F5A19B" size="0x40000" />
+        <file offset="0x00001" name="r911-gd0l.3p" crc32="0x9A29500E" size="0x40000" />
+        <file offset="0x80000" name="r911-gd1u.1s" crc32="0x17E5A61C" size="0x40000" />
+        <file offset="0x80001" name="r911-gd1l.3s" crc32="0x64DF59A2" size="0x40000" />
+      </region>
+      <region name="pointrom" stride="2" chunk_size="1">
+        <file offset="0x00000" name="r911-pt0u.8j" crc32="0xABF512A6" size="0x20000" />
+        <file offset="0x00001" name="r911-pt0l.8d" crc32="0xAC8D468C" size="0x20000" />
+        <file offset="0x40000" name="r911-pt1u.8l" crc32="0x7E5DAB74" size="0x20000" />
+        <file offset="0x40001" name="r911-pt1l.8e" crc32="0x38A54EC5" size="0x20000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x100000" name="r911-avo1.11c" crc32="0x9FB33AF3" size="0x80000" />
+        <file offset="0x300000" name="r911-avo3.11e" crc32="0x76E22F92" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="nvram" crc32="0x75BCBC22" size="0x2000" />
+      </region>
+    </roms>
+  </game>
 </games>

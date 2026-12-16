@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -358,6 +358,12 @@
     </ClCompile>
     <ClCompile Include="..\Src\CPU\M740\M740.cpp">
       <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\HD63705\HD63705.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS21\NamcoS21WinRun.cpp">
+      <Filter>Source Files\NamcoS21</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\M6809\M6809.cpp">
       <Filter>Source Files\CPU</Filter>
@@ -876,6 +882,12 @@
     </ClInclude>
     <ClInclude Include="..\Src\CPU\M740\M740.h">
       <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\HD63705\HD63705.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS21\NamcoS21WinRun.h">
+      <Filter>Header Files\NamcoS21</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\M6809\M6809.h">
       <Filter>Header Files\CPU</Filter>
