@@ -44,13 +44,15 @@ struct Game
     PLATFORM_MODEL1,      // Sega Model 1 arcade hardware
     PLATFORM_MODEL2,      // Sega Model 2 arcade hardware
     PLATFORM_SYSTEM32,    // Sega System 32 arcade hardware
-    PLATFORM_NAMCOSYSTEM22     // Namco System 22 arcade hardware
+    PLATFORM_NAMCOSYSTEM22,    // Namco System 22 arcade hardware
+    PLATFORM_NAMCOS21     // Namco System 21 arcade hardware
   };
   Platform platform = Platform::PLATFORM_MODEL3;
   // Hardware stepping. Games.xml: "1.0", "1.5", "2.0", or "2.1" (Model 3),
   // "1100", "1200", or "1400" (PRO-1000 model; 1100 if not given), none (Model
   // 1), none or "Multi 32" (System 32), "2" (original), "2A", "2B", or "2C" (Model 2; 2A if
-  // not given), and none or "Super 22" (Namco System 22).
+  // not given), none or "Super 22" (Namco System 22), and none (Namco System 21:
+  // the C67 DSP board).
   // GameLoader makes sure that it is a stepping of the platform. Ordered
   // comparisons are permitted only between steppings of the same platform.
   enum class Stepping
@@ -71,7 +73,8 @@ struct Game
     SYSTEM32,       // Sega System 32
     SYSTEM32_MULTI, // Sega System Multi 32 (two screens)
     NAMCOSYSTEM22,       // Namco System 22
-    NAMCOSYSTEM22_SUPER  // Namco System Super 22
+    NAMCOSYSTEM22_SUPER, // Namco System Super 22
+    NAMCOS21_C67    // Namco System 21, the later DSP board (5 C67s: Starblade, Solvalou, Air Combat, Cyber Sled)
   };
   Stepping stepping = Stepping::UNKNOWN;
 
@@ -97,6 +100,7 @@ struct Game
     case Stepping::SYSTEM32_MULTI: return "System Multi 32";
     case Stepping::NAMCOSYSTEM22:      return "System 22";
     case Stepping::NAMCOSYSTEM22_SUPER: return "System Super 22";
+    case Stepping::NAMCOS21_C67:  return "System 21";
     default:                      return "Unknown";
     }
   }

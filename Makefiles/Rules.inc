@@ -137,21 +137,29 @@ SRC_FILES = \
 	Src/NamcoSystem22/NamcoSystem22Video.cpp \
 	Src/NamcoSystem22/NamcoSystem22Link.cpp \
 	Src/NamcoSystem22/NamcoSystem22Poly.cpp \
+	Src/NamcoS21/NamcoS21.cpp \
+	Src/NamcoS21/NamcoS21Video.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \
 	Src/CPU/M37710/M37710.cpp \
 	Src/CPU/M37710/M37710Disasm.cpp \
 	Src/CPU/TMS32025/TMS32025.cpp \
 	Src/CPU/TMS32025/TMS32025Disasm.cpp \
+	Src/CPU/M740/M740.cpp \
+	Src/CPU/M6809/M6809.cpp \
 	Src/CPU/V25/V25.cpp \
 	Src/CPU/MB86233/MB86233.cpp \
 	Src/CPU/MB86233/MB86233Disasm.cpp \
 	Src/Sound/C352.cpp \
+	Src/Sound/C140.cpp \
+	Src/Sound/YM2151.cpp \
 	Src/Sound/MultiPCM.cpp \
 	Src/Graphics/Model1Render.cpp \
 	Src/Graphics/System32Render.cpp \
 	Src/Graphics/NamcoSystem22Render.cpp \
+	Src/Graphics/NamcoS21Render.cpp \
 	Src/Pkgs/ymfm/ymfm_opn.cpp \
+	Src/Pkgs/ymfm/ymfm_opm.cpp \
 	Src/Pkgs/ymfm/ymfm_adpcm.cpp \
 	Src/Pkgs/ymfm/ymfm_ssg.cpp \
 	Src/Model2/Model2.cpp \

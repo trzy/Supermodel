@@ -14278,4 +14278,59 @@
       </region>
     </roms>
   </game>
+  <game name="starblad">
+    <identity>
+      <title>Starblade</title>
+      <version>World, ST2</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="st2_mpu.mpru" crc32="0x35BC9E4A" size="0x80000" />
+        <file offset="1" name="st2_mpl.mprl" crc32="0x193E641B" size="0x80000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="st1-sp-u.bin" crc32="0x9F9A55DB" size="0x40000" />
+        <file offset="1" name="st1-sp-l.bin" crc32="0xACBE39C7" size="0x40000" />
+      </region>
+      <region name="audiocpu" stride="1" chunk_size="1">
+        <file offset="0" name="st1-snd0.bin" crc32="0xC0E934A3" size="0x20000" />
+      </region>
+      <region name="sprite" stride="4" chunk_size="1">
+        <file offset="0" name="st1-obj0.bin" crc32="0x5D42C71E" size="0x80000" />
+        <file offset="1" name="st1-obj1.bin" crc32="0xC98011AD" size="0x80000" />
+        <file offset="2" name="st1-obj2.bin" crc32="0x6CF5B608" size="0x80000" />
+        <file offset="3" name="st1-obj3.bin" crc32="0xCDC195BB" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="st1-data-u.bin" crc32="0x2433E911" size="0x20000" />
+        <file offset="1" name="st1-data-l.bin" crc32="0x4A2CC252" size="0x20000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="1">
+        <file offset="0x000001" name="st1-pt0-h.bin" crc32="0x84EB355F" size="0x80000" />
+        <file offset="0x000002" name="st1-pt0-u.bin" crc32="0x1956CD0A" size="0x80000" />
+        <file offset="0x000003" name="st1-pt0-l.bin" crc32="0xFF577049" size="0x80000" />
+        <file offset="0x200001" name="st1-pt1-h.bin" crc32="0x96B1BD7D" size="0x80000" />
+        <file offset="0x200002" name="st1-pt1-u.bin" crc32="0xECF21047" size="0x80000" />
+        <file offset="0x200003" name="st1-pt1-l.bin" crc32="0x01CB0407" size="0x80000" />
+      </region>
+      <region name="c140" stride="2" chunk_size="1">
+        <file offset="0x000000" name="st1-voi0.bin" crc32="0x5B3D43A9" size="0x80000" />
+        <file offset="0x100000" name="st1-voi1.bin" crc32="0x413E6181" size="0x80000" />
+        <file offset="0x200000" name="st1-voi2.bin" crc32="0x067D0720" size="0x80000" />
+        <file offset="0x300000" name="st1-voi3.bin" crc32="0x8B5AA45F" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="starblad.nv" crc32="0x1532B04C" size="0x2000" />
+      </region>
+    </roms>
+  </game>
 </games>
