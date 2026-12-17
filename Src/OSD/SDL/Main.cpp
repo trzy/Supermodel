@@ -1763,6 +1763,10 @@ Util::Config::Node DefaultConfig()
   config.Set("PortIn", unsigned(NetProtocol::DEFAULT_PORT), "Network");
   config.Set("PortOut", unsigned(1971), "Network");
   config.Set<std::string>("AddressOut", "127.0.0.1", "Network", "", "");
+  // Linked machines wait for each other at each frame. Model 3's net board
+  // always waits.
+  config.Set("NetFrameSync", true, "Network");
+  config["NetFrameSync"].GetValue()->GetValueRange()->SetNote("Model 1, Model 2, System 32 and System 22 only");
 
 #ifdef SUPERMODEL_WIN32
   config.Set<std::string>("Outputs", "none", "Misc", "", "", { "none","win","net" });
@@ -2138,6 +2142,10 @@ static void Help(void)
          "                          [Default: %u]\n", defaultConfig["PortIn"].ValueAs<unsigned>());
   printf("  -port-out=<n>           TCP port of the next machine [Default: %u]\n", defaultConfig["PortOut"].ValueAs<unsigned>());
   printf("  -address-out=<addr>     Address of the next machine [Default: %s]\n", defaultConfig["AddressOut"].ValueAs<std::string>().c_str());
+  puts("  -net-frame-sync         Linked machines wait for each other at each frame");
+  puts("                          [Default]");
+  puts("  -no-net-frame-sync      Linked machines do not wait for each other (not");
+  puts("                          for Model 3, which always waits)");
   puts("");
   puts("Input Options:");
   puts("  -force-feedback         Enable force feedback (DirectInput, XInput)");
@@ -2268,6 +2276,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-no-net",              { "Network",          false } },
     { "-simulate-netboard",   { "SimulateNet",      true } },
     { "-emulate-netboard",    { "SimulateNet",      false } },
+    { "-net-frame-sync",      { "NetFrameSync",     true } },
+    { "-no-net-frame-sync",   { "NetFrameSync",     false } },
     { "-no-force-feedback",   { "ForceFeedback",    false } },
     { "-force-feedback",      { "ForceFeedback",    true } },
     { "-dump-memory",         { "DumpMemory",       true } },

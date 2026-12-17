@@ -2674,7 +2674,7 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
   // as the Model 1, 2 and 3 boards)
   if (game.netboard_present)
     m_link.Init(m_server, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
-                m_config["NamcoS22LinkFrameSync"].ValueAsDefault<bool>(true));
+                m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outRL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);

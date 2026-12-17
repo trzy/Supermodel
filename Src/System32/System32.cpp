@@ -2280,7 +2280,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
     link = CSystem32Comm::Link::EPR15612;
   m_comm.Init(link, link != CSystem32Comm::Link::NONE ? m_server : nullptr,
               m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
-              m_config["System32CommFrameSync"].ValueAsDefault<bool>(false));
+              m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   m_usCoins = game.name == "ga2u" || game.name == "arabfgtu" || game.name == "spidmanu";
   m_radm = game.name == "radm" || game.parent == "radm";
   if (m_dbzvrvsProtection)   // the analog board, nothing on the A/D converter (MAME: FF)
