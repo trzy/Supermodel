@@ -270,6 +270,7 @@ private:
   uint32_t m_czWritten[4] = { 1, 1, 1, 1 };   // (MAME's m_cz_was_written: the bank's table needs recalculating)
   int      m_chipselect = 0;
   uint8_t  m_mcuIOControl = 0, m_mcuOutData = 0;
+  int      m_startLampBit = -1;           // Super 22: the MCU output of the start lamp (MAME's mcuout table), -1 if none
   // Alpine Racer's step-lock motor (MAME's alpine_state): 0 moving, 1 the
   // steps free, 2 locked; a move takes half a second (m_motorFrames)
   int32_t  m_motorStatus = 2, m_motorNext = 2, m_motorFrames = 0;

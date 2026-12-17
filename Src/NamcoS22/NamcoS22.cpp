@@ -74,6 +74,7 @@
 #include "OSD/Video.h"
 #include "OSD/Audio.h"
 #include "OSD/RefreshRate.h"
+#include "OSD/Outputs.h"
 #include "Util/MemoryDump.h"
 #include "Util/BMPFile.h"
 #include <algorithm>
@@ -1461,6 +1462,11 @@ void CNamcoS22::DrivingIO()
     m_credits2++;
   m_oldCoinState = coinState;
   m_sharedRAM[0x3A / 2] = uint16_t(m_credits1 << 8 | m_credits2);
+
+  // Lamps and coin counters (MAME's handle_driving_io: bits 0-7 of its
+  // outputs; the names of the bits are not known). Cyber Commando has none.
+  if (!m_cyberCommando && m_outputs)
+    m_outputs->SetValue(OutputRawLamps, uint8_t(m_sharedRAM[0x20 / 2]));
 }
 
 
@@ -1617,6 +1623,19 @@ void CNamcoS22::MCUPortWrite(int port, uint8_t data)
       m_motorNext = 2;
       m_motorFrames = 30;
     }
+  }
+  // MAME's mcu_port4_w: bit 5 latches outputs 0-7 (0 is the coin counter),
+  // bit 6 outputs 8-15. RawLamps has outputs 0-7 only (it is 8 bits).
+  if (port == 4 && m_outputs)
+  {
+    if (~m_mcuIOControl & data & 0x20)
+    {
+      m_outputs->SetValue(OutputRawLamps, m_mcuOutData);
+      if (m_startLampBit >= 0 && m_startLampBit < 8)
+        m_outputs->SetValue(OutputLampStart, BIT(m_mcuOutData, m_startLampBit));
+    }
+    if ((~m_mcuIOControl & data & 0x40) && m_startLampBit >= 8)
+      m_outputs->SetValue(OutputLampStart, BIT(m_mcuOutData, m_startLampBit - 8));
   }
   if (port == 4)
     m_mcuIOControl = data;
@@ -2614,6 +2633,16 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
     m_alpineRacer2 = name == "alpinr2b";
     polyMemory.alpineRacer2 = m_alpineRacer2;
     m_alpine = name == "alpinerd" || m_alpineSurfer || m_alpineRacer2;
+
+    // the start lamp's MCU output (MAME's table above mcu_port4_w)
+    if (m_airCombat || m_tokyoWars)
+      m_startLampBit = 1;
+    else if (m_propCycle)
+      m_startLampBit = 2;
+    else if (m_alpine || m_armadillo || name == "aquajet")
+      m_startLampBit = 4;
+    else if (m_cyberCycles)
+      m_startLampBit = 9;
     if (name == "alpinerd" || m_alpineSurfer)
     {
       m_keycusOffset = 1;
