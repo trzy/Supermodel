@@ -94,9 +94,12 @@
 #include "OSD/RefreshRate.h"
 #include "Sound/MultiPCM.h"
 #include "Util/MemoryDump.h"
+#include "Util/Format.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iostream>
+#include <set>
 
 namespace
 {
@@ -2393,6 +2396,38 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
     m_sub->m_blockPrefix = "Sub ";
     if (m_sub->Init(game, rom_set) != Result::OKAY)
       return Result::FAIL;
+  }
+
+  // Print game information (once: not for the sub board)
+  if (!m_mainBoard)
+  {
+    std::set<std::string> extra_hw;
+    if (m_sub)
+      extra_hw.insert("Second Board");
+    if (m_arescueDSP)
+      extra_hw.insert("DSP Board");
+    if (m_hasV25)
+      extra_hw.insert("Protection (V25)");
+    else if (m_darkedgeProtection || m_f1lapProtection)
+      extra_hw.insert("Protection (FD1149)");
+    else if (m_sonicProtection || m_brivalProtection || m_dbzvrvsProtection || m_jleagueProtection)
+      extra_hw.insert("Protection");
+    if (game.netboard_present)
+      extra_hw.insert("Communication Board");
+    if (!game.version.empty())
+      std::cout << "    Title:          " << game.title << " (" << game.version << ")" << std::endl;
+    else
+      std::cout << "    Title:          " << game.title << std::endl;
+    std::cout << "    ROM Set:        " << game.name << std::endl;
+    std::cout << "    Developer:      " << game.manufacturer << std::endl;
+    std::cout << "    Year:           " << game.year << std::endl;
+    std::cout << "    Hardware:       " << Game::SteppingName(game.stepping) << std::endl;
+    if (extra_hw.empty())
+      extra_hw.insert("None");
+    std::cout << "    Extra Hardware: " << Util::Format(", ").Join(extra_hw) << std::endl;
+    std::cout << std::endl;
+
+    InfoLog("System 32: %s initialized.", game.title.c_str());
   }
   return Result::OKAY;
 }
