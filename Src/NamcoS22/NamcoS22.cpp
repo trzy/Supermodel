@@ -77,9 +77,12 @@
 #include "OSD/Outputs.h"
 #include "Util/MemoryDump.h"
 #include "Util/BMPFile.h"
+#include "Util/Format.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iostream>
+#include <set>
 
 namespace
 {
@@ -2684,6 +2687,26 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
   M68KSetIRQCallback(IRQAck);
   M68KSetCPUType(m_super ? M68K_CPU_TYPE_68EC020 : M68K_CPU_TYPE_68020);
   M68KGetContext(&m_68K);
+
+  // Print game information. The C139 that links machines is on the main
+  // board, but only some games use it.
+  std::set<std::string> extra_hw;
+  if (game.netboard_present)
+    extra_hw.insert("Link (C139)");
+  if (!game.version.empty())
+    std::cout << "    Title:          " << game.title << " (" << game.version << ")" << std::endl;
+  else
+    std::cout << "    Title:          " << game.title << std::endl;
+  std::cout << "    ROM Set:        " << game.name << std::endl;
+  std::cout << "    Developer:      " << game.manufacturer << std::endl;
+  std::cout << "    Year:           " << game.year << std::endl;
+  std::cout << "    Hardware:       " << Game::SteppingName(game.stepping) << std::endl;
+  if (extra_hw.empty())
+    extra_hw.insert("None");
+  std::cout << "    Extra Hardware: " << Util::Format(", ").Join(extra_hw) << std::endl;
+  std::cout << std::endl;
+
+  InfoLog("Namco System 22: %s initialized.", game.title.c_str());
   return Result::OKAY;
 }
 
