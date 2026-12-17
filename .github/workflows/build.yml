@@ -51,15 +51,18 @@ jobs:
         if: startsWith(matrix.os, 'windows')
         uses: msys2/setup-msys2@v2
         with:
+          # UCRT64: MSYS2 builds sdl2-net (formerly SDL2_net) only for UCRT64 and the
+          # Clang environments now, no longer for MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             make
             zip
             unzip
             git
-            mingw64/mingw-w64-x86_64-gcc
-            mingw64/mingw-w64-x86_64-SDL2
-            mingw64/mingw-w64-x86_64-SDL2_net
+            ucrt64/mingw-w64-ucrt-x86_64-gcc
+            ucrt64/mingw-w64-ucrt-x86_64-SDL2
+            ucrt64/mingw-w64-ucrt-x86_64-sdl2-net
             mingw32/mingw-w64-i686-gcc
 
       - name: Build Supermodel
