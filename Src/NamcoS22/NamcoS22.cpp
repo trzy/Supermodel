@@ -74,6 +74,7 @@
 #include "OSD/Video.h"
 #include "OSD/Audio.h"
 #include "OSD/RefreshRate.h"
+#include "Util/MemoryDump.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -2667,6 +2668,32 @@ CNamcoS22::CNamcoS22(Util::Config::Node &config, CInputs *inputs, COutputs *outp
 
 CNamcoS22::~CNamcoS22(void)
 {
+  // The 8-bit regions are in the byte order of the 68020 (big endian). The
+  // other regions are in host byte order. Super 22 regions are empty on
+  // System 22 and are not written.
+  if (m_config["DumpMemory"].ValueAsDefault<bool>(false))
+  {
+    Util::DumpMemory("main RAM", "main_ram.bin", m_mainRAM);
+    Util::DumpMemory("work RAM", "work_ram.bin", m_workRAM);
+    Util::DumpMemory("shared RAM", "shared_ram.bin", m_sharedRAM);
+    Util::DumpMemory("polygon RAM", "polygon_ram.bin", m_polygonRAM);
+    Util::DumpMemory("point RAM", "point_ram.bin", m_pointRAM);
+    Util::DumpMemory("palette RAM", "palette_ram.bin", m_paletteRAM);
+    Util::DumpMemory("CG RAM", "cg_ram.bin", m_cgRAM);
+    Util::DumpMemory("mixer RAM", "mixer_ram.bin", m_mixerRAM);
+    Util::DumpMemory("cz RAM", "cz_ram.bin", m_czRAM);
+    Util::DumpMemory("sprite RAM", "sprite_ram.bin", m_spriteRAM);
+    Util::DumpMemory("attribute RAM", "attribute_ram.bin", m_attributeRAM);
+    Util::DumpMemory("VICS data", "vics_data.bin", m_vicsData);
+    Util::DumpMemory("VICS control", "vics_control.bin", m_vicsControl);
+    Util::DumpMemory("spot RAM", "spot_ram.bin", m_spotRAM);
+    Util::DumpMemory("master DSP data RAM", "dsp_master_data_ram.bin", m_masterDataRAM);
+    Util::DumpMemory("master DSP external RAM", "dsp_master_ext_ram.bin", m_masterExtRAM);
+    Util::DumpMemory("slave DSP external RAM", "dsp_slave_ext_ram.bin", m_slaveExtRAM);
+    Util::DumpMemory("link buffer", "link_ram.bin", std::vector<uint16_t>(m_link.RAM(), m_link.RAM() + 0x2000));
+    Util::DumpMemory("EEPROM", "eeprom.bin", m_eeprom);
+  }
+
   if (s_board == this)
     s_board = nullptr;
 }
