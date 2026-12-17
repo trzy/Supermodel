@@ -32,3 +32,23 @@ and the GUI.
   `FileSystemPath::Native()` when you read it.
 - When you print the values of settings themselves, for example in the log of
   the runtime configuration, print them as they are.
+
+## Network links between machines
+
+All network traffic goes through `CNetServer` (`Src/Network/`), with messages
+in the format of `Src/Network/NetProtocol.h`. Each message has its own ID; a
+connection that sends an ID with no handler is closed. Do not open sockets
+yourself.
+
+To link the machines of an arcade system (a communication or link board):
+
+- Use `CNetBoardLink` (`Src/Model3/NetBoardLink.h`) with a new entry in
+  `LinkTypes`. Do not use the entry of a different system, even if its data
+  looks the same: the IDs are what keep machines of different types apart.
+- Give the entry new message IDs. The first two characters identify the
+  system, the third the message, and the fourth is the version. Make sure that
+  no other entry or subsystem uses them.
+- If the data has more than one part, define its layout as packed structures
+  with `static_assert`s on their sizes, as `SCSITCPBridgeProtocol.h` does.
+  Copy the bytes with `memcpy()`. All numbers are little endian.
+- If the format of the data changes, change the version in its IDs.
