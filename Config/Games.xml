@@ -14333,6 +14333,27 @@
       </region>
     </roms>
   </game>
+  <game name="starbladj" parent="starblad">
+    <identity>
+      <title>Starblade</title>
+      <version>Japan, ST1</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1991</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="st1_mpu.mpru" crc32="0x483A311C" size="0x80000" />
+        <file offset="1" name="st1_mpl.mprl" crc32="0x0A4DD661" size="0x80000" />
+      </region>
+    </roms>
+  </game>
   <game name="aircomb">
     <identity>
       <title>Air Combat</title>
@@ -14391,6 +14412,45 @@
       </region>
       <region name="nvram" stride="1" chunk_size="1">
         <file offset="0" name="aircomb.nv" crc32="0xA97EA3E0" size="0x2000" />
+      </region>
+    </roms>
+  </game>
+  <game name="aircombj" parent="aircomb">
+    <identity>
+      <title>Air Combat</title>
+      <version>Japan, AC1</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1992</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="throttle" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ac1-mpr-u.3j" crc32="0xA4DEC813" size="0x80000" />
+        <file offset="1" name="ac1-mpr-l.1j" crc32="0x8577B6A2" size="0x80000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="ac1-spr-u.6c" crc32="0x5810E219" size="0x20000" />
+        <file offset="1" name="ac1-spr-l.4c" crc32="0x175A7D6C" size="0x20000" />
+      </region>
+      <region name="sprite" stride="4" chunk_size="1">
+        <file offset="0x000000" name="ac1-obj0.5s" crc32="0xD2310C6A" size="0x80000" />
+        <file offset="0x000001" name="ac1-obj1.5x" crc32="0xF5783A77" size="0x80000" />
+        <file offset="0x000002" name="ac1-obj2.3s" crc32="0x01343D5C" size="0x80000" />
+        <file offset="0x000003" name="ac1-obj3.3x" crc32="0x7717F52E" size="0x80000" />
+        <file offset="0x200000" name="ac1-obj4.4s" crc32="0x0C93B478" size="0x80000" />
+        <file offset="0x200001" name="ac1-obj5.4x" crc32="0x476AED15" size="0x80000" />
+        <file offset="0x200002" name="ac1-obj6.2s" crc32="0xC67607B1" size="0x80000" />
+        <file offset="0x200003" name="ac1-obj7.2x" crc32="0xCFA9FE5F" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="aircombj.nv" crc32="0x56C71C83" size="0x2000" />
       </region>
     </roms>
   </game>
@@ -14511,6 +14571,35 @@
       </region>
       <region name="nvram" stride="1" chunk_size="1">
         <file offset="0" name="cybsled.nv" crc32="0xAA18BF9E" size="0x2000" />
+      </region>
+    </roms>
+  </game>
+  <game name="cybsleda" parent="cybsled">
+    <identity>
+      <title>Cyber Sled</title>
+      <version>World?, CY1</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1993</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 21</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="cy1-mpr-u.3j" crc32="0xCC5A2E83" size="0x80000" />
+        <file offset="1" name="cy1-mpr-l.1j" crc32="0xF7EE8B48" size="0x80000" />
+      </region>
+      <region name="slave" stride="2" chunk_size="1">
+        <file offset="0" name="cy1-spr-u.6c" crc32="0x28DD707B" size="0x80000" />
+        <file offset="1" name="cy1-spr-l.4c" crc32="0x437029DE" size="0x80000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="cybsleda.nv" crc32="0xA73BB03E" size="0x2000" />
       </region>
     </roms>
   </game>
