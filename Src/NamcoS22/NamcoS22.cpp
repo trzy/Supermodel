@@ -75,6 +75,7 @@
 #include "OSD/Audio.h"
 #include "OSD/RefreshRate.h"
 #include "Util/MemoryDump.h"
+#include "Util/BMPFile.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -2666,6 +2667,48 @@ CNamcoS22::CNamcoS22(Util::Config::Node &config, CInputs *inputs, COutputs *outp
   memset(&m_68K, 0, sizeof(m_68K));
 }
 
+/*
+ * The tiles are in the ROMs, so the files are the same each time. Each tile
+ * is 8-bit pens (the polygon or the sprite gives the palette), shown as gray
+ * levels. Sprite pen FF is transparent.
+ */
+void CNamcoS22::DumpTextures(void) const
+{
+  auto dump = [](const char *name, const char *file, const std::vector<uint8_t> &rom, int tileSize, bool transparentFF)
+  {
+    constexpr int width = 4096;
+    const int tilesPerRow = width / tileSize;
+    const size_t tileBytes = size_t(tileSize) * tileSize;
+    const size_t numTiles = rom.size() / tileBytes;
+    if (numTiles == 0)
+      return;
+    const int height = int((numTiles + tilesPerRow - 1) / tilesPerRow) * tileSize;
+    std::vector<uint8_t> image(size_t(width) * height * 4, 0);
+    for (size_t tile = 0; tile < numTiles; tile++)
+    {
+      const int x0 = int(tile % tilesPerRow) * tileSize;
+      const int y0 = int(tile / tilesPerRow) * tileSize;
+      const uint8_t *src = &rom[tile * tileBytes];
+      for (int y = 0; y < tileSize; y++)
+      {
+        uint8_t *dest = &image[(size_t(y0 + y) * width + x0) * 4];
+        for (int x = 0; x < tileSize; x++)
+        {
+          const uint8_t pen = *src++;
+          *dest++ = pen;
+          *dest++ = pen;
+          *dest++ = pen;
+          *dest++ = transparentFF && pen == 0xFF ? 0 : 0xFF;
+        }
+      }
+    }
+    if (!Util::WriteSurfaceToBMP<Util::RGBA8>(file, image.data(), width, height, false))   // returns true on error
+      printf("Wrote %s to '%s'\n", name, file);
+  };
+  dump("texture tiles", "textures.bmp", m_textileROM, 16, false);
+  dump("sprite tiles", "sprites.bmp", m_spriteROM, 32, true);   // (Super 22 only)
+}
+
 CNamcoS22::~CNamcoS22(void)
 {
   // The 8-bit regions are in the byte order of the 68020 (big endian). The
@@ -2693,6 +2736,8 @@ CNamcoS22::~CNamcoS22(void)
     Util::DumpMemory("link buffer", "link_ram.bin", std::vector<uint16_t>(m_link.RAM(), m_link.RAM() + 0x2000));
     Util::DumpMemory("EEPROM", "eeprom.bin", m_eeprom);
   }
+  if (m_config["DumpTextures"].ValueAsDefault<bool>(false))
+    DumpTextures();
 
   if (s_board == this)
     s_board = nullptr;

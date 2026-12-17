@@ -83,6 +83,9 @@ public:
   ~CNamcoS22(void);
 
 private:
+  // Writes the texture and sprite tiles as BMP files (DumpTextures)
+  void DumpTextures(void) const;
+
   // A 32-bit bus cycle with a byte lane mask (bits 31-24 = the byte at the
   // aligned address), as MAME's handlers see it
   uint32_t ReadLong(uint32_t addr, uint32_t mask);
