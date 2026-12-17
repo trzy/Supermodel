@@ -20,16 +20,16 @@
  **/
 
 /*
- * NamcoS22Render.cpp
+ * NamcoSystem22Render.cpp
  *
- * The Namco System 22 renderer. See NamcoS22Render.h.
+ * The Namco System 22 renderer. See NamcoSystem22Render.h.
  *
  * The per pixel work follows MAME's (src/mame/namco/namcos22_v.cpp:
  * renderscanline_poly, namcos22_mix_text_layer), as CPolygons' software
  * renderer does.
  */
 
-#include "NamcoS22Render.h"
+#include "NamcoSystem22Render.h"
 #include "OSD/Logger.h"
 #include "Util/BMPFile.h"
 #include <algorithm>
@@ -37,8 +37,8 @@
 #include <memory>
 #include <string>
 
-using NamcoS22::GPUVertex;
-using NamcoS22::GPUFrame;
+using NamcoSystem22::GPUVertex;
+using NamcoSystem22::GPUFrame;
 
 static const char s_imageVertexShader[] = R"glsl(
 #version 410 core
@@ -645,7 +645,7 @@ static void CreateBufferTexture(GLuint *buffer, GLuint *texture, GLenum format, 
   glBindTexture(GL_TEXTURE_BUFFER, 0);
 }
 
-bool CNamcoS22Render::InitGPU()
+bool CNamcoSystem22Render::InitGPU()
 {
   m_polyProgram = BuildPolyProgram(false);
   m_spriteProgram = BuildPolyProgram(true);
@@ -707,7 +707,7 @@ bool CNamcoS22Render::InitGPU()
   // the board's memory
   m_textile = CreateIntegerTexture(GL_R8UI, 4096, 4096, GL_RED_INTEGER, GL_UNSIGNED_BYTE);
   m_tilemap = CreateIntegerTexture(GL_R32UI, 1024, 1024, GL_RED_INTEGER, GL_UNSIGNED_INT);
-  m_textPens = CreateIntegerTexture(GL_R16UI, NamcoS22::SCREEN_WIDTH, NamcoS22::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT);
+  m_textPens = CreateIntegerTexture(GL_R16UI, NamcoSystem22::SCREEN_WIDTH, NamcoSystem22::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT);
   CreateBufferTexture(&m_pensBuffer, &m_pens, GL_R32UI, 0x8000 * 4);
   CreateBufferTexture(&m_gammaBuffer, &m_gamma, GL_R8UI, 0x300);
   CreateBufferTexture(&m_spotBuffer, &m_spot, GL_R16UI, 0x400 * 2);
@@ -754,7 +754,7 @@ bool CNamcoS22Render::InitGPU()
 
 // The mixer shader's settings (it's enabled); x, y: where the 4:3 area is in
 // the frame buffer drawn; polyX, polyY: where the polygons' frame buffer starts
-void CNamcoS22Render::SetMixUniforms(const GPUFrame &f, int superPass, float x, float y, float polyX, float polyY)
+void CNamcoSystem22Render::SetMixUniforms(const GPUFrame &f, int superPass, float x, float y, float polyX, float polyY)
 {
   GLSLShader &s = m_mixShader;
   auto rgb = [](uint32_t c, int out[3]) { out[0] = int(c >> 16 & 0xFF); out[1] = int(c >> 8 & 0xFF); out[2] = int(c & 0xFF); };
@@ -763,7 +763,7 @@ void CNamcoS22Render::SetMixUniforms(const GPUFrame &f, int superPass, float x, 
   rgb(f.fadeColor, textFade);
   glUniform4f(s.GetUniformLocation("viewport"), x, y, float(m_xPixels), float(m_yPixels));
   glUniform2f(s.GetUniformLocation("polyOrigin"), polyX, polyY);
-  glUniform2f(s.GetUniformLocation("screenSize"), float(NamcoS22::SCREEN_WIDTH), float(NamcoS22::SCREEN_HEIGHT));
+  glUniform2f(s.GetUniformLocation("screenSize"), float(NamcoSystem22::SCREEN_WIDTH), float(NamcoSystem22::SCREEN_HEIGHT));
   glUniform1i(s.GetUniformLocation("shadowEnabled"), f.shadowEnabled ? 1 : 0);
   glUniform3iv(s.GetUniformLocation("shadow"), 3, &f.shadow[0][0]);
   glUniform3iv(s.GetUniformLocation("fade"), 1, f.fade);
@@ -783,11 +783,11 @@ void CNamcoS22Render::SetMixUniforms(const GPUFrame &f, int superPass, float x, 
 }
 
 // The polygon (or sprite layer) program's per frame uniforms (it's in use)
-void CNamcoS22Render::SetPolyUniforms(GLuint program, const GPUFrame &f)
+void CNamcoSystem22Render::SetPolyUniforms(GLuint program, const GPUFrame &f)
 {
   // (the 4:3 area is at m_xOffset - m_wideX in our frame buffers, m_wideW wide: 1, 0 without wide screen)
   const float x43 = float(int(m_xOffset) - m_wideX);
-  glUniform2f(glGetUniformLocation(program, "screenSize"), float(NamcoS22::SCREEN_WIDTH), float(NamcoS22::SCREEN_HEIGHT));
+  glUniform2f(glGetUniformLocation(program, "screenSize"), float(NamcoSystem22::SCREEN_WIDTH), float(NamcoSystem22::SCREEN_HEIGHT));
   glUniform2f(glGetUniformLocation(program, "xMap"), float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
   glUniform4f(glGetUniformLocation(program, "viewport"), x43, 0.0f, float(m_xPixels), float(m_yPixels));
   if (f.super)
@@ -800,7 +800,7 @@ void CNamcoS22Render::SetPolyUniforms(GLuint program, const GPUFrame &f)
   glUniform1i(glGetUniformLocation(program, "spotLight"), f.super ? f.spotLight : -1);
 }
 
-void CNamcoS22Render::DrawGPUFrame(const GPUFrame &f)
+void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
 {
   // the ROMs (once), the pens, gamma and the text layer (each frame)
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
@@ -817,10 +817,10 @@ void CNamcoS22Render::DrawGPUFrame(const GPUFrame &f)
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 1024, GL_RED_INTEGER, GL_UNSIGNED_INT, f.tilemap);
     m_tilemapSource = f.tilemap;
   }
-  if (f.textPens.size() >= size_t(NamcoS22::SCREEN_WIDTH) * NamcoS22::SCREEN_HEIGHT)
+  if (f.textPens.size() >= size_t(NamcoSystem22::SCREEN_WIDTH) * NamcoSystem22::SCREEN_HEIGHT)
   {
     glBindTexture(GL_TEXTURE_2D, m_textPens);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, NamcoS22::SCREEN_WIDTH, NamcoS22::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT, f.textPens.data());
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, NamcoSystem22::SCREEN_WIDTH, NamcoSystem22::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT, f.textPens.data());
   }
   glBindTexture(GL_TEXTURE_2D, 0);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -999,9 +999,9 @@ void CNamcoS22Render::DrawGPUFrame(const GPUFrame &f)
   glActiveTexture(GL_TEXTURE0);
 }
 
-void CNamcoS22Render::DrawSoftwareImage(const VideoFrame &frame)
+void CNamcoSystem22Render::DrawSoftwareImage(const VideoFrame &frame)
 {
-  const unsigned w = NamcoS22::SCREEN_WIDTH, h = NamcoS22::SCREEN_HEIGHT;
+  const unsigned w = NamcoSystem22::SCREEN_WIDTH, h = NamcoSystem22::SCREEN_HEIGHT;
   if (frame.softwareImage.size() < size_t(w) * h)
     return;
   glViewport(m_xOffset, m_yOffset, m_xPixels, m_yPixels);
@@ -1018,7 +1018,7 @@ void CNamcoS22Render::DrawSoftwareImage(const VideoFrame &frame)
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void CNamcoS22Render::DrawFrame(const VideoFrame &frame)
+void CNamcoSystem22Render::DrawFrame(const VideoFrame &frame)
 {
   if (!m_ready)
     return;
@@ -1075,7 +1075,7 @@ void CNamcoS22Render::DrawFrame(const VideoFrame &frame)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-Result CNamcoS22Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
+Result CNamcoSystem22Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
 {
   (void) upscaleMode;
   m_xPixels = xRes;
@@ -1094,7 +1094,7 @@ Result CNamcoS22Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
   }
   glGenTextures(1, &m_softwareTexture);
   glBindTexture(GL_TEXTURE_2D, m_softwareTexture);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, NamcoS22::SCREEN_WIDTH, NamcoS22::SCREEN_HEIGHT, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, NamcoSystem22::SCREEN_WIDTH, NamcoSystem22::SCREEN_HEIGHT, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -1112,7 +1112,7 @@ Result CNamcoS22Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
   return Result::OKAY;
 }
 
-CNamcoS22Render::~CNamcoS22Render()
+CNamcoSystem22Render::~CNamcoSystem22Render()
 {
   GLuint textures[] = { m_softwareTexture, m_polyColor, m_polyDepth, m_spriteLayer, m_textile, m_tilemap, m_pens, m_gamma, m_textPens, m_spriteTiles, m_spot };
   for (GLuint t : textures)

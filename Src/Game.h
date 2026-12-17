@@ -44,7 +44,7 @@ struct Game
     PLATFORM_MODEL1,      // Sega Model 1 arcade hardware
     PLATFORM_MODEL2,      // Sega Model 2 arcade hardware
     PLATFORM_SYSTEM32,    // Sega System 32 arcade hardware
-    PLATFORM_NAMCOS22     // Namco System 22 arcade hardware
+    PLATFORM_NAMCOSYSTEM22     // Namco System 22 arcade hardware
   };
   Platform platform = Platform::PLATFORM_MODEL3;
   // Hardware stepping. Games.xml: "1.0", "1.5", "2.0", or "2.1" (Model 3),
@@ -70,8 +70,8 @@ struct Game
     MODEL2C,        // Sega Model 2C-CRX
     SYSTEM32,       // Sega System 32
     SYSTEM32_MULTI, // Sega System Multi 32 (two screens)
-    NAMCOS22,       // Namco System 22
-    NAMCOS22_SUPER  // Namco System Super 22
+    NAMCOSYSTEM22,       // Namco System 22
+    NAMCOSYSTEM22_SUPER  // Namco System Super 22
   };
   Stepping stepping = Stepping::UNKNOWN;
 
@@ -95,8 +95,8 @@ struct Game
     case Stepping::MODEL2C:       return "Model 2C";
     case Stepping::SYSTEM32:      return "System 32";
     case Stepping::SYSTEM32_MULTI: return "System Multi 32";
-    case Stepping::NAMCOS22:      return "System 22";
-    case Stepping::NAMCOS22_SUPER: return "System Super 22";
+    case Stepping::NAMCOSYSTEM22:      return "System 22";
+    case Stepping::NAMCOSYSTEM22_SUPER: return "System Super 22";
     default:                      return "Unknown";
     }
   }

@@ -19,15 +19,15 @@
  **/
 
 /*
- * NamcoS22Video.h
+ * NamcoSystem22Video.h
  *
  * Namco System 22 video: the text layer (a 64x64 tilemap of 16x16 4-bit
  * tiles in character RAM), the palette, and the mixer (background colour,
- * shadow pens, fade, gamma). See NamcoS22Video.cpp.
+ * shadow pens, fade, gamma). See NamcoSystem22Video.cpp.
  */
 
-#ifndef INCLUDED_NAMCOS22VIDEO_H
-#define INCLUDED_NAMCOS22VIDEO_H
+#ifndef INCLUDED_NAMCOSYSTEM22VIDEO_H
+#define INCLUDED_NAMCOSYSTEM22VIDEO_H
 
 #include <cstdint>
 #include <functional>
@@ -35,12 +35,12 @@
 
 class CBlockFile;
 
-namespace NamcoS22
+namespace NamcoSystem22
 {
   constexpr int SCREEN_WIDTH = 640;
   constexpr int SCREEN_HEIGHT = 480;
 
-  // A polygon corner for the GPU renderer (CNamcoS22Render): quads, 4 corners
+  // A polygon corner for the GPU renderer (CNamcoSystem22Render): quads, 4 corners
   // each, in the order drawn (back to front)
   struct GPUVertex
   {
@@ -180,4 +180,4 @@ namespace NamcoS22
   };
 }
 
-#endif  // INCLUDED_NAMCOS22VIDEO_H
+#endif  // INCLUDED_NAMCOSYSTEM22VIDEO_H

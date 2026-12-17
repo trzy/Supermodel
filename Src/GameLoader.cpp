@@ -292,7 +292,7 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "Sega Model 1",     Game::PLATFORM_MODEL1 },
     { "Sega Model 2",     Game::PLATFORM_MODEL2 },
     { "Sega System 32",   Game::PLATFORM_SYSTEM32 },
-    { "Namco System 22",  Game::PLATFORM_NAMCOS22 }
+    { "Namco System 22",  Game::PLATFORM_NAMCOSYSTEM22 }
   };
   std::string platform = game_node["hardware/platform"].ValueAsDefault<std::string>("");
   if (platforms.find(platform) == platforms.end())
@@ -323,10 +323,10 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "",         Game::Stepping::SYSTEM32 },
     { "Multi 32", Game::Stepping::SYSTEM32_MULTI }
   };
-  std::map<std::string, Game::Stepping> namcos22_steppings
+  std::map<std::string, Game::Stepping> namcosystem22_steppings
   {
-    { "",         Game::Stepping::NAMCOS22 },
-    { "Super 22", Game::Stepping::NAMCOS22_SUPER }
+    { "",         Game::Stepping::NAMCOSYSTEM22 },
+    { "Super 22", Game::Stepping::NAMCOSYSTEM22_SUPER }
   };
   std::map<std::string, Game::Stepping> model2_steppings
   {
@@ -340,15 +340,15 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   bool model1 = game->platform == Game::PLATFORM_MODEL1;
   bool model2 = game->platform == Game::PLATFORM_MODEL2;
   bool system32 = game->platform == Game::PLATFORM_SYSTEM32;
-  bool namcos22 = game->platform == Game::PLATFORM_NAMCOS22;
-  const auto &steppings = namcos22 ? namcos22_steppings : system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
+  bool namcosystem22 = game->platform == Game::PLATFORM_NAMCOSYSTEM22;
+  const auto &steppings = namcosystem22 ? namcosystem22_steppings : system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
   std::string stepping = game_node["hardware/stepping"].ValueAsDefault<std::string>("");
   auto stepping_it = steppings.find(stepping);
   if (stepping_it == steppings.end())
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
-             namcos22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             model1 ? "none" : namcos22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             namcosystem22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
+             model1 ? "none" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;
@@ -1594,8 +1594,8 @@ void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::st
   };
   static const DeviceROM device_roms[] =
   {
-    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS22, "namcoc71", "c71.bin", 0x47c623ab, 0x2000, "c71" },  // TMS320C25 DSPs
-    { Game::Stepping::NAMCOS22,  Game::PLATFORM_NAMCOS22, "namcoc74", "c74.bin", 0xa3dce360, 0x4000, "c74" }   // M37702 MCU (Super 22's has no ROM)
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM22, "namcoc71", "c71.bin", 0x47c623ab, 0x2000, "c71" },  // TMS320C25 DSPs
+    { Game::Stepping::NAMCOSYSTEM22,  Game::PLATFORM_NAMCOSYSTEM22, "namcoc74", "c74.bin", 0xa3dce360, 0x4000, "c74" }   // M37702 MCU (Super 22's has no ROM)
   };
   for (const auto &d: device_roms)
   {

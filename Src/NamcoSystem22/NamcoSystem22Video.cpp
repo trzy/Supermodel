@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS22Video.cpp
+ * NamcoSystem22Video.cpp
  *
  * Namco System 22 video: the text layer and the mixer.
  *
@@ -55,12 +55,12 @@
  * The final pixel goes through the gamma PROMs.
  */
 
-#include "NamcoS22/NamcoS22Video.h"
+#include "NamcoSystem22/NamcoSystem22Video.h"
 #include "BlockFile.h"
 #include <algorithm>
 #include <cstring>
 
-namespace NamcoS22
+namespace NamcoSystem22
 {
   namespace
   {

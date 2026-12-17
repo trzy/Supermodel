@@ -381,10 +381,10 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\System32\RF5C68.cpp" />
     <ClCompile Include="..\Src\System32\System32Video.cpp" />
     <ClCompile Include="..\Src\System32\System32Comm.cpp" />
-    <ClCompile Include="..\Src\NamcoS22\NamcoS22.cpp" />
-    <ClCompile Include="..\Src\NamcoS22\NamcoS22Video.cpp" />
-    <ClCompile Include="..\Src\NamcoS22\NamcoS22Link.cpp" />
-    <ClCompile Include="..\Src\NamcoS22\NamcoS22Poly.cpp" />
+    <ClCompile Include="..\Src\NamcoSystem22\NamcoSystem22.cpp" />
+    <ClCompile Include="..\Src\NamcoSystem22\NamcoSystem22Video.cpp" />
+    <ClCompile Include="..\Src\NamcoSystem22\NamcoSystem22Link.cpp" />
+    <ClCompile Include="..\Src\NamcoSystem22\NamcoSystem22Poly.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60Disasm.cpp" />
     <ClCompile Include="..\Src\CPU\M37710\M37710.cpp" />
@@ -398,7 +398,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\Sound\MultiPCM.cpp" />
     <ClCompile Include="..\Src\Graphics\Model1Render.cpp" />
     <ClCompile Include="..\Src\Graphics\System32Render.cpp" />
-    <ClCompile Include="..\Src\Graphics\NamcoS22Render.cpp" />
+    <ClCompile Include="..\Src\Graphics\NamcoSystem22Render.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opn.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_adpcm.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_ssg.cpp" />
@@ -604,10 +604,10 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\System32\RF5C68.h" />
     <ClInclude Include="..\Src\System32\System32Video.h" />
     <ClInclude Include="..\Src\System32\System32Comm.h" />
-    <ClInclude Include="..\Src\NamcoS22\NamcoS22.h" />
-    <ClInclude Include="..\Src\NamcoS22\NamcoS22Video.h" />
-    <ClInclude Include="..\Src\NamcoS22\NamcoS22Link.h" />
-    <ClInclude Include="..\Src\NamcoS22\NamcoS22Poly.h" />
+    <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22.h" />
+    <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22Video.h" />
+    <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22Link.h" />
+    <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22Poly.h" />
     <ClInclude Include="..\Src\CPU\V60\V60.h" />
     <ClInclude Include="..\Src\CPU\V60\V60Disasm.h" />
     <ClInclude Include="..\Src\CPU\M37710\M37710.h" />
@@ -626,7 +626,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\Sound\MultiPCM.h" />
     <ClInclude Include="..\Src\Graphics\Model1Render.h" />
     <ClInclude Include="..\Src\Graphics\System32Render.h" />
-    <ClInclude Include="..\Src\Graphics\NamcoS22Render.h" />
+    <ClInclude Include="..\Src\Graphics\NamcoSystem22Render.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_fm.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_opn.h" />

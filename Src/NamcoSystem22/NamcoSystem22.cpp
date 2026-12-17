@@ -19,9 +19,9 @@
  **/
 
 /*
- * NamcoS22.cpp
+ * NamcoSystem22.cpp
  *
- * Namco System 22 system board. See NamcoS22.h.
+ * Namco System 22 system board. See NamcoSystem22.h.
  *
  * Based on original work by Phil Stroffolino, hap and R. Belmont in MAME.
  * Portions Copyright (c) Phil Stroffolino, hap, R. Belmont, used under the
@@ -64,8 +64,8 @@
  * counted).
  */
 
-#include "NamcoS22/NamcoS22.h"
-#include "Graphics/NamcoS22Render.h"
+#include "NamcoSystem22/NamcoSystem22.h"
+#include "Graphics/NamcoSystem22Render.h"
 #include "Graphics/SuperAA.h"
 #include "ROMSet.h"
 #include "BlockFile.h"
@@ -96,7 +96,7 @@ namespace
   constexpr double DSP_HZ = 40000000.0;   // the C71s' clock (input clocks: 4 a cycle)
   constexpr double SERIAL_HZ = 100.0;     // MAME's SERIAL_IO_PERIOD
 
-  CNamcoS22 *s_board = nullptr;   // for the 68020's interrupt acknowledge callback
+  CNamcoSystem22 *s_board = nullptr;   // for the 68020's interrupt acknowledge callback
 
   inline bool BIT(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
   inline int32_t Signed24(uint32_t v) { return int32_t(v << 8) >> 8; }
@@ -136,7 +136,7 @@ namespace
 // The 68020's interrupt input: the highest level asserted. A change while it
 // runs (from one of its own accesses) is taken after the current instruction,
 // as MAME's (Musashi would take it at once, inside the instruction)
-void CNamcoS22::UpdateIRQ()
+void CNamcoSystem22::UpdateIRQ()
 {
   int level = 0;
   for (int i = 7; i > 0; i--)
@@ -154,7 +154,7 @@ void CNamcoS22::UpdateIRQ()
     M68KSetIRQ(level);
 }
 
-void CNamcoS22::SetLevel(int level, bool asserted)
+void CNamcoSystem22::SetLevel(int level, bool asserted)
 {
   if (level <= 0 || level > 7)
     return;
@@ -162,13 +162,13 @@ void CNamcoS22::SetLevel(int level, bool asserted)
   UpdateIRQ();
 }
 
-int CNamcoS22::IRQAck(int level)
+int CNamcoSystem22::IRQAck(int level)
 {
   (void) level;
   return M68K_INT_ACK_AUTOVECTOR;
 }
 
-void CNamcoS22::RaiseIRQ(unsigned line)
+void CNamcoSystem22::RaiseIRQ(unsigned line)
 {
   if (m_irqEnabled & (1u << line))
   {
@@ -177,7 +177,7 @@ void CNamcoS22::RaiseIRQ(unsigned line)
   }
 }
 
-void CNamcoS22::SysconIRQLevel(unsigned offset, uint8_t data)
+void CNamcoSystem22::SysconIRQLevel(unsigned offset, uint8_t data)
 {
   const unsigned line = 1u << offset;
   const int oldLevel = m_syscontrol[offset] & 7;
@@ -199,14 +199,14 @@ void CNamcoS22::SysconIRQLevel(unsigned offset, uint8_t data)
   }
 }
 
-void CNamcoS22::SysconIRQAck(unsigned offset)
+void CNamcoSystem22::SysconIRQAck(unsigned offset)
 {
   const unsigned line = 1u << offset;
   m_irqState &= ~line;
   SetLevel(m_syscontrol[offset] & 7, false);
 }
 
-void CNamcoS22::SysconDSPControl(uint8_t data)
+void CNamcoSystem22::SysconDSPControl(uint8_t data)
 {
   // 0: DSPs off; 1: DSPs and the rendering on; FF: the master only (to
   // upload code to the DSPs)
@@ -235,7 +235,7 @@ void CNamcoS22::SysconDSPControl(uint8_t data)
 ******************************************************************************/
 
 // A DSP held in reset doesn't run; it starts from reset when released
-void CNamcoS22::MasterEnable(bool enable)
+void CNamcoSystem22::MasterEnable(bool enable)
 {
   if (!m_dspsPresent)
     return;
@@ -244,7 +244,7 @@ void CNamcoS22::MasterEnable(bool enable)
   m_masterOn = enable;
 }
 
-void CNamcoS22::SlaveEnable(bool enable)
+void CNamcoSystem22::SlaveEnable(bool enable)
 {
   if (!m_dspsPresent)
     return;
@@ -255,7 +255,7 @@ void CNamcoS22::SlaveEnable(bool enable)
 
 // The polygon RAM seen 16 bits at a time from the master (data 8000-FFFF);
 // the bank (I/O port D) picks the half
-uint16_t CNamcoS22::DSPRAM16Read(unsigned offset)
+uint16_t CNamcoSystem22::DSPRAM16Read(unsigned offset)
 {
   const uint32_t value = m_polygonRAM[offset & 0x7FFF];
   switch (m_dspRAMBank & 3)
@@ -272,7 +272,7 @@ uint16_t CNamcoS22::DSPRAM16Read(unsigned offset)
   }
 }
 
-void CNamcoS22::DSPRAM16Write(unsigned offset, uint16_t data)
+void CNamcoSystem22::DSPRAM16Write(unsigned offset, uint16_t data)
 {
   uint32_t &w = m_polygonRAM[offset & 0x7FFF];
   uint16_t lo = uint16_t(w), hi = uint16_t(w >> 16);
@@ -288,28 +288,28 @@ void CNamcoS22::DSPRAM16Write(unsigned offset, uint16_t data)
 }
 
 // The point ROM, and the point RAM above it
-int32_t CNamcoS22::PointRead(uint32_t offs) const
+int32_t CNamcoSystem22::PointRead(uint32_t offs) const
 {
   offs &= 0x00FFFFFF;
   if (offs < m_pointROM.size())
     return m_pointROM[offs];
-  const uint32_t base = m_game.stepping == Game::Stepping::NAMCOS22_SUPER ? 0xF80000 : 0xF00000;
+  const uint32_t base = m_game.stepping == Game::Stepping::NAMCOSYSTEM22_SUPER ? 0xF80000 : 0xF00000;
   int32_t result = -1;
   if (offs >= base && offs < base + 0x20000)
     result = int32_t(m_pointRAM[offs - base]);
   return Signed24(uint32_t(result));
 }
 
-void CNamcoS22::PointWrite(uint32_t offs, uint32_t data)
+void CNamcoSystem22::PointWrite(uint32_t offs, uint32_t data)
 {
   offs &= 0x00FFFFFF;
-  const uint32_t base = m_game.stepping == Game::Stepping::NAMCOS22_SUPER ? 0xF80000 : 0xF00000;
+  const uint32_t base = m_game.stepping == Game::Stepping::NAMCOSYSTEM22_SUPER ? 0xF80000 : 0xF00000;
   if (offs >= base && offs < base + 0x20000)
     m_pointRAM[offs - base] = data & 0x00FFFFFF;
 }
 
 // The master's port 7: commands, and code for the slave's external RAM
-void CNamcoS22::UploadToSlave(uint16_t data)
+void CNamcoSystem22::UploadToSlave(uint16_t data)
 {
   switch (m_uploadState)
   {
@@ -338,20 +338,20 @@ void CNamcoS22::UploadToSlave(uint16_t data)
   }
 }
 
-uint16_t CNamcoS22::CMasterDSPBus::ProgramRead(uint16_t addr)
+uint16_t CNamcoSystem22::CMasterDSPBus::ProgramRead(uint16_t addr)
 {
   if (addr >= 0x4000 && addr < 0x8000)
     return b.m_masterExtRAM[addr - 0x4000];
   return 0;
 }
 
-void CNamcoS22::CMasterDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem22::CMasterDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
 {
   (void) addr;    // (MAME: the external RAM isn't written from the program side)
   (void) data;
 }
 
-uint16_t CNamcoS22::CMasterDSPBus::DataRead(uint16_t addr)
+uint16_t CNamcoSystem22::CMasterDSPBus::DataRead(uint16_t addr)
 {
   if (addr >= 0x8000)
     return b.DSPRAM16Read(addr - 0x8000);
@@ -362,7 +362,7 @@ uint16_t CNamcoS22::CMasterDSPBus::DataRead(uint16_t addr)
   return 0;
 }
 
-void CNamcoS22::CMasterDSPBus::DataWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem22::CMasterDSPBus::DataWrite(uint16_t addr, uint16_t data)
 {
   if (addr >= 0x8000)
     b.DSPRAM16Write(addr - 0x8000, data);
@@ -377,7 +377,7 @@ void CNamcoS22::CMasterDSPBus::DataWrite(uint16_t addr, uint16_t data)
 // slave simulation, so they're skipped here). The master DSP adds to the list as
 // the PDP goes: it ends what it has written with a "goto self", where the PDP waits
 // until the DSP changes that goto to go on (PolygonRAMWritten)
-void CNamcoS22::PDPCommands(uint16_t offs)
+void CNamcoSystem22::PDPCommands(uint16_t offs)
 {
   auto rd = [this](uint32_t a) { return m_polygonRAM[a & 0x7FFF]; };
   auto wr = [this](uint32_t a, uint32_t d) { m_polygonRAM[a & 0x7FFF] = uint32_t(Signed24(d)); };
@@ -466,7 +466,7 @@ void CNamcoS22::PDPCommands(uint16_t offs)
 // FFF8's table has, for each vertex, the number of places it's used and then, for each
 // field, that many point addresses (a quad's word for the corner's brightness, its
 // u and v, its x, y and z)
-void CNamcoS22::PDPScatter(uint16_t &offs)
+void CNamcoSystem22::PDPScatter(uint16_t &offs)
 {
   auto rd = [this](uint32_t a) { return m_polygonRAM[a & 0x7FFF]; };
   static constexpr int fieldWords[4] = { 1, 2, 3, 3 };
@@ -502,7 +502,7 @@ void CNamcoS22::PDPScatter(uint16_t &offs)
 // A write to the polygon RAM: the PDP goes on if it was waiting on that goto and it now goes somewhere
 // else. If the goto itself is overwritten, the list is being rebuilt (the DSP tests do this): the wait
 // ends, and the next PDP start runs it.
-void CNamcoS22::PolygonRAMWritten(unsigned offset)
+void CNamcoSystem22::PolygonRAMWritten(unsigned offset)
 {
   offset &= 0x7FFF;
   if (!m_pdpWaiting)
@@ -516,7 +516,7 @@ void CNamcoS22::PolygonRAMWritten(unsigned offset)
     PDPCommands(m_pdpWaitAt);
 }
 
-uint16_t CNamcoS22::CMasterDSPBus::IORead(unsigned port)
+uint16_t CNamcoSystem22::CMasterDSPBus::IORead(unsigned port)
 {
   switch (port & 0xF)
   {
@@ -548,7 +548,7 @@ uint16_t CNamcoS22::CMasterDSPBus::IORead(unsigned port)
   }
 }
 
-void CNamcoS22::CMasterDSPBus::IOWrite(unsigned port, uint16_t data)
+void CNamcoSystem22::CMasterDSPBus::IOWrite(unsigned port, uint16_t data)
 {
   switch (port & 0xF)
   {
@@ -588,27 +588,27 @@ void CNamcoS22::CMasterDSPBus::IOWrite(unsigned port, uint16_t data)
   }
 }
 
-uint16_t CNamcoS22::CSlaveDSPBus::ProgramRead(uint16_t addr)
+uint16_t CNamcoSystem22::CSlaveDSPBus::ProgramRead(uint16_t addr)
 {
   if (addr >= 0x8000 && addr < 0xA000)
     return b.m_slaveExtRAM[addr - 0x8000];
   return 0;
 }
 
-uint16_t CNamcoS22::CSlaveDSPBus::DataRead(uint16_t addr)
+uint16_t CNamcoSystem22::CSlaveDSPBus::DataRead(uint16_t addr)
 {
   if (addr >= 0x8000 && addr < 0xA000)
     return b.m_slaveExtRAM[addr - 0x8000];
   return 0;
 }
 
-void CNamcoS22::CSlaveDSPBus::DataWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem22::CSlaveDSPBus::DataWrite(uint16_t addr, uint16_t data)
 {
   if (addr >= 0x8000 && addr < 0xA000)
     b.m_slaveExtRAM[addr - 0x8000] = data;
 }
 
-uint16_t CNamcoS22::CSlaveDSPBus::IORead(unsigned port)
+uint16_t CNamcoSystem22::CSlaveDSPBus::IORead(unsigned port)
 {
   // 4-6: the slave's input from the master's side (MAME: not connected), 8:
   // the render device's status, B: the render device
@@ -617,7 +617,7 @@ uint16_t CNamcoS22::CSlaveDSPBus::IORead(unsigned port)
 
 // The DSPs' share of a slice, and the serial interrupts (MAME pulses them at
 // 100 Hz: a guess)
-void CNamcoS22::RunDSPs()
+void CNamcoSystem22::RunDSPs()
 {
   const int masterClocks = TakeCycles(m_masterFrac, DSP_HZ);
   const int slaveClocks = TakeCycles(m_slaveFrac, DSP_HZ);
@@ -641,7 +641,7 @@ void CNamcoS22::RunDSPs()
     m_slaveFrac -= double(m_slave.Run(slaveClocks) - slaveClocks);
 }
 
-void CNamcoS22::SysconWrite(unsigned offset, uint8_t data)
+void CNamcoSystem22::SysconWrite(unsigned offset, uint8_t data)
 {
   offset &= 0x1F;
   if (m_super)
@@ -698,7 +698,7 @@ void CNamcoS22::SysconWrite(unsigned offset, uint8_t data)
  Text layer registers, keycus
 ******************************************************************************/
 
-uint16_t CNamcoS22::TilemapAttrRead(unsigned offset) const
+uint16_t CNamcoSystem22::TilemapAttrRead(unsigned offset) const
 {
   switch (offset & 7)
   {
@@ -716,7 +716,7 @@ uint16_t CNamcoS22::TilemapAttrRead(unsigned offset) const
   }
 }
 
-void CNamcoS22::TilemapAttrWrite(unsigned offset, uint16_t data, uint16_t mask)
+void CNamcoSystem22::TilemapAttrWrite(unsigned offset, uint16_t data, uint16_t mask)
 {
   offset &= 7;
   if (offset == 0)
@@ -728,19 +728,19 @@ void CNamcoS22::TilemapAttrWrite(unsigned offset, uint16_t data, uint16_t mask)
 
 // The position interrupt: at line (2 x register 4 + 480) mod 525, 480 being the
 // start of vblank; none when 2 x register 4 is past the last line
-void CNamcoS22::PosIRQUpdate()
+void CNamcoSystem22::PosIRQUpdate()
 {
   const int scanline = 2 * m_tilemapAttr[4];
   m_posIRQLine = scanline < TOTAL_LINES ? (scanline + VBLANK_LINE) % TOTAL_LINES : -1;
 }
 
-uint16_t CNamcoS22::Rand()
+uint16_t CNamcoSystem22::Rand()
 {
   m_random = m_random * 1664525u + 1013904223u;
   return uint16_t(m_random >> 16);
 }
 
-uint16_t CNamcoS22::KeycusRead(unsigned offset)
+uint16_t CNamcoSystem22::KeycusRead(unsigned offset)
 {
   // the protection id, at its game's offset (MAME's namcos22_keycus_r: Ridge
   // Racer 2 0x0172 at 0)
@@ -762,7 +762,7 @@ uint16_t CNamcoS22::KeycusRead(unsigned offset)
  68020 address space
 ******************************************************************************/
 
-uint32_t CNamcoS22::ReadLong(uint32_t addr, uint32_t mask)
+uint32_t CNamcoSystem22::ReadLong(uint32_t addr, uint32_t mask)
 {
   // a MAME 16-bit handler on the 32-bit bus: the two halves
   auto read16 = [&](uint32_t base, auto &&handler) -> uint32_t
@@ -816,7 +816,7 @@ uint32_t CNamcoS22::ReadLong(uint32_t addr, uint32_t mask)
   return 0;
 }
 
-void CNamcoS22::WriteLong(uint32_t addr, uint32_t data, uint32_t mask)
+void CNamcoSystem22::WriteLong(uint32_t addr, uint32_t data, uint32_t mask)
 {
   auto write16 = [&](uint32_t base, auto &&handler)
   {
@@ -876,7 +876,7 @@ void CNamcoS22::WriteLong(uint32_t addr, uint32_t data, uint32_t mask)
 }
 
 // Super System 22 (MAME's namcos22s_am; the 68EC020 has a 24-bit address bus)
-uint32_t CNamcoS22::ReadLongSuper(uint32_t addr, uint32_t mask)
+uint32_t CNamcoSystem22::ReadLongSuper(uint32_t addr, uint32_t mask)
 {
   auto read16 = [&](uint32_t base, auto &&handler) -> uint32_t
   {
@@ -971,7 +971,7 @@ uint32_t CNamcoS22::ReadLongSuper(uint32_t addr, uint32_t mask)
   return 0;
 }
 
-void CNamcoS22::WriteLongSuper(uint32_t addr, uint32_t data, uint32_t mask)
+void CNamcoSystem22::WriteLongSuper(uint32_t addr, uint32_t data, uint32_t mask)
 {
   if (m_alpineSurfer && (addr & 0xFFFFFC) == 0x300000)
   {
@@ -1099,13 +1099,13 @@ void CNamcoS22::WriteLongSuper(uint32_t addr, uint32_t data, uint32_t mask)
 }
 
 // The 68020's accesses, split into the 32-bit bus cycles of their lanes
-UINT8 CNamcoS22::Read8(UINT32 addr)
+UINT8 CNamcoSystem22::Read8(UINT32 addr)
 {
   const int shift = 24 - 8 * int(addr & 3);
   return uint8_t(ReadLong(addr & ~3u, 0xFFu << shift) >> shift);
 }
 
-UINT16 CNamcoS22::Read16(UINT32 addr)
+UINT16 CNamcoSystem22::Read16(UINT32 addr)
 {
   if ((addr & 3) == 3)
     return uint16_t(Read8(addr) << 8 | Read8(addr + 1));
@@ -1113,7 +1113,7 @@ UINT16 CNamcoS22::Read16(UINT32 addr)
   return uint16_t(ReadLong(addr & ~3u, 0xFFFFu << shift) >> shift);
 }
 
-UINT32 CNamcoS22::Read32(UINT32 addr)
+UINT32 CNamcoSystem22::Read32(UINT32 addr)
 {
   const unsigned o = addr & 3;
   if (o == 0)
@@ -1124,13 +1124,13 @@ UINT32 CNamcoS22::Read32(UINT32 addr)
   return hi | lo;
 }
 
-void CNamcoS22::Write8(UINT32 addr, UINT8 data)
+void CNamcoSystem22::Write8(UINT32 addr, UINT8 data)
 {
   const int shift = 24 - 8 * int(addr & 3);
   WriteLong(addr & ~3u, uint32_t(data) << shift, 0xFFu << shift);
 }
 
-void CNamcoS22::Write16(UINT32 addr, UINT16 data)
+void CNamcoSystem22::Write16(UINT32 addr, UINT16 data)
 {
   if ((addr & 3) == 3)
   {
@@ -1142,7 +1142,7 @@ void CNamcoS22::Write16(UINT32 addr, UINT16 data)
   WriteLong(addr & ~3u, uint32_t(data) << shift, 0xFFFFu << shift);
 }
 
-void CNamcoS22::Write32(UINT32 addr, UINT32 data)
+void CNamcoSystem22::Write32(UINT32 addr, UINT32 data)
 {
   const unsigned o = addr & 3;
   if (o == 0)
@@ -1160,7 +1160,7 @@ void CNamcoS22::Write32(UINT32 addr, UINT32 data)
  I/O (namcos22.cpp: handle_driving_io, handle_coinage)
 ******************************************************************************/
 
-void CNamcoS22::UpdateInputs()
+void CNamcoSystem22::UpdateInputs()
 {
   auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
   if (!m_inputs)
@@ -1438,7 +1438,7 @@ void CNamcoS22::UpdateInputs()
   m_brake = uint16_t(analog(m_inputs->brake, 0) * d.brakeMax / 0xFF);
 }
 
-void CNamcoS22::DrivingIO()
+void CNamcoSystem22::DrivingIO()
 {
   if (m_syscontrol[0x18] == 0)   // (the sound MCU held in reset)
     return;
@@ -1499,7 +1499,7 @@ namespace
 //  004000-00BFFF  RAM shared with the 68020 (60004000)
 //  200000-27FFFF  data ROM
 // (its internal registers, RAM and ROM at 0-27F and C000-FFFF are the core's)
-uint16_t CNamcoS22::CMCUBus::ReadWord(uint32_t addr)
+uint16_t CNamcoSystem22::CMCUBus::ReadWord(uint32_t addr)
 {
   addr &= 0xFFFFFE;
   if (addr >= 0x2000 && addr < 0x3000)
@@ -1522,7 +1522,7 @@ uint16_t CNamcoS22::CMCUBus::ReadWord(uint32_t addr)
   return 0;
 }
 
-void CNamcoS22::CMCUBus::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
+void CNamcoSystem22::CMCUBus::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
 {
   addr &= 0xFFFFFE;
   if (addr >= 0x2000 && addr < 0x3000)
@@ -1542,7 +1542,7 @@ void CNamcoS22::CMCUBus::WriteWord(uint32_t addr, uint16_t data, uint16_t mask)
 
 // The MB87078 volume controller (Super 22; MAME's mb87077_device): its
 // channel n sets the gain of the C352's output 3 - n
-void CNamcoS22::VolumeWrite(unsigned offset, uint8_t data)
+void CNamcoSystem22::VolumeWrite(unsigned offset, uint8_t data)
 {
   if (offset & 1)
   {
@@ -1555,7 +1555,7 @@ void CNamcoS22::VolumeWrite(unsigned offset, uint8_t data)
   VolumeRecalc();
 }
 
-void CNamcoS22::VolumeRecalc()
+void CNamcoSystem22::VolumeRecalc()
 {
   for (int ch = 0; ch < 4; ch++)
   {
@@ -1574,7 +1574,7 @@ void CNamcoS22::VolumeRecalc()
 }
 
 // The C352's next n samples, at the volume controller's gains
-void CNamcoS22::GenerateSound(size_t n)
+void CNamcoSystem22::GenerateSound(size_t n)
 {
   const size_t old = m_snd[0].size();
   float *out[4];
@@ -1593,7 +1593,7 @@ void CNamcoS22::GenerateSound(size_t n)
 // Super 22's MCU ports (MAME's mcu_port4/5/6): port 4 bit 3 picks the half of
 // the inputs port 5 reads; bits 5 and 6 rising latch port 5's outputs (lamps,
 // motors, the coin counter)
-uint8_t CNamcoS22::MCUPortRead(int port)
+uint8_t CNamcoSystem22::MCUPortRead(int port)
 {
   switch (port)
   {
@@ -1608,7 +1608,7 @@ uint8_t CNamcoS22::MCUPortRead(int port)
   }
 }
 
-void CNamcoS22::MCUPortWrite(int port, uint8_t data)
+void CNamcoSystem22::MCUPortWrite(int port, uint8_t data)
 {
   if (port == 4 && m_alpine && (~m_mcuIOControl & data & 0x20))
   {
@@ -1646,35 +1646,35 @@ void CNamcoS22::MCUPortWrite(int port, uint8_t data)
     m_mcuOutData = data;
 }
 
-uint16_t CNamcoS22::MCUADCRead(int channel)
+uint16_t CNamcoSystem22::MCUADCRead(int channel)
 {
   return (channel >= 0 && channel < 4) ? m_adc[channel] : 0;
 }
 
-UINT8 CNamcoS22::CMCUBus::Read8(UINT32 addr)
+UINT8 CNamcoSystem22::CMCUBus::Read8(UINT32 addr)
 {
   const uint16_t w = ReadWord(addr);
   return UINT8((addr & 1) ? (w >> 8) : w);
 }
 
-UINT16 CNamcoS22::CMCUBus::Read16(UINT32 addr)
+UINT16 CNamcoSystem22::CMCUBus::Read16(UINT32 addr)
 {
   return ReadWord(addr);
 }
 
-void CNamcoS22::CMCUBus::Write8(UINT32 addr, UINT8 data)
+void CNamcoSystem22::CMCUBus::Write8(UINT32 addr, UINT8 data)
 {
   const unsigned shift = (addr & 1) * 8;
   WriteWord(addr, uint16_t(data << shift), uint16_t(0xFF << shift));
 }
 
-void CNamcoS22::CMCUBus::Write16(UINT32 addr, UINT16 data)
+void CNamcoSystem22::CMCUBus::Write16(UINT32 addr, UINT16 data)
 {
   WriteWord(addr, data, 0xFFFF);
 }
 
 // (held in reset, its time still goes on: the C352 keeps time by it)
-void CNamcoS22::RunMCU()
+void CNamcoSystem22::RunMCU()
 {
   const int budget = TakeCycles(m_mcuFrac, MCU_HZ);
   if (budget <= 0)
@@ -1683,7 +1683,7 @@ void CNamcoS22::RunMCU()
   m_mcuFrac -= double(done - budget);   // (an overshoot is paid back)
 }
 
-void CNamcoS22::UpdateSound()
+void CNamcoSystem22::UpdateSound()
 {
   const uint64_t target = MCUNow() / MCU_CYCLES_PER_SAMPLE;
   const uint64_t have = m_sndBase + m_snd[0].size();
@@ -1694,7 +1694,7 @@ void CNamcoS22::UpdateSound()
 
 // The output restarts at the current time (power on, reset and state load:
 // the samples aren't saved)
-void CNamcoS22::ResetAudio()
+void CNamcoSystem22::ResetAudio()
 {
   m_outRate = OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config);
   const double now = double(MCUNow()) / MCU_HZ;   // seconds
@@ -1710,7 +1710,7 @@ void CNamcoS22::ResetAudio()
 // speaker; the other cabinets wire outputs 2 and 3 to a gas tank speaker, a
 // subwoofer or a seat, not played), resampled to the output rate (linear
 // interpolation, as the other boards)
-void CNamcoS22::MixAudio()
+void CNamcoSystem22::MixAudio()
 {
   if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
     ResetAudio();   // RefreshRate changed
@@ -1765,7 +1765,7 @@ void CNamcoS22::MixAudio()
     m_outRR[k] = rearSpeakers ? m_outRR[k] * scale : m_outR[k];
   }
   // Debugging aid: the output as raw 16-bit stereo at 44.1 kHz, and the MCU's state each second
-  if (const char *wav = getenv("SUPERMODEL_NAMCOS22_AUDIO"))
+  if (const char *wav = getenv("SUPERMODEL_NAMCOSYSTEM22_AUDIO"))
   {
     static FILE *fp = fopen(wav, "wb");
     if (fp)
@@ -1790,7 +1790,7 @@ void CNamcoS22::MixAudio()
 // attribute RAM at vblank (MAME's vics_copy_sprite_data). Registers at 40,
 // 50, 60, 70: +0 bit 31-28 go (cleared when done), bit 24 the attribute RAM,
 // bits 15-0 the size in bytes; +8 the source; +C the destination
-void CNamcoS22::VicsCopySpriteData()
+void CNamcoSystem22::VicsCopySpriteData()
 {
   auto reg = [this](unsigned offset) { return GetBE32(&m_vicsControl[offset]); };
   for (unsigned offset = 0x40; offset < 0x80; offset += 0x10)
@@ -1813,12 +1813,12 @@ void CNamcoS22::VicsCopySpriteData()
   }
 }
 
-int CNamcoS22::CurrentLine() const
+int CNamcoSystem22::CurrentLine() const
 {
   return m_line;
 }
 
-void CNamcoS22::RunSlice()
+void CNamcoSystem22::RunSlice()
 {
   int budget = TakeCycles(m_68kFrac, MAIN_HZ);
   M68KSetContext(&m_68K);
@@ -1839,7 +1839,7 @@ void CNamcoS22::RunSlice()
 // pulses, at rates set every 20 ms from the controls, clock the MCU's timers
 // A2/A3 (event counters; the program counts them each frame). The rates are
 // MAME's ("may need tweaking"); here the pulses fall on scanline boundaries.
-void CNamcoS22::OpticalLine()
+void CNamcoSystem22::OpticalLine()
 {
   constexpr double LINE_US = 814.0 / 25.6;   // (814 pixels at 25.6 MHz)
   m_opticalUpdate -= LINE_US;
@@ -1861,7 +1861,7 @@ void CNamcoS22::OpticalLine()
   }
 }
 
-void CNamcoS22::OpticalUpdate()
+void CNamcoSystem22::OpticalUpdate()
 {
   // (MAME's adjust(min(period, remaining), param, period): a running timer
   // keeps its next pulse if that comes sooner)
@@ -1899,7 +1899,7 @@ void CNamcoS22::OpticalUpdate()
   }
 }
 
-void CNamcoS22::OpticalPulse(int param)
+void CNamcoSystem22::OpticalPulse(int param)
 {
   CM37710::Line out = CM37710::TIMERA3OUT, in = CM37710::TIMERA3IN;
   bool up = param != 0;
@@ -1913,7 +1913,7 @@ void CNamcoS22::OpticalPulse(int param)
   m_mcu.SetInputLine(in, CM37710::HOLD);
 }
 
-void CNamcoS22::LineEvents()
+void CNamcoSystem22::LineEvents()
 {
   if (m_line == 0)
     m_screenFrame++;      // (MAME's frame number: counts up at the end of vblank)
@@ -1937,7 +1937,7 @@ void CNamcoS22::LineEvents()
     m_polygons.SetWideExtension((m_render && !m_softwareRender) ? int(std::ceil(m_render->WideExtension())) : 0);
     if (m_super)
     {
-      NamcoS22::CVideo::Spot spot;
+      NamcoSystem22::CVideo::Spot spot;
       spot.ram = m_spotRAM.data();
       spot.enabled = BIT(unsigned(m_spotRAMEnable), 0) && (m_chipselect & 0xC000);
       auto addScene = [this](int layers)
@@ -2002,12 +2002,12 @@ void CNamcoS22::LineEvents()
   }
 }
 
-double CNamcoS22::GetNativeRefreshRateHz(void) const
+double CNamcoSystem22::GetNativeRefreshRateHz(void) const
 {
   return FRAME_HZ;
 }
 
-void CNamcoS22::RunFrame(void)
+void CNamcoSystem22::RunFrame(void)
 {
   if (m_motorFrames > 0 && --m_motorFrames == 0)
     m_motorStatus = m_motorNext;
@@ -2035,7 +2035,7 @@ void CNamcoS22::RunFrame(void)
   m_frameNumber++;
   MixAudio();
 
-  if (const char *log = getenv("SUPERMODEL_NAMCOS22_LOG"))
+  if (const char *log = getenv("SUPERMODEL_NAMCOSYSTEM22_LOG"))
   {
     if ((m_frameNumber % 60) == 0 || (log[0] == '2' && m_frameNumber < 200))   // (2: every frame at first)
     {
@@ -2046,7 +2046,7 @@ void CNamcoS22::RunFrame(void)
   }
 
   // Debugging aid: "n:prefix" writes every n-th frame to prefix_<frame>.bmp
-  if (const char *every = getenv("SUPERMODEL_NAMCOS22_DUMP_EVERY"))
+  if (const char *every = getenv("SUPERMODEL_NAMCOSYSTEM22_DUMP_EVERY"))
   {
     unsigned n = 0;
     char prefix[1000] = { 0 };
@@ -2063,7 +2063,7 @@ void CNamcoS22::RunFrame(void)
       }
       else if (FILE *fp = fopen(file, "wb"))
       {
-        const int w = NamcoS22::SCREEN_WIDTH, h = NamcoS22::SCREEN_HEIGHT;
+        const int w = NamcoSystem22::SCREEN_WIDTH, h = NamcoSystem22::SCREEN_HEIGHT;
         const uint32_t dataSize = uint32_t(w * h * 3), fileSize = 54 + dataSize;
         uint8_t header[54] = { 'B', 'M' };
         auto put32 = [&header](int at, uint32_t v) { for (int i = 0; i < 4; i++) header[at + i] = uint8_t(v >> (8 * i)); };
@@ -2090,11 +2090,11 @@ void CNamcoS22::RunFrame(void)
   RenderFrame();
 }
 
-void CNamcoS22::RenderFrame(void)
+void CNamcoSystem22::RenderFrame(void)
 {
   if (BeginFrameVideo() && m_render && m_frameValid)
   {
-    CNamcoS22Render::VideoFrame frame;
+    CNamcoSystem22Render::VideoFrame frame;
     frame.valid = true;
     if (m_softwareRender)
       frame.softwareImage = m_image;
@@ -2107,7 +2107,7 @@ void CNamcoS22::RenderFrame(void)
   EndFrameVideo();
 }
 
-void CNamcoS22::Reset(void)
+void CNamcoSystem22::Reset(void)
 {
   memset(m_syscontrol, 0, sizeof(m_syscontrol));
   m_link.Reset();
@@ -2158,7 +2158,7 @@ void CNamcoS22::Reset(void)
  Save states, NVRAM
 ******************************************************************************/
 
-void CNamcoS22::SaveState(CBlockFile *SaveState)
+void CNamcoSystem22::SaveState(CBlockFile *SaveState)
 {
   SaveState->NewBlock("Namco System 22", __FILE__);
   SaveState->Write(m_mainRAM.data(), uint32_t(m_mainRAM.size()));
@@ -2254,7 +2254,7 @@ void CNamcoS22::SaveState(CBlockFile *SaveState)
     SaveState->Write(&m_motorFrames, sizeof(m_motorFrames));
     SaveState->Write(&m_romBank, sizeof(m_romBank));
     SaveState->Write(m_czWritten, sizeof(m_czWritten));
-    SaveState->Write(m_polygons.RecalcCZData(), NamcoS22::CPolygons::RECALC_CZ_SIZE);
+    SaveState->Write(m_polygons.RecalcCZData(), NamcoSystem22::CPolygons::RECALC_CZ_SIZE);
   }
   if (m_propCycle || m_armadillo)
   {
@@ -2265,7 +2265,7 @@ void CNamcoS22::SaveState(CBlockFile *SaveState)
   }
 }
 
-void CNamcoS22::LoadState(CBlockFile *SaveState)
+void CNamcoSystem22::LoadState(CBlockFile *SaveState)
 {
   if (SaveState->FindBlock("Namco System 22") != Result::OKAY)
   {
@@ -2389,7 +2389,7 @@ void CNamcoS22::LoadState(CBlockFile *SaveState)
     SaveState->Read(&m_motorFrames, sizeof(m_motorFrames));
     SaveState->Read(&m_romBank, sizeof(m_romBank));
     SaveState->Read(m_czWritten, sizeof(m_czWritten));
-    SaveState->Read(m_polygons.RecalcCZData(), NamcoS22::CPolygons::RECALC_CZ_SIZE);
+    SaveState->Read(m_polygons.RecalcCZData(), NamcoSystem22::CPolygons::RECALC_CZ_SIZE);
   }
   if ((m_propCycle || m_armadillo) && SaveState->FindBlock("Namco System Super 22 Optical") == Result::OKAY)
   {
@@ -2398,20 +2398,20 @@ void CNamcoS22::LoadState(CBlockFile *SaveState)
   }
 }
 
-void CNamcoS22::SaveNVRAM(CBlockFile *NVRAM)
+void CNamcoSystem22::SaveNVRAM(CBlockFile *NVRAM)
 {
   NVRAM->NewBlock("Namco System 22 EEPROM", __FILE__);
   NVRAM->Write(m_eeprom.data(), uint32_t(m_eeprom.size()));
 }
 
-void CNamcoS22::LoadNVRAM(CBlockFile *NVRAM)
+void CNamcoSystem22::LoadNVRAM(CBlockFile *NVRAM)
 {
   if (NVRAM->FindBlock("Namco System 22 EEPROM") != Result::OKAY)
     return;
   NVRAM->Read(m_eeprom.data(), uint32_t(m_eeprom.size()));
 }
 
-void CNamcoS22::ClearNVRAM(void)
+void CNamcoSystem22::ClearNVRAM(void)
 {
   // (MAME's: the game's defaults if it has them, else an erased EEPROM)
   if (m_eepromDefault.size() == m_eeprom.size())
@@ -2425,10 +2425,10 @@ void CNamcoS22::ClearNVRAM(void)
  Initialization
 ******************************************************************************/
 
-void CNamcoS22::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
+void CNamcoSystem22::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
 {
   (void) Render3DPtr;
-  m_render = dynamic_cast<CNamcoS22Render *>(Render2DPtr);
+  m_render = dynamic_cast<CNamcoSystem22Render *>(Render2DPtr);
   m_superAA = superAA;
   if (!m_render)
     ErrorLog("Namco System 22: no renderer for it. Nothing will be drawn.");
@@ -2436,7 +2436,7 @@ void CNamcoS22::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, 
     m_render->SetWideScreen(m_config["WideScreen"].ValueAsDefault<bool>(false));
 }
 
-bool CNamcoS22::LoadROMs(const ROMSet &rom_set)
+bool CNamcoSystem22::LoadROMs(const ROMSet &rom_set)
 {
   auto load = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required) -> bool
   {
@@ -2501,10 +2501,10 @@ bool CNamcoS22::LoadROMs(const ROMSet &rom_set)
   return true;
 }
 
-Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
+Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
-  m_super = game.stepping == Game::Stepping::NAMCOS22_SUPER;
+  m_super = game.stepping == Game::Stepping::NAMCOSYSTEM22_SUPER;
   s_board = this;
   m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   if (!LoadROMs(rom_set))
@@ -2544,7 +2544,7 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
     m_slave.Init(&m_slaveBus, m_c71ROM.data());
   }
 
-  NamcoS22::CVideo::Memory memory;
+  NamcoSystem22::CVideo::Memory memory;
   memory.cgram = m_cgRAM.data();
   memory.paletteRAM = m_paletteRAM.data();
   memory.mixer = m_mixerRAM.data();
@@ -2552,7 +2552,7 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
   memory.gammaPROMs = m_gammaPROMs.data();
   m_videoChip.Attach(memory);
 
-  NamcoS22::CPolygons::Memory polyMemory;
+  NamcoSystem22::CPolygons::Memory polyMemory;
   polyMemory.polygonRAM = m_polygonRAM.data();
   polyMemory.textile = m_textileROM.data();
   polyMemory.textilemap = m_textilemapROM.data();
@@ -2710,7 +2710,7 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
   return Result::OKAY;
 }
 
-CNamcoS22::CNamcoS22(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
+CNamcoSystem22::CNamcoSystem22(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
   : m_config(config),
     m_inputs(inputs),
     m_outputs(outputs),
@@ -2724,7 +2724,7 @@ CNamcoS22::CNamcoS22(Util::Config::Node &config, CInputs *inputs, COutputs *outp
  * is 8-bit pens (the polygon or the sprite gives the palette), shown as gray
  * levels. Sprite pen FF is transparent.
  */
-void CNamcoS22::DumpTextures(void) const
+void CNamcoSystem22::DumpTextures(void) const
 {
   auto dump = [](const char *name, const char *file, const std::vector<uint8_t> &rom, int tileSize, bool transparentFF)
   {
@@ -2761,7 +2761,7 @@ void CNamcoS22::DumpTextures(void) const
   dump("sprite tiles", "sprites.bmp", m_spriteROM, 32, true);   // (Super 22 only)
 }
 
-CNamcoS22::~CNamcoS22(void)
+CNamcoSystem22::~CNamcoSystem22(void)
 {
   // The 8-bit regions are in the byte order of the 68020 (big endian). The
   // other regions are in host byte order. Super 22 regions are empty on

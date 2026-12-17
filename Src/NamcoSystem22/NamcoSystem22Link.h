@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS22Link.h
+ * NamcoSystem22Link.h
  *
  * The C139 SCI, the serial chip that links System 22 cabinets (Ridge Racer 2,
  * Rave Racer, Ace Driver, Tokyo Wars, Dirt Dash...). MAME has no model of it
@@ -57,8 +57,8 @@
  * cabinet with no link cable.
  */
 
-#ifndef INCLUDED_NAMCOS22LINK_H
-#define INCLUDED_NAMCOS22LINK_H
+#ifndef INCLUDED_NAMCOSYSTEM22LINK_H
+#define INCLUDED_NAMCOSYSTEM22LINK_H
 
 #include "Network/NetServer.h"
 #include <atomic>
@@ -73,7 +73,7 @@
 class CBlockFile;
 class CNetBoardLink;
 
-namespace NamcoS22
+namespace NamcoSystem22
 {
   class CLink
   {
@@ -142,4 +142,4 @@ namespace NamcoS22
   };
 }
 
-#endif  // INCLUDED_NAMCOS22LINK_H
+#endif  // INCLUDED_NAMCOSYSTEM22LINK_H

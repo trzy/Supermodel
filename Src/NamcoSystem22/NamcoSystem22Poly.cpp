@@ -19,9 +19,9 @@
  **/
 
 /*
- * NamcoS22Poly.cpp
+ * NamcoSystem22Poly.cpp
  *
- * Namco System 22 polygons. See NamcoS22Poly.h.
+ * Namco System 22 polygons. See NamcoSystem22Poly.h.
  *
  * Based on original work by Phil Stroffolino, hap and R. Belmont in MAME.
  * Portions Copyright (c) Phil Stroffolino, hap, R. Belmont, used under the
@@ -38,14 +38,14 @@
  * parsed here at the start of vblank.
  */
 
-#include "NamcoS22/NamcoS22Poly.h"
-#include "NamcoS22/NamcoS22Video.h"
+#include "NamcoSystem22/NamcoSystem22Poly.h"
+#include "NamcoSystem22/NamcoSystem22Video.h"
 #include "OSD/Logger.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
-namespace NamcoS22
+namespace NamcoSystem22
 {
   namespace
   {

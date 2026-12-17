@@ -19,16 +19,16 @@
  **/
 
 /*
- * NamcoS22.h
+ * NamcoSystem22.h
  *
  * Namco System 22: 68020 main CPU, two TMS320C25 DSPs (Namco C71) that turn
  * the display list into polygons, an M37702 (Namco C74) running the C352
  * sound chip, and the video board (polygons, text layer, mixer). See
- * NamcoS22.cpp.
+ * NamcoSystem22.cpp.
  */
 
-#ifndef INCLUDED_NAMCOS22_H
-#define INCLUDED_NAMCOS22_H
+#ifndef INCLUDED_NAMCOSYSTEM22_H
+#define INCLUDED_NAMCOSYSTEM22_H
 
 #include "Supermodel.h"
 #include "Model3/IEmulator.h"
@@ -37,9 +37,9 @@
 #include "CPU/TMS32025/TMS32025.h"
 #include "CPU/M37710/M37710.h"
 #include "Sound/C352.h"
-#include "NamcoS22/NamcoS22Video.h"
-#include "NamcoS22/NamcoS22Poly.h"
-#include "NamcoS22/NamcoS22Link.h"
+#include "NamcoSystem22/NamcoSystem22Video.h"
+#include "NamcoSystem22/NamcoSystem22Poly.h"
+#include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Network/NetServer.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
@@ -49,9 +49,9 @@
 
 class CInputs;
 class COutputs;
-class CNamcoS22Render;
+class CNamcoSystem22Render;
 
-class CNamcoS22: public IEmulator, public IBus
+class CNamcoSystem22: public IEmulator, public IBus
 {
 public:
   // IEmulator
@@ -79,8 +79,8 @@ public:
   void Write16(UINT32 addr, UINT16 data) override;
   void Write32(UINT32 addr, UINT32 data) override;
 
-  CNamcoS22(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
-  ~CNamcoS22(void);
+  CNamcoSystem22(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
+  ~CNamcoSystem22(void);
 
 private:
   // Writes the texture and sprite tiles as BMP files (DumpTextures)
@@ -134,7 +134,7 @@ private:
   class CMasterDSPBus: public ITMS32025Bus
   {
   public:
-    CMasterDSPBus(CNamcoS22 &board): b(board) {}
+    CMasterDSPBus(CNamcoSystem22 &board): b(board) {}
     uint16_t ProgramRead(uint16_t addr) override;
     void     ProgramWrite(uint16_t addr, uint16_t data) override;
     uint16_t DataRead(uint16_t addr) override;
@@ -144,12 +144,12 @@ private:
     int      BIO() override { return b.m_dspMasterBioz; }
     uint16_t DR() override { return b.m_serialSlaveToMasterCurrent; }
   private:
-    CNamcoS22 &b;
+    CNamcoSystem22 &b;
   };
   class CSlaveDSPBus: public ITMS32025Bus
   {
   public:
-    CSlaveDSPBus(CNamcoS22 &board): b(board) {}
+    CSlaveDSPBus(CNamcoSystem22 &board): b(board) {}
     uint16_t ProgramRead(uint16_t addr) override;
     void     ProgramWrite(uint16_t addr, uint16_t data) override { (void) addr; (void) data; }
     uint16_t DataRead(uint16_t addr) override;
@@ -159,7 +159,7 @@ private:
     int      BIO() override { return 1; }
     void     DX(uint16_t data) override { b.m_serialSlaveToMasterNext = data; }
   private:
-    CNamcoS22 &b;
+    CNamcoSystem22 &b;
   };
   void MasterEnable(bool enable);
   void SlaveEnable(bool enable);
@@ -177,7 +177,7 @@ private:
   class CMCUBus: public IBus
   {
   public:
-    CMCUBus(CNamcoS22 &board): b(board) {}
+    CMCUBus(CNamcoSystem22 &board): b(board) {}
     UINT8 Read8(UINT32 addr) override;
     UINT16 Read16(UINT32 addr) override;
     UINT32 Read32(UINT32 addr) override { return Read16(addr) | (UINT32(Read16(addr + 2)) << 16); }
@@ -187,7 +187,7 @@ private:
   private:
     uint16_t ReadWord(uint32_t addr);
     void WriteWord(uint32_t addr, uint16_t data, uint16_t mask);
-    CNamcoS22 &b;
+    CNamcoSystem22 &b;
   };
   void RunMCU();
   uint64_t MCUNow() const { return m_mcu.GetTotalCycles() + uint64_t(m_mcu.GetRunCycles()); }
@@ -224,14 +224,14 @@ private:
   bool      m_alpine = false;             // the skiing games (ski steps, step-lock motor)
   bool      m_alpineSurfer = false;       // Alpine Surfer (its program ROM banked)
   bool      m_alpineRacer2 = false;       // Alpine Racer 2 (PDP commands in its display list)
-  CNamcoS22Render *m_render = nullptr;
+  CNamcoSystem22Render *m_render = nullptr;
   SuperAA   *m_superAA = nullptr;
 
   // Devices
   M68KCtx   m_68K;
-  NamcoS22::CVideo m_videoChip;
-  NamcoS22::CPolygons m_polygons;
-  NamcoS22::CLink m_link;                 // the C139 SCI (its buffer is here)
+  NamcoSystem22::CVideo m_videoChip;
+  NamcoSystem22::CPolygons m_polygons;
+  NamcoSystem22::CLink m_link;                 // the C139 SCI (its buffer is here)
 
   // ROMs
   std::vector<uint8_t>  m_programROM;   // 2 MB, big-endian
@@ -373,8 +373,8 @@ private:
   // Video output
   bool m_softwareRender = false;          // SoftwareRendering: drawn in software (MAME's renderer: the reference)
   std::vector<uint32_t> m_image;          // (software)
-  NamcoS22::GPUFrame m_gpuFrame;          // (the GPU)
+  NamcoSystem22::GPUFrame m_gpuFrame;          // (the GPU)
   bool m_frameValid = false;
 };
 
-#endif  // INCLUDED_NAMCOS22_H
+#endif  // INCLUDED_NAMCOSYSTEM22_H

@@ -19,23 +19,23 @@
  **/
 
 /*
- * NamcoS22Poly.h
+ * NamcoSystem22Poly.h
  *
  * Namco System 22 polygons: the slave DSP's work (the display list into
  * transformed, lit quads: MAME simulates it) and the render device (quads
  * sorted by depth, drawn back to front with texture, fog and shading). A
- * software renderer for now. See NamcoS22Poly.cpp.
+ * software renderer for now. See NamcoSystem22Poly.cpp.
  */
 
-#ifndef INCLUDED_NAMCOS22POLY_H
-#define INCLUDED_NAMCOS22POLY_H
+#ifndef INCLUDED_NAMCOSYSTEM22POLY_H
+#define INCLUDED_NAMCOSYSTEM22POLY_H
 
-#include "NamcoS22/NamcoS22Video.h"
+#include "NamcoSystem22/NamcoSystem22Video.h"
 #include <cstdint>
 #include <functional>
 #include <vector>
 
-namespace NamcoS22
+namespace NamcoSystem22
 {
   class CPolygons
   {
@@ -88,7 +88,7 @@ namespace NamcoS22
     void BuildGPU(GPUFrame &gpu);
 
     // Wide screen (the GPU renderer): viewports at the screen's left or right
-    // edge reach this many native pixels further (CNamcoS22Render::WideExtension)
+    // edge reach this many native pixels further (CNamcoSystem22Render::WideExtension)
     void SetWideExtension(int nativePixels) { m_wideExtension = nativePixels; }
 
   private:
@@ -204,4 +204,4 @@ namespace NamcoS22
   };
 }
 
-#endif  // INCLUDED_NAMCOS22POLY_H
+#endif  // INCLUDED_NAMCOSYSTEM22POLY_H

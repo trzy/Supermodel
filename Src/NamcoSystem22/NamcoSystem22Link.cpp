@@ -19,12 +19,12 @@
  **/
 
 /*
- * NamcoS22Link.cpp
+ * NamcoSystem22Link.cpp
  *
- * The C139 SCI and the link between machines: see NamcoS22Link.h.
+ * The C139 SCI and the link between machines: see NamcoSystem22Link.h.
  */
 
-#include "NamcoS22/NamcoS22Link.h"
+#include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Model3/NetBoardLink.h"
 #include "BlockFile.h"
 #include "OSD/Logger.h"
@@ -32,7 +32,7 @@
 #include <chrono>
 #include <cstring>
 
-namespace NamcoS22
+namespace NamcoSystem22
 {
   /*
    * The block of data that one machine sends to the next once a video frame
@@ -90,7 +90,7 @@ namespace NamcoS22
   // As the Model 1 board's: the output connection, then the previous machine's
   void CLink::ConnectProc()
   {
-    Thread::SetCurrentName("NamcoS22LinkConnect");
+    Thread::SetCurrentName("NamcoSystem22LinkConnect");
     while (!m_link->Connect())
     {
       if (m_quit)

@@ -20,7 +20,7 @@
  **/
 
 /*
- * NamcoS22Render.h
+ * NamcoSystem22Render.h
  *
  * The Namco System 22 renderer. The GPU draws the polygons (sorted back to
  * front by CPolygons, no depth buffer) at the output resolution into a frame
@@ -50,27 +50,27 @@
  * and shown as an image.
  *
  * It implements IRender2D so that the OSD layer can create it like the other
- * 2D renderers; CNamcoS22 calls DrawFrame() for the actual drawing.
+ * 2D renderers; CNamcoSystem22 calls DrawFrame() for the actual drawing.
  */
 
-#ifndef INCLUDED_NAMCOS22RENDER_H
-#define INCLUDED_NAMCOS22RENDER_H
+#ifndef INCLUDED_NAMCOSYSTEM22RENDER_H
+#define INCLUDED_NAMCOSYSTEM22RENDER_H
 
 #include "IRender2D.h"
 #include "New3D/GLSLShader.h"
-#include "NamcoS22/NamcoS22Video.h"
+#include "NamcoSystem22/NamcoSystem22Video.h"
 #include <GL/glew.h>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-class CNamcoS22Render: public IRender2D
+class CNamcoSystem22Render: public IRender2D
 {
 public:
   struct VideoFrame
   {
     bool valid = false;
-    const NamcoS22::GPUFrame *gpu = nullptr;    // drawn by the GPU, or
+    const NamcoSystem22::GPUFrame *gpu = nullptr;    // drawn by the GPU, or
     std::vector<uint32_t> softwareImage;        // the complete image (640 x 480, 0xAARRGGBB)
   };
 
@@ -85,7 +85,7 @@ public:
   // viewports at the screen's left and right edges by WideExtension() native
   // pixels (CPolygons::SetWideExtension), so polygons there aren't clipped away.
   void SetWideScreen(bool wideScreen) { m_wideScreen = wideScreen; }
-  float WideExtension() const { return (m_wideScreen && m_xPixels) ? float(m_xOffset) * float(NamcoS22::SCREEN_WIDTH) / float(m_xPixels) : 0.0f; }
+  float WideExtension() const { return (m_wideScreen && m_xPixels) ? float(m_xOffset) * float(NamcoSystem22::SCREEN_WIDTH) / float(m_xPixels) : 0.0f; }
 
   // IRender2D
   Result Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode) override;
@@ -95,13 +95,13 @@ public:
   void RenderFrameTop(void) override {}
   void EndFrame(void) override {}
 
-  ~CNamcoS22Render();
+  ~CNamcoSystem22Render();
 
 private:
   bool InitGPU();
-  void DrawGPUFrame(const NamcoS22::GPUFrame &frame);
+  void DrawGPUFrame(const NamcoSystem22::GPUFrame &frame);
   void DrawSoftwareImage(const VideoFrame &frame);
-  void SetPolyUniforms(GLuint program, const NamcoS22::GPUFrame &frame);
+  void SetPolyUniforms(GLuint program, const NamcoSystem22::GPUFrame &frame);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
@@ -130,7 +130,7 @@ private:
   GLSLShader m_spriteMixShader;
   // The mixer pass (and Super 22's text layer under the scene)
   GLSLShader m_mixShader;
-  void SetMixUniforms(const NamcoS22::GPUFrame &frame, int superPass, float x, float y, float polyX, float polyY);
+  void SetMixUniforms(const NamcoSystem22::GPUFrame &frame, int superPass, float x, float y, float polyX, float polyY);
   // The board's memory: texture tiles (4096 x 4096 bytes), texture tilemap
   // (1024 x 1024, tile | attribute << 16), pens and gamma (buffer textures),
   // the text layer's pens (640 x 480); Super 22's sprite tiles (4096 x 4096
@@ -144,4 +144,4 @@ private:
   const uint8_t  *m_spriteSource = nullptr;
 };
 
-#endif  // INCLUDED_NAMCOS22RENDER_H
+#endif  // INCLUDED_NAMCOSYSTEM22RENDER_H
