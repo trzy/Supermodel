@@ -54,7 +54,7 @@ void main(void)
 }
 )glsl";
 
-// NamcoS22SoftwareRender: the image, unfiltered
+// SoftwareRendering: the image, unfiltered
 static const char s_imageFragmentShader[] = R"glsl(
 #version 410 core
 

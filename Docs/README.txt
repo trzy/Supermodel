@@ -1315,6 +1315,16 @@ not.  All options are case sensitive.
 
     ----------------
 
+    Option:         -software-rendering
+                    -no-software-rendering
+
+    Description:    Draws each frame in software instead of with OpenGL.  This
+                    is slow, but it is the reference for the OpenGL renderer.
+                    Applies to Model 1, Model 2, System 32, and System 22
+                    only.  The default is OpenGL.
+
+    ----------------
+
     Option:         -frag-shader=<file>
                     -vert-shader=<file>
 
@@ -1497,6 +1507,18 @@ All settings are case sensitive.
                     for 3D  rendering.  By default, these are not set and the
                     internal default shaders are used.  These are equivalent to
                     the '-frag-shader' and '-vert-shader' command line options.
+
+    ----------------
+
+    Name:           SoftwareRendering
+
+    Argument:       Boolean value (true or false).
+
+    Description:    If true, each frame is drawn in software instead of with
+                    OpenGL.  Applies to Model 1, Model 2, System 32, and
+                    System 22 only.  The default is false.  Equivalent to the
+                    '-software-rendering' and '-no-software-rendering' command
+                    line options.
 
     ----------------
 

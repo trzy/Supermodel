@@ -2506,7 +2506,7 @@ Result CNamcoS22::Init(const Game &game, const ROMSet &rom_set)
   m_game = game;
   m_super = game.stepping == Game::Stepping::NAMCOS22_SUPER;
   s_board = this;
-  m_softwareRender = m_config["NamcoS22SoftwareRender"].ValueAsDefault<bool>(false);
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   if (!LoadROMs(rom_set))
     return Result::FAIL;
 

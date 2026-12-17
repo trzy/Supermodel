@@ -3550,7 +3550,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
     }
   }
   m_videoMemory = mem;
-  m_softwareRender = m_config["Model2SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_MODEL2_SOFTWARE") != nullptr;
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   // quads or triangles, as the Model 3 renderer
   m_video3d.SetGPUQuads(m_config["QuadRendering"].ValueAsDefault<bool>(true));
 

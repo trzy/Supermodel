@@ -371,7 +371,7 @@ private:
   uint64_t m_screenFrame = 0;             // MAME's screen frame number: counts up at the end of vblank
 
   // Video output
-  bool m_softwareRender = false;          // NamcoS22SoftwareRender: drawn in software (MAME's renderer: the reference)
+  bool m_softwareRender = false;          // SoftwareRendering: drawn in software (MAME's renderer: the reference)
   std::vector<uint32_t> m_image;          // (software)
   NamcoS22::GPUFrame m_gpuFrame;          // (the GPU)
   bool m_frameValid = false;

@@ -2360,7 +2360,7 @@ Result CSystem32::Init(const Game &game, const ROMSet &rom_set)
   }
   m_videoChip.Attach(memory);
   m_videoChip.Reset();
-  m_softwareRender = m_config["System32SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_SYSTEM32_SOFTWARE") != nullptr;
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   m_videoChip.RecordSpriteCommands(!m_softwareRender);
 
   m_eeprom.Init();
