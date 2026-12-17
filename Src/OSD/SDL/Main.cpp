@@ -1756,10 +1756,12 @@ Util::Config::Node DefaultConfig()
   config.Set("SDLVibrateMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLConstForceThreshold", 30, "ForceFeedback", 0, 100);
 #endif
-  // Network. PortIn is the port of the network server (net board and PRO-1000
-  // SCSI TCP bridge). PortOut and AddressOut give the next net board machine.
+  // Network. PortIn is the port of the network server (links between machines
+  // and PRO-1000 SCSI TCP bridge). PortOut and AddressOut give the next
+  // machine of the link.
   config.Set("Network", false, "Network");
   config.Set("SimulateNet", true, "Network");
+  config["SimulateNet"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("PortIn", unsigned(NetProtocol::DEFAULT_PORT), "Network");
   config.Set("PortOut", unsigned(1971), "Network");
   config.Set<std::string>("AddressOut", "127.0.0.1", "Network", "", "");
@@ -2134,11 +2136,13 @@ static void Help(void)
   puts("  -no-dsb                 Disable Digital Sound Board (MPEG music)");
   puts("");
   puts("Net Options:");
-  puts("  -no-net                 Disable net board [Default]");
-  puts("  -net                    Enable net board");
-  puts("  -simulate-netboard      Simulate the net board [Default]");
-  puts("  -emulate-netboard       Emulate the net board (requires -no-threads)");
-  printf("  -port=<n>, -port-in=<n> TCP port of this machine (net board and PRO-1000)\n"
+  puts("  -no-net                 Do not link machines [Default]");
+  puts("  -net                    Link machines (Model 3 net board, Model 1, Model 2");
+  puts("                          and System 32 communication boards, System 22 link)");
+  puts("  -simulate-netboard      Simulate the net board (Model 3 only) [Default]");
+  puts("  -emulate-netboard       Emulate the net board (Model 3 only; requires");
+  puts("                          -no-threads)");
+  printf("  -port=<n>, -port-in=<n> TCP port of this machine (links and PRO-1000)\n"
          "                          [Default: %u]\n", defaultConfig["PortIn"].ValueAs<unsigned>());
   printf("  -port-out=<n>           TCP port of the next machine [Default: %u]\n", defaultConfig["PortOut"].ValueAs<unsigned>());
   printf("  -address-out=<addr>     Address of the next machine [Default: %s]\n", defaultConfig["AddressOut"].ValueAs<std::string>().c_str());
