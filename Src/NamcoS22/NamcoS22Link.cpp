@@ -34,6 +34,36 @@
 
 namespace NamcoS22
 {
+  /*
+   * The block of data that one machine sends to the next once a video frame
+   * (LinkTypes::System22Link). Little endian, as all network messages
+   * (NetProtocol.h). If the format changes, change the IDs.
+   *
+   *    BlockHeader
+   *    For each frame: FrameHeader, then FrameHeader::words 16-bit words
+   *
+   * The block is never empty: an empty block tells that the link is broken.
+   */
+  namespace LinkProtocol
+  {
+#pragma pack(push, 1)
+
+    struct BlockHeader
+    {
+      uint8_t frames;       // number of frames that follow
+    };
+
+    struct FrameHeader
+    {
+      uint16_t words;       // number of words in the frame (at most MAX_FRAME)
+    };
+
+#pragma pack(pop)
+
+    static_assert(sizeof(BlockHeader) == 1, "BlockHeader must be 1 byte");
+    static_assert(sizeof(FrameHeader) == 2, "FrameHeader must be 2 bytes");
+  }
+
   CLink::CLink()
     : m_ram{},
       m_reg{}
@@ -52,7 +82,7 @@ namespace NamcoS22
     m_frameSync = frameSync;
     if (server)
     {
-      m_link = std::make_unique<CNetBoardLink>(server, address, port);
+      m_link = std::make_unique<CNetBoardLink>(server, LinkTypes::System22Link, address, port);
       m_connectThread = std::thread(&CLink::ConnectProc, this);
     }
   }
@@ -178,29 +208,33 @@ namespace NamcoS22
       m_reg[1] |= causes;
   }
 
-  /*
-   * Between machines, one block a frame: a count, then for each frame its
-   * length and its words (little-endian 16-bit). The block is never empty
-   * (an empty one means the link is broken).
-   */
+  // Between machines, one block a frame (LinkProtocol)
   void CLink::FrameSync()
   {
+    using namespace LinkProtocol;
+    static_assert(MAX_QUEUE <= 0xFF && MAX_FRAME <= 0xFFFF, "The counts must fit in the headers");
+
     if (!m_link || !m_connected)
     {
       m_sent.clear();   // (no cable: nobody hears it)
       return;
     }
-    std::vector<uint8_t> block;
-    block.push_back(uint8_t(m_sent.size()));
+    size_t size = sizeof(BlockHeader);
+    for (const auto &frame : m_sent)
+      size += sizeof(FrameHeader) + frame.size() * sizeof(uint16_t);
+    std::vector<uint8_t> block(size);
+    uint8_t *out = block.data();
+    BlockHeader blockHeader = { uint8_t(m_sent.size()) };
+    memcpy(out, &blockHeader, sizeof(blockHeader));
+    out += sizeof(blockHeader);
     for (const auto &frame : m_sent)
     {
-      block.push_back(uint8_t(frame.size()));
-      block.push_back(uint8_t(frame.size() >> 8));
-      for (uint16_t w : frame)
-      {
-        block.push_back(uint8_t(w));
-        block.push_back(uint8_t(w >> 8));
-      }
+      FrameHeader frameHeader = { uint16_t(frame.size()) };
+      memcpy(out, &frameHeader, sizeof(frameHeader));
+      out += sizeof(frameHeader);
+      if (!frame.empty())
+        memcpy(out, frame.data(), frame.size() * sizeof(uint16_t));
+      out += frame.size() * sizeof(uint16_t);
     }
     m_sent.clear();
     m_link->Send(block.data(), block.size());
@@ -218,18 +252,23 @@ namespace NamcoS22
         m_connected = false;
         return;
       }
-      size_t p = 1;
-      for (unsigned i = 0; i < in[0]; i++)
+      BlockHeader blockHeader;
+      memcpy(&blockHeader, in.data(), sizeof(blockHeader));
+      size_t p = sizeof(blockHeader);
+      for (unsigned i = 0; i < blockHeader.frames; i++)
       {
-        if (p + 2 > in.size())
+        FrameHeader frameHeader;
+        if (p + sizeof(frameHeader) > in.size())
           break;
-        const unsigned n = in[p] | in[p + 1] << 8;
-        p += 2;
-        if (p + 2 * n > in.size() || n > MAX_FRAME)
+        memcpy(&frameHeader, &in[p], sizeof(frameHeader));
+        p += sizeof(frameHeader);
+        const size_t bytes = frameHeader.words * sizeof(uint16_t);
+        if (p + bytes > in.size() || frameHeader.words > MAX_FRAME)
           break;
-        std::vector<uint16_t> frame(n);
-        for (unsigned k = 0; k < n; k++, p += 2)
-          frame[k] = uint16_t(in[p] | in[p + 1] << 8);
+        std::vector<uint16_t> frame(frameHeader.words);
+        if (bytes > 0)
+          memcpy(frame.data(), &in[p], bytes);
+        p += bytes;
         if (m_incoming.size() >= MAX_QUEUE)
           m_incoming.pop_front();
         m_incoming.push_back(std::move(frame));

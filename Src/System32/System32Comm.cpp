@@ -67,7 +67,7 @@ void CSystem32Comm::Init(Link link, std::shared_ptr<CNetServer> server, const st
   m_frameSync = frameSync;
   if (m_layout && server)
   {
-    m_link = std::make_unique<CNetBoardLink>(server, address, port);
+    m_link = std::make_unique<CNetBoardLink>(server, LinkTypes::System32Comm, address, port);
     m_connectThread = std::thread(&CSystem32Comm::ConnectProc, this);
   }
 }

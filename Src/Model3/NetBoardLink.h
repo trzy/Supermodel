@@ -23,7 +23,8 @@
  * NetBoardLink.h
  *
  * Header file for the CNetBoardLink class: the network connections of a net
- * board (CNetBoard or CSimNetBoard).
+ * board (CNetBoard or CSimNetBoard) or of the link board of a different
+ * arcade system (for example, CModel1Comm).
  *
  * Linked machines make a ring. Each machine sends data to the next machine
  * and receives data from the previous machine. The output connection goes
@@ -35,8 +36,13 @@
  * --------
  *    Join    The previous machine sends it when the output connection opens.
  *            Thus, this machine knows which connection is the input.
- *    Data    One block of net board data. An empty block tells the other
- *            machines that the link is broken.
+ *    Data    One block of data. An empty block tells the other machines that
+ *            the link is broken.
+ *
+ * Each type of link has its own message IDs (MessageIDs), because the data
+ * of each type has a different format. Thus, if a machine connects to a
+ * machine of a different type, the CNetServer of that machine does not know
+ * the IDs and closes the connection.
  *
  * Threads
  * -------
@@ -60,6 +66,15 @@
 class CNetBoardLink
 {
 public:
+  // A type of link. Give each new type a new entry in LinkTypes, with
+  // message IDs that no other subsystem uses (refer to NetProtocol.h).
+  struct LinkType
+  {
+    const char *name;     // for the log
+    uint32_t joinID;      // ID of the Join message
+    uint32_t dataID;      // ID of the Data message
+  };
+
   /*
    * Connect(void):
    *
@@ -96,14 +111,15 @@ public:
   bool CheckDataAvailable(void);
 
   /*
-   * CNetBoardLink(server, address, port):
+   * CNetBoardLink(server, type, address, port):
    *
    * Parameters:
    *    server    Network server of this machine.
+   *    type      Type of link, from LinkTypes.
    *    address   Address of the next machine.
    *    port      Port of the next machine.
    */
-  CNetBoardLink(std::shared_ptr<CNetServer> server, const std::string &address, uint16_t port);
+  CNetBoardLink(std::shared_ptr<CNetServer> server, const LinkType &type, const std::string &address, uint16_t port);
   ~CNetBoardLink(void);
 
 private:
@@ -113,6 +129,7 @@ private:
   void OnDisconnect(const std::shared_ptr<CTCPConnection> &connection);
 
   std::shared_ptr<CNetServer> m_server;
+  const LinkType m_type;
   const std::string m_address;
   const uint16_t m_port;
 
@@ -127,5 +144,19 @@ private:
   CNetServer::Registration m_dataHandler;
   CNetServer::Registration m_disconnectHandler;
 };
+
+// All types of link. The IDs are here together, so that it is easy to make
+// sure that each one is different.
+namespace LinkTypes
+{
+  using NetProtocol::ID;
+
+  constexpr CNetBoardLink::LinkType Model3NetBoard    = { "Model 3 net board",             ID("NBJ1"), ID("NBD1") };
+  constexpr CNetBoardLink::LinkType Model3SimNetBoard = { "Model 3 simulated net board",   ID("SNJ1"), ID("SND1") };
+  constexpr CNetBoardLink::LinkType Model1Comm        = { "Model 1 communication board",   ID("M1J1"), ID("M1D1") };
+  constexpr CNetBoardLink::LinkType Model2Comm        = { "Model 2 communication board",   ID("M2J1"), ID("M2D1") };
+  constexpr CNetBoardLink::LinkType System32Comm      = { "System 32 communication board", ID("32J1"), ID("32D1") };
+  constexpr CNetBoardLink::LinkType System22Link      = { "Namco System 22 link",          ID("22J1"), ID("22D1") };
+}
 
 #endif  // INCLUDED_NETBOARDLINK_H
