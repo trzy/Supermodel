@@ -1,0 +1,452 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
+/*
+ * NamcoS23Render.cpp
+ *
+ * The Namco System 23 renderer. See NamcoS23Render.h.
+ *
+ * The fragment shader follows CNamcoS23Poly::DrawSpan (MAME's
+ * namcos23_renderer::render_scanline), in the same integer arithmetic.
+ */
+
+#include "NamcoS23Render.h"
+#include "OSD/Logger.h"
+#include "Util/BMPFile.h"
+#include <algorithm>
+#include <cstddef>
+#include <memory>
+#include <vector>
+
+static const char s_imageVertexShader[] = R"glsl(
+#version 410 core
+
+out vec2 fsTexCoord;
+
+void main(void)
+{
+  const vec2 corners[4] = vec2[](vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 1.0), vec2(1.0, 1.0));
+  vec2 p = corners[gl_VertexID % 4];
+  gl_Position = vec4(p, 0.0, 1.0);
+  fsTexCoord = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);  // row 0 of the image is the top
+}
+)glsl";
+
+// The software image (opaque), or the text layer (its alpha)
+static const char s_imageFragmentShader[] = R"glsl(
+#version 410 core
+
+uniform sampler2D tex;
+uniform bool useAlpha;
+
+in vec2 fsTexCoord;
+out vec4 fragColor;
+
+void main(void)
+{
+  vec4 c = texture(tex, fsTexCoord);
+  fragColor = vec4(c.rgb, useAlpha ? c.a : 1.0);
+}
+)glsl";
+
+/*
+ * The polygons: triangles, corners in native screen coordinates. The
+ * fragment shader works out the native pixel it's in for the viewport's clip
+ * and does the perspective division itself (the attributes are interpolated
+ * linearly, as the software rasterizer's).
+ */
+
+static const char s_polyVertexShader[] = R"glsl(
+#version 410 core
+
+layout(location = 0) in vec2  inPos;      // native x, y (y down)
+layout(location = 1) in vec4  inP;        // 1/z, (u, v, intensity) - base, over z
+layout(location = 2) in vec3  inBase;     // u, v, intensity at the first corner
+layout(location = 3) in vec4  inClip;     // viewport x1, y1, x2, y2 (native; x2, y2 out)
+layout(location = 4) in uvec4 inData;     // colour set up (CNamcoS23Poly::EmitGPU)
+
+noperspective out vec4 fsP;
+flat out vec3  fsBase;
+flat out vec4  fsClip;
+flat out uvec4 fsData;
+
+void main(void)
+{
+  gl_Position = vec4(inPos.x / 320.0 - 1.0, 1.0 - inPos.y / 240.0, 0.0, 1.0);
+  fsP = inP;
+  fsBase = inBase;
+  fsClip = inClip;
+  fsData = inData;
+}
+)glsl";
+
+static const char s_polyFragmentShader[] = R"glsl(
+#version 410 core
+
+uniform usampler2D textile;   // 4096 bytes a row
+uniform usampler2D tilemap;   // 2048 a row: tile address | attributes << 29
+uniform usampler2D pens;      // 256 a row: 0xRRGGBB
+uniform usampler2D stencil;   // 512 a row
+uniform uint textileSize;
+uniform uint tileIdMask;
+uniform vec4 area;            // the frame buffer's x, y, width, height of the 640 x 480 picture
+
+noperspective in vec4 fsP;
+flat in vec3  fsBase;
+flat in vec4  fsClip;
+flat in uvec4 fsData;
+
+out vec4 fragColor;
+
+uint Fetch(usampler2D s, uint index, uint shift)
+{
+  return texelFetch(s, ivec2(int(index & ((1u << shift) - 1u)), int(index >> shift)), 0).r;
+}
+
+void main(void)
+{
+  // the native pixel (y down), for the viewport's clip
+  vec2 n = (gl_FragCoord.xy - area.xy) * vec2(640.0, 480.0) / area.zw;
+  n.y = 480.0 - n.y;
+  if (n.x < fsClip.x || n.x >= fsClip.z || n.y < fsClip.y || n.y >= fsClip.w)
+    discard;
+
+  float ooz = 1.0 / fsP.x;
+  uint tx = uint(int(fsBase.x + fsP.y * ooz));
+  uint ty = uint(int(fsBase.y + fsP.z * ooz));
+  uint d0 = fsData.x;
+
+  // the stencil (C412 SRAM): a clear bit is a hole
+  if ((d0 & (1u << 25)) != 0u)
+  {
+    uint bit = (tx & 15u) ^ 15u;
+    uint offs = ((ty << 6) | (tx >> 4)) & 0x1FFFFu;
+    if (((Fetch(stencil, offs, 9u) >> bit) & 1u) == 0u)
+      discard;
+  }
+
+  // texture_lookup
+  ty += ((d0 >> 20) & 31u) << 12;
+  uint tileId = ((tx >> 4) & 0xFFu) | ((ty << 4) & tileIdMask);
+  uint tile = Fetch(tilemap, tileId, 11u);
+  uint attr = tile >> 29;
+  if ((attr & 1u) != 0u) ty = ~ty;
+  if ((attr & 2u) != 0u) tx = ~tx;
+  if ((attr & 4u) != 0u) { uint t = tx; tx = ty; ty = t; }
+  uint texAddr = (tile & 0x1FFFFFFFu) | ((ty << 4) & 0xF0u) | (tx & 0x0Fu);
+  uint pen = (texAddr < textileSize) ? Fetch(textile, texAddr, 12u) : 0xFFu;
+
+  // the colour mode: 8, 4 or 2 bits a pixel
+  uint palBase = d0 & 0x7FFFu;
+  uint cmode = (d0 >> 16) & 7u;
+  uint penMask = 0xFFu, penShift = 0u;
+  if ((cmode & 4u) != 0u)
+  {
+    palBase += 0xECu;
+    penMask = 0x03u;
+    penShift = 2u * (~cmode & 3u);
+  }
+  else if ((cmode & 2u) != 0u)
+  {
+    palBase += 0xE0u;
+    penMask = 0x0Fu;
+    penShift = 4u * (~cmode & 1u);
+  }
+  uint rgb = Fetch(pens, palBase + ((pen >> penShift) & penMask), 8u);
+  ivec3 c = ivec3(int((rgb >> 16) & 0xFFu), int((rgb >> 8) & 0xFFu), int(rgb & 0xFFu));
+
+  // shading (six fractional bits: 0x40 is unity)
+  int shade = clamp(int(fsBase.z + fsP.w * ooz), 0, 255);
+  c = min((c * shade) >> 6, ivec3(255));
+
+  // the poly fade
+  uint d1 = fsData.y;
+  if ((d0 & (1u << 26)) != 0u)
+    c = (c * ivec3(int(d1 & 0xFFu), int((d1 >> 8) & 0xFFu), int((d1 >> 16) & 0xFFu))) >> 8;
+
+  // the fade
+  uint d2 = fsData.z;
+  int f = int(d2 & 0xFFu);
+  if (f != 0xFF)
+    c = (c * f + ivec3(int((d2 >> 8) & 0xFFu), int((d2 >> 16) & 0xFFu), int((d2 >> 24) & 0xFFu)) * (0x100 - f)) >> 8;
+
+  // alpha (the poly alpha; the alpha pen), or the half blend
+  int alpha = int(fsData.w & 0xFFu);
+  float a = 1.0;
+  if (alpha != 0xFF && ((d0 & (1u << 27)) != 0u || pen == (d1 >> 24)))
+    a = float(alpha) / 256.0;
+  else if ((d0 & (1u << 28)) != 0u)
+    a = 0.5;
+  fragColor = vec4(vec3(c) / 255.0, a);
+}
+)glsl";
+
+void CNamcoS23Render::BeginDraw()
+{
+  glBindFramebuffer(GL_FRAMEBUFFER, m_aaTarget);
+  m_scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
+  glGetIntegerv(GL_SCISSOR_BOX, m_scissorBox);
+  glDisable(GL_SCISSOR_TEST);
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_CULL_FACE);
+  glDisable(GL_BLEND);
+  glDepthMask(GL_FALSE);
+  glViewport(0, 0, m_totalXPixels, m_totalYPixels);
+  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
+  glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
+}
+
+void CNamcoS23Render::EndDraw()
+{
+  glDisable(GL_BLEND);
+  if (!m_dumpFile.empty())
+  {
+    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(m_xPixels) * m_yPixels * 4], std::default_delete<uint8_t[]>());
+    glReadPixels(m_xOffset, m_yOffset, m_xPixels, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
+    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), m_xPixels, m_yPixels, true);
+    m_dumpFile.clear();
+  }
+
+  // Leave the state as the OSD layer expects it
+  glViewport(0, 0, m_totalXPixels, m_totalYPixels);
+  glScissor(m_scissorBox[0], m_scissorBox[1], m_scissorBox[2], m_scissorBox[3]);
+  if (m_scissorEnabled)
+    glEnable(GL_SCISSOR_TEST);
+  else
+    glDisable(GL_SCISSOR_TEST);
+  glDepthMask(GL_TRUE);
+  if (m_aaTarget)
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+// The 640 x 480 image (0xAARRGGBB) over the picture area, unfiltered: opaque,
+// or blended by its alpha
+void CNamcoS23Render::DrawImage(const uint32_t *image, bool blend)
+{
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_texture);
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, image);
+  if (blend)
+  {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  }
+  else
+    glDisable(GL_BLEND);
+  m_imageShader.EnableShader();
+  glUniform1i(m_imageShader.GetUniformLocation("tex"), 0);
+  glUniform1i(m_imageShader.GetUniformLocation("useAlpha"), blend ? 1 : 0);
+  glBindVertexArray(m_imageVAO);
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+  glBindVertexArray(0);
+  m_imageShader.DisableShader();
+  glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void CNamcoS23Render::DrawFrame(const uint32_t *image)
+{
+  if (!m_ready)
+    return;
+  BeginDraw();
+  if (image)
+    DrawImage(image, false);
+  EndDraw();
+}
+
+void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
+{
+  if (!m_ready)
+    return;
+  if (!m_gpuTried)
+  {
+    m_gpuTried = true;
+    m_gpuReady = InitGPU();
+  }
+  BeginDraw();
+  if (!m_gpuReady)
+  {
+    EndDraw();
+    return;
+  }
+
+  // the background
+  glEnable(GL_SCISSOR_TEST);
+  glScissor(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
+  glClearColor(float((frame.bgColor >> 16) & 0xFF) / 255.0f, float((frame.bgColor >> 8) & 0xFF) / 255.0f, float(frame.bgColor & 0xFF) / 255.0f, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
+
+  // the board's memory: the ROMs once, the pens and the stencil each frame
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  if (frame.textile && (frame.textile != m_textileSource || frame.textileSize != m_textileSize))
+  {
+    m_textileSource = frame.textile;
+    m_textileSize = frame.textileSize;
+    const GLsizei rows = GLsizei((frame.textileSize + 4095) / 4096);
+    std::vector<uint8_t> padded(size_t(rows) * 4096, 0xFF);
+    std::copy(frame.textile, frame.textile + frame.textileSize, padded.begin());
+    glActiveTexture(GL_TEXTURE0 + UNIT_TEXTILE);
+    glBindTexture(GL_TEXTURE_2D, m_textile);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, 4096, rows, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, padded.data());
+  }
+  if (frame.tilemap && frame.tilemap != m_tilemapSource)
+  {
+    m_tilemapSource = frame.tilemap;
+    const GLsizei rows = GLsizei((frame.tilemap->size() + 2047) / 2048);
+    std::vector<uint32_t> padded(size_t(rows) * 2048, 0);
+    std::copy(frame.tilemap->begin(), frame.tilemap->end(), padded.begin());
+    glActiveTexture(GL_TEXTURE0 + UNIT_TILEMAP);
+    glBindTexture(GL_TEXTURE_2D, m_tilemap);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32UI, 2048, rows, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, padded.data());
+  }
+  glActiveTexture(GL_TEXTURE0 + UNIT_PENS);
+  glBindTexture(GL_TEXTURE_2D, m_pens);
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 0x8000 / 256, GL_RED_INTEGER, GL_UNSIGNED_INT, frame.pens);
+  glActiveTexture(GL_TEXTURE0 + UNIT_STENCIL);
+  glBindTexture(GL_TEXTURE_2D, m_stencil);
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 512, 0x20000 / 512, GL_RED_INTEGER, GL_UNSIGNED_SHORT, frame.stencil);
+  glActiveTexture(GL_TEXTURE0 + UNIT_TEXTILE);
+  glBindTexture(GL_TEXTURE_2D, m_textile);
+  glActiveTexture(GL_TEXTURE0 + UNIT_TILEMAP);
+  glBindTexture(GL_TEXTURE_2D, m_tilemap);
+
+  // the polygons, in order (blending keeps the order of the primitives)
+  if (frame.vertices && !frame.vertices->empty())
+  {
+    glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
+    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(frame.vertices->size() * sizeof(NamcoS23GPUVertex)), frame.vertices->data(), GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    m_polyShader.EnableShader();
+    glUniform1i(m_polyShader.GetUniformLocation("textile"), UNIT_TEXTILE);
+    glUniform1i(m_polyShader.GetUniformLocation("tilemap"), UNIT_TILEMAP);
+    glUniform1i(m_polyShader.GetUniformLocation("pens"), UNIT_PENS);
+    glUniform1i(m_polyShader.GetUniformLocation("stencil"), UNIT_STENCIL);
+    glUniform1ui(m_polyShader.GetUniformLocation("textileSize"), GLuint(frame.textileSize));
+    glUniform1ui(m_polyShader.GetUniformLocation("tileIdMask"), GLuint(frame.tileIdMask));
+    glUniform4f(m_polyShader.GetUniformLocation("area"), float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
+    glBindVertexArray(m_polyVAO);
+    glDrawArrays(GL_TRIANGLES, 0, GLsizei(frame.vertices->size()));
+    glBindVertexArray(0);
+    m_polyShader.DisableShader();
+  }
+  for (int unit : { UNIT_TEXTILE, UNIT_TILEMAP, UNIT_PENS, UNIT_STENCIL })
+  {
+    glActiveTexture(GL_TEXTURE0 + unit);
+    glBindTexture(GL_TEXTURE_2D, 0);
+  }
+
+  // the text layer
+  if (frame.textLayer)
+    DrawImage(frame.textLayer, true);
+  EndDraw();
+}
+
+bool CNamcoS23Render::InitGPU()
+{
+  if (!m_polyShader.LoadShaders(s_polyVertexShader, s_polyFragmentShader))
+  {
+    ErrorLog("Namco System 23 renderer: unable to compile the polygon shaders.");
+    return false;
+  }
+  auto makeTexture = [](GLuint &tex)
+  {
+    glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  };
+  makeTexture(m_textile);
+  makeTexture(m_tilemap);
+  makeTexture(m_pens);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_R32UI, 256, 0x8000 / 256, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, nullptr);
+  makeTexture(m_stencil);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 512, 0x20000 / 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, nullptr);
+  glBindTexture(GL_TEXTURE_2D, 0);
+
+  glGenVertexArrays(1, &m_polyVAO);
+  glGenBuffers(1, &m_polyVBO);
+  glBindVertexArray(m_polyVAO);
+  glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
+  const GLsizei stride = sizeof(NamcoS23GPUVertex);
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, x)));
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, p)));
+  glEnableVertexAttribArray(2);
+  glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, base)));
+  glEnableVertexAttribArray(3);
+  glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, clip)));
+  glEnableVertexAttribArray(4);
+  glVertexAttribIPointer(4, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, data)));
+  glBindVertexArray(0);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  return true;
+}
+
+Result CNamcoS23Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
+{
+  (void) upscaleMode;
+  m_xPixels = xRes;
+  m_yPixels = yRes;
+  m_xOffset = xOffset;
+  m_yOffset = yOffset;
+  m_totalXPixels = totalXRes;
+  m_totalYPixels = totalYRes;
+  m_aaTarget = aaTarget;
+
+  glGenVertexArrays(1, &m_imageVAO);
+  if (!m_imageShader.LoadShaders(s_imageVertexShader, s_imageFragmentShader))
+  {
+    ErrorLog("Namco System 23 renderer: unable to compile the image shaders.");
+    return Result::FAIL;
+  }
+  glGenTextures(1, &m_texture);
+  glBindTexture(GL_TEXTURE_2D, m_texture);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, WIDTH, HEIGHT, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  m_ready = true;
+  return Result::OKAY;
+}
+
+CNamcoS23Render::~CNamcoS23Render()
+{
+  if (m_texture)
+    glDeleteTextures(1, &m_texture);
+  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil })
+    if (tex)
+      glDeleteTextures(1, &tex);
+  if (m_polyVBO)
+    glDeleteBuffers(1, &m_polyVBO);
+  if (m_polyVAO)
+    glDeleteVertexArrays(1, &m_polyVAO);
+  if (m_imageVAO)
+    glDeleteVertexArrays(1, &m_imageVAO);
+}

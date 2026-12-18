@@ -1,0 +1,120 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
+/*
+ * NamcoS23Render.h
+ *
+ * The Namco System 23 renderer. The GPU draws the polygons at the output
+ * resolution, over the background colour: CNamcoS23Poly sorts them (back to
+ * front, no depth buffer), clips them and makes them triangles, and the
+ * fragment shader does what its software rasterizer does per pixel (texture
+ * tiles, stencil, colour modes, shading, the poly fade, the fade, alpha).
+ * Then the text layer, drawn by CNamcoS23 at the native resolution (its
+ * fade and alpha done), goes over them. Alpha blends in the GPU's arithmetic
+ * (rounded, not truncated), so a translucent pixel can be 1 off the software
+ * renderer's.
+ *
+ * With NamcoS23SoftwareRender, the frame is drawn in software and shown as an
+ * image (the reference).
+ *
+ * It implements IRender2D so that the OSD layer can create it like the other
+ * 2D renderers; CNamcoS23 calls DrawFrame() for the drawing.
+ */
+
+#ifndef INCLUDED_NAMCOS23RENDER_H
+#define INCLUDED_NAMCOS23RENDER_H
+
+#include "IRender2D.h"
+#include "New3D/GLSLShader.h"
+#include "NamcoS23/NamcoS23Poly.h"
+#include <GL/glew.h>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+class CNamcoS23Render: public IRender2D
+{
+public:
+  static constexpr unsigned WIDTH = 640, HEIGHT = 480;
+
+  // A frame for the GPU
+  struct GPUFrame
+  {
+    const std::vector<NamcoS23GPUVertex> *vertices = nullptr;
+    uint32_t bgColor = 0;                     // 0xRRGGBB
+    const uint32_t *textLayer = nullptr;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
+    const uint32_t *pens = nullptr;           // 0x8000: 0xRRGGBB (the palette)
+    const uint16_t *stencil = nullptr;        // 0x20000: the C412's SRAM
+    const uint8_t *textile = nullptr;         // the texture tiles (don't change)
+    size_t textileSize = 0;
+    const std::vector<uint32_t> *tilemap = nullptr;   // CNamcoS23Poly::GPUTilemap (doesn't change)
+    uint32_t tileIdMask = 0;
+  };
+
+  // Draws the software image (640 x 480, 0x00RRGGBB)
+  void DrawFrame(const uint32_t *image);
+
+  // Draws a frame on the GPU
+  void DrawFrame(const GPUFrame &frame);
+
+  // Debugging aid: writes the viewable area of the next frame drawn to a BMP file
+  void RequestDump(const std::string &file) { m_dumpFile = file; }
+
+  // IRender2D
+  Result Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode) override;
+  void BeginFrame(void) override {}
+  void PreRenderFrame(void) override {}
+  void RenderFrameBottom(void) override {}
+  void RenderFrameTop(void) override {}
+  void EndFrame(void) override {}
+
+  ~CNamcoS23Render();
+
+private:
+  bool InitGPU();
+  void BeginDraw();
+  void EndDraw();
+  void DrawImage(const uint32_t *image, bool blend);
+
+  unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
+  unsigned m_totalXPixels = 0, m_totalYPixels = 0;
+  GLuint m_aaTarget = 0;
+  bool m_ready = false;
+  std::string m_dumpFile;
+  GLboolean m_scissorEnabled = GL_FALSE;
+  GLint m_scissorBox[4] = {};
+  GLuint m_imageVAO = 0;                  // (no attributes: the shaders make a quad covering the viewport)
+  GLSLShader m_imageShader;
+  GLuint m_texture = 0;                   // the software image, or the text layer
+
+  // The polygons: the program, its vertices; the board's memory: texture
+  // tiles (4096 bytes a row), the decoded tilemap (2048 a row), the pens
+  // (256 a row) and the stencil SRAM (512 a row)
+  bool m_gpuTried = false, m_gpuReady = false;
+  GLSLShader m_polyShader;
+  GLuint m_polyVAO = 0, m_polyVBO = 0;
+  enum { UNIT_TEXTILE = 1, UNIT_TILEMAP = 2, UNIT_PENS = 3, UNIT_STENCIL = 4 };
+  GLuint m_textile = 0, m_tilemap = 0, m_pens = 0, m_stencil = 0;
+  const uint8_t *m_textileSource = nullptr;   // (uploaded once: the ROMs don't change)
+  const std::vector<uint32_t> *m_tilemapSource = nullptr;
+  size_t m_textileSize = 0;
+};
+
+#endif  // INCLUDED_NAMCOS23RENDER_H

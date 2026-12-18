@@ -106,10 +106,12 @@
 #include "NamcoSystem22/NamcoSystem22.h"
 #include "NamcoS21/NamcoS21.h"
 #include "NamcoS21/NamcoS21WinRun.h"
+#include "NamcoS23/NamcoS23.h"
 #include "Graphics/Model1Render.h"
 #include "Graphics/System32Render.h"
 #include "Graphics/NamcoSystem22Render.h"
 #include "Graphics/NamcoS21Render.h"
+#include "Graphics/NamcoS23Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
@@ -952,6 +954,8 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
     return new CNamcoSystem22Render();
   if (dynamic_cast<CNamcoS21 *>(Emu) || dynamic_cast<CNamcoS21WinRun *>(Emu))
     return new CNamcoS21Render();
+  if (dynamic_cast<CNamcoS23 *>(Emu))
+    return new CNamcoS23Render();
   return new CRender2D(s_runtime_config);
 }
 
@@ -2824,6 +2828,8 @@ int main(int argc, char **argv)
     Emu = new CNamcoS21WinRun(s_runtime_config, Inputs, Outputs, netServer);
   else if (game.platform == Game::PLATFORM_NAMCOS21)
     Emu = new CNamcoS21(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_NAMCOS23)
+    Emu = new CNamcoS23(s_runtime_config, Inputs, Outputs, netServer);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 

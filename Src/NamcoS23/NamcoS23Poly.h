@@ -1,0 +1,221 @@
+/**
+ ** Supermodel
+ ** A Sega Model Series Arcade Emulator.
+ **
+ ** This file is part of Supermodel.
+ **
+ ** Supermodel is free software: you can redistribute it and/or modify it under
+ ** the terms of the GNU General Public License as published by the Free
+ ** Software Foundation, either version 3 of the License, or (at your option)
+ ** any later version.
+ **
+ ** Supermodel is distributed in the hope that it will be useful, but WITHOUT
+ ** ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ ** FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ ** more details.
+ **
+ ** You should have received a copy of the GNU General Public License along
+ ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
+ **/
+
+/*
+ * NamcoS23Poly.h
+ *
+ * Namco System 23's 3D: the C435 (geometry: matrices, vectors, the render
+ * list) and the polygon renderer (the C417/C412/C421 side: point ROM models,
+ * texture tiles, Gouraud shading, the depth sort). A port of MAME's
+ * namco/namcos23.cpp (c435_*, render_*, namcos23_renderer; BSD-3-Clause,
+ * Ville Linde, Olivier Galibert, R. Belmont and others), with its own
+ * rasterizer in place of MAME's poly_manager.
+ */
+
+#ifndef INCLUDED_NAMCOS23POLY_H
+#define INCLUDED_NAMCOS23POLY_H
+
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+class CBlockFile;
+
+// A triangle corner for the GPU renderer (CNamcoS23Render): the polygons,
+// clipped and made triangles, in the order drawn (back to front). The fragment
+// shader does what CNamcoS23Poly::DrawSpan does.
+struct NamcoS23GPUVertex
+{
+  float x, y;           // native screen position (pixels, y down)
+  float p[4];           // 1/z, and (u, v, intensity) - base, over z (Vertex::p)
+  float base[3];        // u, v and intensity at the polygon's first corner
+  float clip[4];        // the viewport: x1, y1, x2, y2 (native; x2, y2 not in it)
+  uint32_t data[4];     // the colour set up (CNamcoS23Poly::GPUData)
+};
+
+class INamcoS23PolyHost
+{
+public:
+  virtual void C435IRQ(bool on) = 0;
+  virtual ~INamcoS23PolyHost() {}
+};
+
+class CNamcoS23Poly
+{
+public:
+  // ROMs: point ROM (32-bit words), texture tiles, the texture tilemap (16-bit
+  // words, little-endian file) and its attributes; the C412's SRAM (stencil
+  // tiles) and the C404's registers (read at each command)
+  void Init(INamcoS23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
+            const uint8_t *tilemapL, size_t tilemapLSize, const uint8_t *tilemapH, size_t tilemapHSize,
+            const uint16_t *c412SRAM, const uint16_t *c404);
+  void Reset();
+
+  // The C435's ports
+  void PIOWrite(uint16_t data);             // 02000000 (and the DMA)
+  void ClearBufferPos() { m_bufferPos = 0; }
+  void StateReset() { m_bufferPos = 0; }    // 0C800010
+  void StatePIOWrite(uint16_t data);        // 0C800016
+  void DirectBufStart(uint16_t data);       // 0CC00002
+  void DirectBufWrite(uint16_t data);       // 0CC00000
+  void CtlDirectPolyWrite(uint16_t data);   // 0D00000C
+
+  // Draws the render list made since the last call into image (640 x 480,
+  // 0x00RRGGBB), with the palette's colours (pens), then starts a new list.
+  // With gpu, makes the triangles for the GPU renderer there instead (image
+  // and pens aren't used).
+  void Render(uint32_t *image, const uint32_t *pens, std::vector<NamcoS23GPUVertex> *gpu = nullptr);
+
+  // For the GPU renderer: each texture tile id's tile address | attributes
+  // << 29 (MAME's decoded tilemap), and the tile id's mask for the v part
+  const std::vector<uint32_t> &GPUTilemap() const { return m_gpuTilemap; }
+  uint32_t TileIdMask() const { return m_tileIdMask; }
+
+  void SaveState(CBlockFile *file);
+  void LoadState(CBlockFile *file);
+
+  static constexpr int WIDTH = 640, HEIGHT = 480;
+
+private:
+  enum { MODEL, IMMEDIATE, DIRECT };
+  static constexpr int MAX_ENTRIES = 4000, MAX_POLYS = 40000;
+
+  struct Vertex
+  {
+    float x, y;
+    float p[4];   // 1/z, u/z, v/z, intensity/z (before projection: z, u, v, i)
+  };
+
+  struct RenderEntry
+  {
+    int type;
+    uint16_t absolutePriority, tx, ty, modelBlendFactor, lightPower, lightAmbient;
+    bool mirrorX;
+    uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
+    uint8_t screenFadeR, screenFadeG, screenFadeB, screenFadeFactor, fadeFlags;
+    int16_t vpSizeX, vpSizeY, vpOffsetX, vpOffsetY;
+    float vpFov;
+    struct { uint16_t model, model2; int16_t m[9]; int32_t v[3]; float scaling; bool transpose; int32_t lightVector[3]; } model;
+    uint16_t direct[28];
+    struct { uint32_t type, h, pal, zbias, i[4], u[4], v[4], x[4], y[4], z[4]; } immediate;
+  };
+
+  struct RenderData
+  {
+    float intensityBase;
+    float uBase, vBase;   // texture coordinates are interpolated from these
+    uint32_t palBase;
+    int tbase;
+    uint8_t cmode;
+    bool stencil, shade, blend, alphaEnabled;
+    int32_t fadeFactor, fadeFactorInv, fadeR, fadeG, fadeB;
+    bool polyFade;
+    int32_t polyR, polyG, polyB;
+    int32_t alpha, alphaInv;
+    uint8_t alphaPen;
+    int16_t vpSizeX, vpSizeY, vpOffsetX, vpOffsetY;
+  };
+
+  struct Poly
+  {
+    RenderData rd;
+    int vertexCount;
+    int zkey;
+    int index;
+    Vertex pv[16];
+  };
+
+  // C435
+  int16_t *GetMatrix(uint16_t id);
+  int32_t *GetVector(uint16_t id);
+  static float F24ToF32(uint32_t v);
+  static int StateEntrySize(uint16_t type);
+  RenderEntry *NewEntry(int type);
+  void MatrixMatrixMul();
+  void MatrixVectorMul();
+  void MatrixMatrixImmedMul();
+  void MatrixVectorImmedMul();
+  void MatrixSet();
+  void VectorSet();
+  void StateSet(uint16_t type, const uint16_t *param);
+  void StateSet();
+  void SetClipDataLine(const uint16_t *param);
+  void RenderCommand();
+  void AddDirect(bool viewportDefaults);
+
+  // the renderer
+  void ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z) const;
+  static void ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z);
+  static void Project(Vertex &v, int16_t sizeX, int16_t sizeY, float fov);
+  static int ZClip(int n, const Vertex *in, Vertex *out, float minZ);
+  void FillCommon(RenderData &rd, const RenderEntry &re);
+  void RenderModel(const RenderEntry &re);
+  void RenderImmediate(const RenderEntry &re);
+  void RenderDirect(const RenderEntry &re);
+  void DrawPoly(const Poly &p);
+  void EmitGPU(const Poly &p, const Vertex *v, int n);
+  void DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b, const Vertex &c);
+  void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
+  bool StencilLookup(uint32_t x, uint32_t y) const;
+
+  INamcoS23PolyHost *m_host = nullptr;
+  const uint32_t *m_pointROM = nullptr;
+  size_t m_pointWords = 0;
+  const uint8_t *m_texROM = nullptr;
+  size_t m_texSize = 0;
+  const uint16_t *m_c412SRAM = nullptr;
+  const uint16_t *m_c404 = nullptr;
+  std::vector<uint32_t> m_tileDecoded;
+  std::vector<uint8_t> m_tileAttr;
+  std::vector<uint32_t> m_gpuTilemap;
+  uint32_t m_tileIdMask = 0;
+
+  // C435 state
+  uint16_t m_buffer[256] = {};
+  int m_bufferPos = 0;
+  int16_t m_matrices[256][9] = {};
+  int32_t m_vectors[256][3] = {};
+  int16_t m_spm[9] = {};
+  int32_t m_spv[3] = {};
+  int32_t m_lightVector[3] = {};
+  uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_lightPower = 0, m_lightAmbient = 0;
+  int16_t m_vpSizeX = 320, m_vpSizeY = 240, m_vpOffsetX = 0, m_vpOffsetY = 0;
+  float m_clipData[24] = {};
+  int m_clipDataLine = 0;
+  uint16_t m_directBuf[28] = {};
+  int m_directBufPos = 0;
+  bool m_directBufOpen = false, m_directBufNonEmpty = false;
+
+  // the render list (being made) and the polygons
+  std::vector<RenderEntry> m_entries;   // the list being built
+  int m_entryCount = 0;
+  std::vector<RenderEntry> m_shown;     // the list built in the frame before
+  int m_shownCount = 0;
+  std::vector<Poly> m_polys;
+  std::vector<const Poly *> m_order;
+  int m_polyCount = 0;
+
+  // while drawing
+  uint32_t *m_image = nullptr;
+  const uint32_t *m_pens = nullptr;
+  std::vector<NamcoS23GPUVertex> *m_gpu = nullptr;
+};
+
+#endif  // INCLUDED_NAMCOS23POLY_H

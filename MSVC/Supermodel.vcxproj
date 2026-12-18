@@ -388,6 +388,9 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\NamcoS21\NamcoS21.cpp" />
     <ClCompile Include="..\Src\NamcoS21\NamcoS21Video.cpp" />
     <ClCompile Include="..\Src\NamcoS21\NamcoS21WinRun.cpp" />
+    <ClCompile Include="..\Src\NamcoS23\NamcoS23.cpp" />
+    <ClCompile Include="..\Src\NamcoS23\NamcoS23Poly.cpp" />
+    <ClCompile Include="..\Src\NamcoS23\NamcoTSSIO.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60Disasm.cpp" />
     <ClCompile Include="..\Src\CPU\M37710\M37710.cpp" />
@@ -395,6 +398,11 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\CPU\TMS32025\TMS32025.cpp" />
     <ClCompile Include="..\Src\CPU\M740\M740.cpp" />
     <ClCompile Include="..\Src\CPU\HD63705\HD63705.cpp" />
+    <ClCompile Include="..\Src\CPU\MIPS3\R4650.cpp" />
+    <ClCompile Include="..\Src\CPU\H8\H8.cpp" />
+    <ClCompile Include="..\Src\CPU\H8\H8Periph.cpp" />
+    <ClCompile Include="..\Src\CPU\H8\H83002.cpp" />
+    <ClCompile Include="..\Src\CPU\H8\H83334.cpp" />
     <ClCompile Include="..\Src\CPU\M6809\M6809.cpp" />
     <ClCompile Include="..\Src\CPU\TMS32025\TMS32025Disasm.cpp" />
     <ClCompile Include="..\Src\CPU\V25\V25.cpp" />
@@ -408,6 +416,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\Graphics\System32Render.cpp" />
     <ClCompile Include="..\Src\Graphics\NamcoSystem22Render.cpp" />
     <ClCompile Include="..\Src\Graphics\NamcoS21Render.cpp" />
+    <ClCompile Include="..\Src\Graphics\NamcoS23Render.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opn.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opm.cpp" />
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_adpcm.cpp" />
@@ -621,6 +630,9 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\NamcoS21\NamcoS21.h" />
     <ClInclude Include="..\Src\NamcoS21\NamcoS21Video.h" />
     <ClInclude Include="..\Src\NamcoS21\NamcoS21WinRun.h" />
+    <ClInclude Include="..\Src\NamcoS23\NamcoS23.h" />
+    <ClInclude Include="..\Src\NamcoS23\NamcoS23Poly.h" />
+    <ClInclude Include="..\Src\NamcoS23\NamcoTSSIO.h" />
     <ClInclude Include="..\Src\CPU\V60\V60.h" />
     <ClInclude Include="..\Src\CPU\V60\V60Disasm.h" />
     <ClInclude Include="..\Src\CPU\M37710\M37710.h" />
@@ -628,6 +640,11 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\CPU\TMS32025\TMS32025.h" />
     <ClInclude Include="..\Src\CPU\M740\M740.h" />
     <ClInclude Include="..\Src\CPU\HD63705\HD63705.h" />
+    <ClInclude Include="..\Src\CPU\MIPS3\R4650.h" />
+    <ClInclude Include="..\Src\CPU\H8\H8.h" />
+    <ClInclude Include="..\Src\CPU\H8\H8Periph.h" />
+    <ClInclude Include="..\Src\CPU\H8\H83002.h" />
+    <ClInclude Include="..\Src\CPU\H8\H83334.h" />
     <ClInclude Include="..\Src\CPU\M6809\M6809.h" />
     <ClInclude Include="..\Src\CPU\TMS32025\TMS32025Disasm.h" />
     <ClInclude Include="..\Src\CPU\V25\V25.h" />
@@ -646,6 +663,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\Graphics\System32Render.h" />
     <ClInclude Include="..\Src\Graphics\NamcoSystem22Render.h" />
     <ClInclude Include="..\Src\Graphics\NamcoS21Render.h" />
+    <ClInclude Include="..\Src\Graphics\NamcoS23Render.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_fm.h" />
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_opn.h" />

@@ -14856,4 +14856,59 @@
       </region>
     </roms>
   </game>
+  <game name="timecrs2v2b">
+    <identity>
+      <title>Time Crisis II</title>
+      <version>World, TSS2 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="tss2verb.2" crc32="0xFB129049" size="0x200000" />
+        <file offset="1" name="tss2verb.1" crc32="0x2D6A1D3E" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="tss1vera.3" crc32="0x41E41994" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="tss1mtah.2j" crc32="0x697C26ED" size="0x800000" />
+        <file offset="1" name="tss1mtal.2h" crc32="0xBFC79190" size="0x800000" />
+        <file offset="0x1000000" name="tss1mtbh.2m" crc32="0x82582776" size="0x800000" />
+        <file offset="0x1000001" name="tss1mtbl.2f" crc32="0xE648BEA4" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="tss1cgll.4m" crc32="0x18433AAA" size="0x800000" />
+        <file offset="0x800000" name="tss1cglm.4k" crc32="0x669974C2" size="0x800000" />
+        <file offset="0x1000000" name="tss1cgum.4j" crc32="0xC22739E1" size="0x800000" />
+        <file offset="0x1800000" name="tss1cguu.4f" crc32="0x76924E04" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="tss1ccrl.7f" crc32="0x3A325FE7" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="tss1ccrh.7e" crc32="0xF998DE1A" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="tss1pt0h.7a" crc32="0xCDBE0BA8" size="0x400000" />
+        <file offset="2" name="tss1pt0l.7c" crc32="0x896F0FB4" size="0x400000" />
+        <file offset="0x800000" name="tss1pt1h.5a" crc32="0x63647596" size="0x400000" />
+        <file offset="0x800002" name="tss1pt1l.5c" crc32="0x5A09921F" size="0x400000" />
+        <file offset="0x1000000" name="tss1pt2h.4a" crc32="0x9B06E22D" size="0x400000" />
+        <file offset="0x1000002" name="tss1pt2l.4c" crc32="0x4B230D79" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="tss1wavel.2c" crc32="0xDEAEAD26" size="0x800000" />
+        <file offset="0x800000" name="tss1waveh.2a" crc32="0x5C8758B4" size="0x800000" />
+      </region>
+    </roms>
+  </game>
 </games>

@@ -47,6 +47,12 @@
     <Filter Include="Header Files\NamcoS21">
       <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a53}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\NamcoS23">
+      <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a54}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\NamcoS23">
+      <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a55}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\System32">
       <UniqueIdentifier>{6b2f3a1e-5c4d-4e8f-9a1b-32c0de5a7f10}</UniqueIdentifier>
     </Filter>
@@ -364,6 +370,33 @@
     </ClCompile>
     <ClCompile Include="..\Src\NamcoS21\NamcoS21WinRun.cpp">
       <Filter>Source Files\NamcoS21</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS23\NamcoS23.cpp">
+      <Filter>Source Files\NamcoS23</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS23\NamcoS23Poly.cpp">
+      <Filter>Source Files\NamcoS23</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\NamcoS23\NamcoTSSIO.cpp">
+      <Filter>Source Files\NamcoS23</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\MIPS3\R4650.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\H8\H8.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\H8\H8Periph.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\H8\H83002.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\H8\H83334.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\Graphics\NamcoS23Render.cpp">
+      <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\M6809\M6809.cpp">
       <Filter>Source Files\CPU</Filter>
@@ -888,6 +921,33 @@
     </ClInclude>
     <ClInclude Include="..\Src\NamcoS21\NamcoS21WinRun.h">
       <Filter>Header Files\NamcoS21</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS23\NamcoS23.h">
+      <Filter>Header Files\NamcoS23</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS23\NamcoS23Poly.h">
+      <Filter>Header Files\NamcoS23</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS23\NamcoTSSIO.h">
+      <Filter>Header Files\NamcoS23</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\MIPS3\R4650.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\H8\H8.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\H8\H8Periph.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\H8\H83002.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\H8\H83334.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\Graphics\NamcoS23Render.h">
+      <Filter>Header Files\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\M6809\M6809.h">
       <Filter>Header Files\CPU</Filter>
