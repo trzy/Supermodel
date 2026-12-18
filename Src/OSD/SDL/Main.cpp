@@ -1699,8 +1699,7 @@ Util::Config::Node DefaultConfig()
   config.Set("New3DEngine", true, "Video");
   config["New3DEngine"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("QuadRendering", true, "Video");
-  config.Set("SoftwareRendering", false, "Video");
-  config["SoftwareRendering"].GetValue()->GetValueRange()->SetNote("Model 1, Model 2, System 32 and System 22 only");
+  config.Set("SoftwareRendering", false);  // for debugging: not in the GUI, no command-line option
   config.Set("XResolution", 496, "Video");
   config.Set("YResolution", 384, "Video");
   config.SetEmpty("WindowXPosition");
@@ -2108,9 +2107,6 @@ static void Help(void)
 #endif
   puts("  -quad-rendering         Enable proper quad rendering [Default]");
   puts("  -no-quad-rendering      Render quads as triangles");
-  puts("  -software-rendering     Draw in software (slow; the reference renderer of");
-  puts("                          Model 1, Model 2, System 32 and System 22)");
-  puts("  -no-software-rendering  Draw with OpenGL [Default]");
 #ifndef SUPERMODEL_OSX
   puts("  -legacy3d               Legacy 3D engine (faster but less accurate)");
   puts("  -multi-texture          Use 8 texture maps for decoding (legacy engine)");
@@ -2263,8 +2259,6 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-new3d",               { "New3DEngine",      true } },
     { "-quad-rendering",      { "QuadRendering",    true } },
     { "-no-quad-rendering",   { "QuadRendering",    false } },
-    { "-software-rendering",  { "SoftwareRendering", true } },
-    { "-no-software-rendering", { "SoftwareRendering", false } },
 #ifndef SUPERMODEL_OSX
     { "-legacy3d",            { "New3DEngine",      false } },
 #endif
