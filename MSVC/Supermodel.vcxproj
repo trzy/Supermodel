@@ -715,4 +715,4 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
   <Target Name="ForceVersionRebuild" BeforeTargets="ClCompile">
     <Delete Files="$(IntDir)Version.obj" />
   </Target>
-</Project>
+</Project>
