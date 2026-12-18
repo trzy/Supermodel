@@ -96,6 +96,8 @@ void CNamcoS23Poly::Init(INamcoS23PolyHost *host, const uint32_t *pointROM, size
 
   m_entries.resize(MAX_ENTRIES);
   m_shown.resize(MAX_ENTRIES);
+  m_entryDepthOffset.resize(MAX_ENTRIES);
+  m_shownDepthOffset.resize(MAX_ENTRIES);
   m_polys.resize(MAX_POLYS);
   m_order.resize(MAX_POLYS);
 }
@@ -110,6 +112,7 @@ void CNamcoS23Poly::Reset()
   m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_lightPower = m_lightAmbient = 0;
   m_vpSizeX = 320; m_vpSizeY = 240; m_vpOffsetX = m_vpOffsetY = 0;
   m_vpLayer = 0;
+  m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
   m_clipDataLine = 0;
   m_directBufPos = 0;
@@ -367,6 +370,7 @@ CNamcoS23Poly::RenderEntry *CNamcoS23Poly::NewEntry(int type)
   re->vpOffsetX = m_vpOffsetX;
   re->vpOffsetY = m_vpOffsetY;
   re->layer = m_vpLayer;
+  m_entryDepthOffset[m_entryCount] = m_depthOffset;
   re->vpFov = m_clipData[23];
   return re;
 }
@@ -456,6 +460,18 @@ void CNamcoS23Poly::StateSet(uint16_t type, const uint16_t *param)
   case 0x00C8:
     SetClipDataLine(param);
     break;
+  case 0x0009:
+  {
+    // Words 15-16: a depth offset, 18 bits signed, added to the sort keys of
+    // all that follows. Panic Park's title draws the island picture with 0,
+    // then sends -23000 before the logo, which is further away than the
+    // picture: on the board the logo is in front. Elsewhere it sends -800 to
+    // +64000; TC2 sends only 0. The other words (six 32-bit 1s, then 0, and
+    // 0x1FFFFF last) have never changed. MAME ignores this packet.
+    const uint32_t raw = u32At(15) & 0x3FFFF;
+    m_depthOffset = (raw & 0x20000) ? int32_t(raw | 0xFFFC0000) : int32_t(raw);
+    break;
+  }
   default:
     break;
   }
@@ -643,7 +659,7 @@ void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
   rd.alphaPen = re.polyAlphaPen;
 }
 
-static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int shiftBit)
+static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int shiftBit, int32_t depthOffset)
 {
   int zsort;
   if (!modelSort)
@@ -663,6 +679,7 @@ static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t
     zsort = int(polyshift & 0x1FFFFF);
   else
   {
+    zsort += depthOffset;
     if (shiftBit == 17)
       zsort += (polyshift & (1u << 17)) ? int32_t(polyshift | 0xFFFC0000) : int32_t(polyshift & 0x0001FFFF);
     else
@@ -825,7 +842,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         if (type & 0x00010000) break;
         continue;
       }
-      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, 17);
+      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, 17, m_curDepthOffset);
       p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
@@ -887,7 +904,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
     p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
     p.pv[i].p[3] = (p.pv[i].p[3] - p.rd.intensityBase) * w;
   }
-  p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, 16);
+  p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, 16, m_curDepthOffset);
   p.layer = re.layer;
   p.index = m_polyCount;
   FillCommon(p.rd, re);
@@ -935,7 +952,7 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
       v.x = float(int16_t(src[2]) + 320);
       v.y = float(int16_t(src[3]) + 240);
     }
-    p.zkey = ZKey(0, 0, 0, polyshift, re.absolutePriority, true, 17);
+    p.zkey = ZKey(0, 0, 0, polyshift, re.absolutePriority, true, 17, m_curDepthOffset);
     p.layer = re.layer;
     // (MAME: zsort starts at 0 for direct polygons)
     {
@@ -1229,6 +1246,7 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
     for (int i = 0; i < m_shownCount; i++)
     {
       const RenderEntry &re = m_shown[i];
+      m_curDepthOffset = m_shownDepthOffset[i];
       switch (re.type)
       {
       case MODEL: RenderModel(re); break;
@@ -1256,6 +1274,7 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
   // buffers swap at vblank: a list built during one frame shows in the next
   // (MAME's two render lists do the same).
   std::swap(m_shown, m_entries);
+  std::swap(m_shownDepthOffset, m_entryDepthOffset);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
 }
@@ -1296,6 +1315,14 @@ void CNamcoS23Poly::SaveState(CBlockFile *file)
   file->Write(&m_shownCount, sizeof(m_shownCount));
   if (m_shownCount)
     file->Write(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
+
+  // Kept out of RenderEntry so that older save states still load
+  file->NewBlock("Namco System 23 C435 depth offsets", __FILE__);
+  file->Write(&m_depthOffset, sizeof(m_depthOffset));
+  if (m_entryCount)
+    file->Write(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
+  if (m_shownCount)
+    file->Write(m_shownDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_shownCount)));
 }
 
 void CNamcoS23Poly::LoadState(CBlockFile *file)
@@ -1332,4 +1359,15 @@ void CNamcoS23Poly::LoadState(CBlockFile *file)
   m_shownCount = std::clamp(m_shownCount, 0, int(MAX_ENTRIES));
   if (m_shownCount)
     file->Read(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
+
+  std::fill(m_entryDepthOffset.begin(), m_entryDepthOffset.end(), 0);
+  std::fill(m_shownDepthOffset.begin(), m_shownDepthOffset.end(), 0);
+  m_depthOffset = 0;
+  if (file->FindBlock("Namco System 23 C435 depth offsets") != Result::OKAY)
+    return;
+  file->Read(&m_depthOffset, sizeof(m_depthOffset));
+  if (m_entryCount)
+    file->Read(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
+  if (m_shownCount)
+    file->Read(m_shownDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_shownCount)));
 }

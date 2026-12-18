@@ -200,6 +200,8 @@ private:
   uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_lightPower = 0, m_lightAmbient = 0;
   int16_t m_vpSizeX = 320, m_vpSizeY = 240, m_vpOffsetX = 0, m_vpOffsetY = 0;
   uint8_t m_vpLayer = 0;   // (not saved: the games set it again before each group of models)
+  int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
+  int32_t m_curDepthOffset = 0;   // the entry being drawn's
   float m_clipData[24] = {};
   int m_clipDataLine = 0;
   uint16_t m_directBuf[28] = {};
@@ -210,6 +212,7 @@ private:
   std::vector<RenderEntry> m_entries;   // the list being built
   int m_entryCount = 0;
   std::vector<RenderEntry> m_shown;     // the list built in the frame before
+  std::vector<int32_t> m_entryDepthOffset, m_shownDepthOffset;   // each entry's m_depthOffset
   int m_shownCount = 0;
   std::vector<Poly> m_polys;
   std::vector<const Poly *> m_order;
