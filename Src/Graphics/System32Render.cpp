@@ -53,7 +53,7 @@ void main(void)
 }
 )glsl";
 
-// System32SoftwareRender: the image, unfiltered
+// SoftwareRendering: the image, unfiltered
 static const char s_imageFragmentShader[] = R"glsl(
 #version 410 core
 

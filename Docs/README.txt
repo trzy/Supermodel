@@ -1500,6 +1500,19 @@ All settings are case sensitive.
 
     ----------------
 
+    Name:           SoftwareRendering
+
+    Argument:       Boolean value (true or false).
+
+    Description:    If true, each frame is drawn in software instead of with
+                    OpenGL.  This is slow, and is intended for debugging: the
+                    software renderer is the reference for the OpenGL renderer.
+                    Applies to Model 1, Model 2, System 32, and System 22
+                    only.  The default is false.  There is no command line
+                    option for this setting, and the GUI does not show it.
+
+    ----------------
+
     Name:           EmulateDSB
 
     Argument:       Integer.
@@ -1714,6 +1727,16 @@ All settings are case sensitive.
 
     Description:    Mappings for the 'Desert Tank' gun buttons.  Can only be
                     set in the 'Global' section.
+
+    ----------------
+
+    Name:           InputGunPedal
+
+    Argument:       String.
+
+    Description:    Mapping for the light gun's foot pedal ('Time Crisis').
+                    Hold it to leave cover; release it to hide and reload.
+                    Can only be set in the 'Global' section.
 
     ----------------
 
@@ -2256,6 +2279,7 @@ Copyright (c) David Haywood
 Copyright (c) ElSemi
 Copyright (c) Ernesto Corvi
 Copyright (c) Farfetch'd
+Copyright (c) Karl Stenerud
 Copyright (c) Matthew Daniels
 Copyright (c) Miguel Angel Horna
 Copyright (c) Morten Shearman Kirkegaard
@@ -2265,6 +2289,7 @@ Copyright (c) R. Belmont
 Copyright (c) Robbbert
 Copyright (c) Samuel Neves
 Copyright (c) smf
+Copyright (c) Tony La Porta
 Copyright (c) Ville Linde
 All rights reserved.
 

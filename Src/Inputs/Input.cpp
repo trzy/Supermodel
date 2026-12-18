@@ -119,6 +119,7 @@ const char* CInput::GetInputGroup()
 		case Game::INPUT_FLIGHT_VIEW4:    return "Flight Game 4 View Buttons";
 		case Game::INPUT_HEIGHT_LEVER:    return "Height Lever";
 		case Game::INPUT_DESERT_TANK:     return "Desert Tank Buttons";
+		case Game::INPUT_GUN_PEDAL:       return "Light Gun Pedal";
 		default:                          return "Misc";
 	}
 }

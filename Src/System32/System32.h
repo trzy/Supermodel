@@ -332,7 +332,7 @@ private:
   // Video output: the frame drawn by m_videoChip
   CSystem32Render::VideoFrame m_video;
   CSystem32Render::GPUFrame m_gpuFrame[2];
-  bool m_softwareRender = false;        // System32SoftwareRender: mixed in software (the reference)
+  bool m_softwareRender = false;        // SoftwareRendering: mixed in software (the reference)
 };
 
 #endif  // INCLUDED_SYSTEM32_H

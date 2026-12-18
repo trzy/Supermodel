@@ -91,7 +91,7 @@ Result CSimNetBoard::Init(uint8_t* netRAMPtr, uint8_t* netBufferPtr)
 
 	if (!m_server)
 		return ErrorLog("Net board requires the network server.");
-	m_link = std::make_unique<CNetBoardLink>(m_server, addr_out, port_out);
+	m_link = std::make_unique<CNetBoardLink>(m_server, LinkTypes::Model3SimNetBoard, addr_out, port_out);
 
 	return Result::OKAY;
 }

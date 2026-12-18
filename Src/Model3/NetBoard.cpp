@@ -1167,7 +1167,7 @@ Result CNetBoard::Init(UINT8 * netRAMPtr, UINT8 *netBufferPtr)
 	if (m_attached) {
 		if (!m_server)
 			return ErrorLog("Net board requires the network server.");
-		m_link = std::make_unique<CNetBoardLink>(m_server, addr_out, port_out);
+		m_link = std::make_unique<CNetBoardLink>(m_server, LinkTypes::Model3NetBoard, addr_out, port_out);
 		while (!m_link->Connect()) {
 			printf("Connecting to %s:%i ..\n", addr_out.c_str(), port_out);
 		}

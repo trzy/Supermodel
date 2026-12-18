@@ -103,8 +103,10 @@
 #include "Model1/Model1.h"
 #include "Model2/Model2.h"
 #include "System32/System32.h"
+#include "NamcoSystem22/NamcoSystem22.h"
 #include "Graphics/Model1Render.h"
 #include "Graphics/System32Render.h"
+#include "Graphics/NamcoSystem22Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
@@ -943,6 +945,8 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
     return new CModel1Render();
   if (dynamic_cast<CSystem32 *>(Emu))
     return new CSystem32Render();
+  if (dynamic_cast<CNamcoSystem22 *>(Emu))
+    return new CNamcoSystem22Render();
   return new CRender2D(s_runtime_config);
 }
 
@@ -1607,7 +1611,7 @@ static bool PrintPatchSets(const std::string &xml_file, const std::string &overl
   for (const Game *game: listed)
   {
     for (auto &patch_set: game->patch_sets)
-      name_width = std::max(name_width, patch_set.name.length());
+      name_width = (std::max)(name_width, patch_set.name.length());
   }
 
   printf("Patch sets defined in %s and the overlays in %s:\n", xml_file.c_str(), overlay_dir.c_str());
@@ -1695,6 +1699,7 @@ Util::Config::Node DefaultConfig()
   config.Set("New3DEngine", true, "Video");
   config["New3DEngine"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("QuadRendering", true, "Video");
+  config.Set("SoftwareRendering", false);  // for debugging: not in the GUI, no command-line option
   config.Set("XResolution", 496, "Video");
   config.Set("YResolution", 384, "Video");
   config.SetEmpty("WindowXPosition");
@@ -1750,13 +1755,19 @@ Util::Config::Node DefaultConfig()
   config.Set("SDLVibrateMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLConstForceThreshold", 30, "ForceFeedback", 0, 100);
 #endif
-  // Network. PortIn is the port of the network server (net board and PRO-1000
-  // SCSI TCP bridge). PortOut and AddressOut give the next net board machine.
+  // Network. PortIn is the port of the network server (links between machines
+  // and PRO-1000 SCSI TCP bridge). PortOut and AddressOut give the next
+  // machine of the link.
   config.Set("Network", false, "Network");
   config.Set("SimulateNet", true, "Network");
+  config["SimulateNet"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("PortIn", unsigned(NetProtocol::DEFAULT_PORT), "Network");
   config.Set("PortOut", unsigned(1971), "Network");
   config.Set<std::string>("AddressOut", "127.0.0.1", "Network", "", "");
+  // Linked machines wait for each other at each frame. Model 3's net board
+  // always waits.
+  config.Set("NetFrameSync", true, "Network");
+  config["NetFrameSync"].GetValue()->GetValueRange()->SetNote("Model 1, Model 2, System 32 and System 22 only");
 
 #ifdef SUPERMODEL_WIN32
   config.Set<std::string>("Outputs", "none", "Misc", "", "", { "none","win","net" });
@@ -2121,14 +2132,20 @@ static void Help(void)
   puts("  -no-dsb                 Disable Digital Sound Board (MPEG music)");
   puts("");
   puts("Net Options:");
-  puts("  -no-net                 Disable net board [Default]");
-  puts("  -net                    Enable net board");
-  puts("  -simulate-netboard      Simulate the net board [Default]");
-  puts("  -emulate-netboard       Emulate the net board (requires -no-threads)");
-  printf("  -port=<n>, -port-in=<n> TCP port of this machine (net board and PRO-1000)\n"
+  puts("  -no-net                 Do not link machines [Default]");
+  puts("  -net                    Link machines (Model 3 net board, Model 1, Model 2");
+  puts("                          and System 32 communication boards, System 22 link)");
+  puts("  -simulate-netboard      Simulate the net board (Model 3 only) [Default]");
+  puts("  -emulate-netboard       Emulate the net board (Model 3 only; requires");
+  puts("                          -no-threads)");
+  printf("  -port=<n>, -port-in=<n> TCP port of this machine (links and PRO-1000)\n"
          "                          [Default: %u]\n", defaultConfig["PortIn"].ValueAs<unsigned>());
   printf("  -port-out=<n>           TCP port of the next machine [Default: %u]\n", defaultConfig["PortOut"].ValueAs<unsigned>());
   printf("  -address-out=<addr>     Address of the next machine [Default: %s]\n", defaultConfig["AddressOut"].ValueAs<std::string>().c_str());
+  puts("  -net-frame-sync         Linked machines wait for each other at each frame");
+  puts("                          [Default]");
+  puts("  -no-net-frame-sync      Linked machines do not wait for each other (not");
+  puts("                          for Model 3, which always waits)");
   puts("");
   puts("Input Options:");
   puts("  -force-feedback         Enable force feedback (DirectInput, XInput)");
@@ -2257,6 +2274,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-no-net",              { "Network",          false } },
     { "-simulate-netboard",   { "SimulateNet",      true } },
     { "-emulate-netboard",    { "SimulateNet",      false } },
+    { "-net-frame-sync",      { "NetFrameSync",     true } },
+    { "-no-net-frame-sync",   { "NetFrameSync",     false } },
     { "-no-force-feedback",   { "ForceFeedback",    false } },
     { "-force-feedback",      { "ForceFeedback",    true } },
     { "-dump-memory",         { "DumpMemory",       true } },
@@ -2794,6 +2813,8 @@ int main(int argc, char **argv)
     Emu = new CModel2(s_runtime_config, Inputs, Outputs, netServer);
   else if (game.platform == Game::PLATFORM_SYSTEM32)
     Emu = new CSystem32(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_NAMCOSYSTEM22)
+    Emu = new CNamcoSystem22(s_runtime_config, Inputs, Outputs, netServer);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 

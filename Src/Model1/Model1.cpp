@@ -1755,7 +1755,7 @@ Result CModel1::Init(const Game &game, const ROMSet &rom_set)
   // itself
   if (m_game.netboard_present)
     m_comm.Init(m_server, m_config["AddressOut"].ValueAs<std::string>(), (uint16_t) m_config["PortOut"].ValueAs<unsigned>(),
-                m_config["Model1CommFrameSync"].ValueAsDefault<bool>(false));
+                m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   m_coproRAM.assign(0x2000, 0);
 
   m_ioBus.board = this;
@@ -1829,7 +1829,7 @@ Result CModel1::Init(const Game &game, const ROMSet &rom_set)
   m_uart.OnRxRdy = [this](bool) { SoundReady(); };
   m_uart.OnTxRdy = [this](bool) { SoundReady(); };
 
-  m_softwareRender = m_config["Model1SoftwareRender"].ValueAsDefault<bool>(false);
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   m_useGeometrizer = !m_config["HighLevelGeometrizer"].ValueAsDefault<bool>(true);
   if (const char *geo = getenv("SUPERMODEL_MODEL1_GEOMETRIZER"))
     m_useGeometrizer = atoi(geo) != 0;
@@ -1840,8 +1840,6 @@ Result CModel1::Init(const Game &game, const ROMSet &rom_set)
     m_useGeometrizer = false;
   }
   m_logIO = m_config["Model1LogIO"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_MODEL1_LOGIO") != nullptr;
-  if (getenv("SUPERMODEL_MODEL1_SOFTWARE"))
-    m_softwareRender = true;
   if (const char *freeze = getenv("SUPERMODEL_MODEL1_FREEZE"))
     m_freezeAfterFrames = atoi(freeze);
   if (const char *range = getenv("SUPERMODEL_MODEL1_DISASM"))

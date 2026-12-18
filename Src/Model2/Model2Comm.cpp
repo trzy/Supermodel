@@ -55,7 +55,7 @@ void CModel2Comm::Init(std::shared_ptr<CNetServer> server, const std::string &ad
   m_frameSync = frameSync;
   if (server)
   {
-    m_link = std::make_unique<CNetBoardLink>(server, address, port);
+    m_link = std::make_unique<CNetBoardLink>(server, LinkTypes::Model2Comm, address, port);
     m_connectThread = std::thread(&CModel2Comm::ConnectProc, this);
   }
 }
