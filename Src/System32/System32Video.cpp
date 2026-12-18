@@ -979,7 +979,7 @@ namespace
   //    translucent and others not.)
   uint8_t SpriteAbove(bool blendenable, uint16_t reg)
   {
-    return (blendenable && BIT(reg, 12) && ((reg >> 4) & 3) != 3) ? 1 : 0;
+    return blendenable && BIT(reg, 12) && ((reg >> 4) & 3) != 3;
   }
 }
 
@@ -1014,6 +1014,7 @@ void CSystem32Video::ComputeMixer(uint8_t enablemask, Mixer &m) const
   {
     const uint16_t reg = mixer[0x20 / 2 + laynum];
     const int priority = reg & 0x0F;
+    const uint16_t blendreg = mixer[0x30 / 2 + laynum];
     if (BIT(enablemask, laynum) && priority != 0)
     {
       MixerLayer &l = layersort[numlayers++];
@@ -1021,10 +1022,10 @@ void CSystem32Video::ComputeMixer(uint8_t enablemask, Mixer &m) const
       l.effpri = uint8_t((priority << 3) | (6 - laynum));
       l.palbase = uint16_t((reg & 0x00F0) << 6);
       l.mixshift = (reg >> 8) & 3;
-      l.blendmask = blendenable ? uint8_t((mixer[0x30 / 2 + laynum] >> 6) & 0xFF) : 0;
-      l.sprblendmask = SpriteBlend(mixer[0x30 / 2 + laynum] & 0x3F);
-      l.sprabove = SpriteAbove(blendenable, mixer[0x30 / 2 + laynum]);
-      l.coloroffs = ColorOffsets(mixer, BIT(mixer[0x3E / 2], laynum), BIT(mixer[0x30 / 2 + laynum], 14));
+      l.blendmask = blendenable ? uint8_t((blendreg >> 6) & 0xFF) : 0;
+      l.sprblendmask = SpriteBlend(blendreg & 0x3F);
+      l.sprabove = SpriteAbove(blendenable, blendreg);
+      l.coloroffs = ColorOffsets(mixer, BIT(mixer[0x3E / 2], laynum), BIT(blendreg, 14));
     }
   }
   {
