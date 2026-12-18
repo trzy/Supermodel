@@ -887,15 +887,6 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
     p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
     p.pv[i].p[3] = (p.pv[i].p[3] - p.rd.intensityBase) * w;
   }
-  // The sort's depth: an immediate polygon's z is 64 times finer than a
-  // model's (MAME has 1). Found on Panic Park, whose attract draws the "A FUN
-  // 1 PLAYER GAME" and "THE 2 PLAYER GAME IS FULL OF LAUGHS" bursts and Vase
-  // Panic's shop roof as immediate polygons among models: the board shows the
-  // lettering, outlines included, in front of the bursts (32 hides the
-  // outlines), and the shop's sign under the roof (1 to 16 cover it; 128
-  // drops the roof behind the background).
-  minz *= 64.f;
-  maxz *= 64.f;
   p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, 16);
   p.layer = re.layer;
   p.index = m_polyCount;
