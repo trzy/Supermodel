@@ -808,12 +808,28 @@ void CNamcoS23::UpdateInputs()
 
   CNamcoTSSIO::SInputs in;
   in.coin = sw(m_inputs->coin[0]);
+  in.coin2 = sw(m_inputs->coin[1]);
   in.test = m_testSwitch;
   in.service = sw(m_inputs->service[0]);
   // the operator's buttons (user service Enter, Up, Down)
   in.enter = sw(m_inputs->start[0]);
   in.up = sw(m_inputs->service[1]);
   in.down = sw(m_inputs->test[1]);
+  if (!(m_game.inputs & Game::INPUT_GUN1))
+  {
+    // Panic Park: Start 1 and 2, Enter on the first lever's button; the two
+    // levers (MAME's AD_STICK_X, 0x8000 in the middle) on ADC channels 0, 1
+    in.start1 = sw(m_inputs->start[0]);
+    in.start2 = sw(m_inputs->start[1]);
+    in.enter = sw(m_inputs->analogJoyTrigger1);
+    auto adc = [](const std::shared_ptr<CAxisInput> &axis) -> uint16_t
+    {
+      const unsigned v = axis ? std::min(unsigned(axis->value), 255u) : 0x80;
+      return uint16_t((v << 2) | (v >> 6));
+    };
+    in.analog[0] = adc(m_inputs->analogJoyX);
+    in.analog[1] = adc(m_inputs->analogJoy2X);
+  }
   in.trigger = m_inputs->trigger[0] && m_inputs->trigger[0]->value;
   in.pedal = sw(m_inputs->gunPedal);
   // the gun: Supermodel's range ([150,651] x [80,465]) scaled to MAME's (91-824
@@ -861,6 +877,9 @@ void CNamcoS23::UpdateInputs()
       else if (name == "enter") in.enter = true;
       else if (name == "up") in.up = true;
       else if (name == "down") in.down = true;
+      else if (name == "start1") in.start1 = true;
+      else if (name == "start2") in.start2 = true;
+      else if (name == "coin2") in.coin2 = true;
       else if (name.rfind("gun=", 0) == 0) { in.gunX = uint16_t(gx); in.gunY = uint16_t(gy); }
     }
   }
@@ -1240,7 +1259,10 @@ void CNamcoS23::LoadNVRAM(CBlockFile *NVRAM)
 
 void CNamcoS23::ClearNVRAM(void)
 {
-  std::fill(m_nvram.begin(), m_nvram.end(), 0u);
+  if (m_defaultNVRAM.size() == m_nvram.size())
+    m_nvram = m_defaultNVRAM;
+  else
+    std::fill(m_nvram.begin(), m_nvram.end(), 0u);
 }
 
 
@@ -1289,16 +1311,39 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
       || !load("textilemaph", m_tilemapHROM, 0x200000, true)
       || !load("pointrom", point, 0x2000000, true))
     return false;
-  load("tssio", m_ioROM, 0x40000, false);
-  if (m_ioROM.empty() || !rom_set.GetROM("tssio").size)
-    ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
+  // (the texture tilemap's size sets the tile ids' mask, as in MAME)
+  if (const size_t n = rom_set.GetROM("textilemapl").size; n && n < m_tilemapLROM.size())
+    m_tilemapLROM.resize(n);
+  // The JVS I/O board: the gun games' TSS-I/O, else an ASCA-3A (MAME's
+  // namco_asca3a, Panic Park's)
+  const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
+  const char *ioRegion = tssio ? "tssio" : "asca3a";
+  load(ioRegion, m_ioROM, 0x40000, false);
+  if (!rom_set.GetROM(ioRegion).size)
+  {
+    if (tssio)
+      ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
+    else
+      ErrorLog("Namco System 23: the ASCA-3A I/O board's program (asca-3a.ic14 in namco_asca3a.zip) is missing. There will be no controls.");
+  }
   else
   {
     m_ioPresent = true;
     m_jvsLog = getenv("SUPERMODEL_NAMCOS23_JVSLOG") != nullptr;
     if (const char *n = getenv("SUPERMODEL_NAMCOS23_IOREGS"))
       m_io.Chip().m_logRegs = atoi(n);
-    m_io.Init(&m_ioHost, m_ioROM.data(), m_ioROM.size());
+    m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
+  }
+  // A default NVRAM (MAME's "nvram" region: its memory as is, 32-bit
+  // little-endian words)
+  m_defaultNVRAM.clear();
+  if (ROM rom = rom_set.GetROM("nvram"); rom.size)
+  {
+    std::vector<uint8_t> bytes(0x10000, 0);
+    rom.CopyTo(bytes.data(), std::min<size_t>(rom.size, bytes.size()));
+    m_defaultNVRAM.resize(bytes.size() / 4);
+    for (size_t i = 0; i < m_defaultNVRAM.size(); i++)
+      m_defaultNVRAM[i] = uint32_t(bytes[4 * i]) | (uint32_t(bytes[4 * i + 1]) << 8) | (uint32_t(bytes[4 * i + 2]) << 16) | (uint32_t(bytes[4 * i + 3]) << 24);
   }
   words(program, m_programROM);
   words(data, m_dataROM);

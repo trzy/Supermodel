@@ -14911,4 +14911,58 @@
       </region>
     </roms>
   </game>
+  <game name="panicprk">
+    <identity>
+      <title>Panic Park</title>
+      <version>World, PNP2 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="pnp2vera.ic2" crc32="0xCD528597" size="0x200000" />
+        <file offset="1" name="pnp2vera.ic1" crc32="0x80FEA853" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="pnp1vera.ic3" crc32="0xFE4BC6F4" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="pnp1mtah.2j" crc32="0x37ADDDDD" size="0x800000" />
+        <file offset="1" name="pnp1mtal.2h" crc32="0x6490FAAA" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="pnp1cgll.4m" crc32="0xD03932CF" size="0x800000" />
+        <file offset="0x800000" name="pnp1cglm.5k" crc32="0xABF4CCF2" size="0x800000" />
+        <file offset="0x1000000" name="pnp1cgum.4j" crc32="0x206217CA" size="0x800000" />
+        <file offset="0x1800000" name="pnp1cguu.5f" crc32="0xCD64F57F" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="pnp1ccrl.7f" crc32="0xB7BC43C2" size="0x200000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="pnp1ccrh.7e" crc32="0xCAAF1B73" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="pnp1pt0h.7a" crc32="0x43FC2246" size="0x400000" />
+        <file offset="2" name="pnp1pt0l.7c" crc32="0x26AF5FA1" size="0x400000" />
+        <file offset="0x800000" name="pnp1pt1h.5a" crc32="0x1FF470C0" size="0x400000" />
+        <file offset="0x800002" name="pnp1pt1l.5c" crc32="0x15C6F236" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="pnp1wavel.2c" crc32="0x35C6A9BD" size="0x800000" />
+        <file offset="0x800000" name="pnp1waveh.2a" crc32="0x6FA1826A" size="0x800000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="nvram" crc32="0x10FB7B12" size="0x10000" />
+      </region>
+    </roms>
+  </game>
 </games>

@@ -21,11 +21,14 @@
 /*
  * NamcoTSSIO.cpp
  *
- * Namco's TSS-I/O board. See NamcoTSSIO.h.
+ * Namco's C78 JVS I/O boards. See NamcoTSSIO.h.
  *
- * Memory: 0000-3FFF the program, 6000-6001 the switches (active low), 6002
- * the lamps, 7000-7005 the gun's position counters (X, Y start, Y end: low
- * bytes, then high bytes), 7007 the counters' acknowledge, C000-FB7F RAM.
+ * Memory: 0000-3FFF the program, C000-FB7F RAM, and
+ *   - TSS-I/O: 6000-6001 the switches (active low), 6002 the lamps,
+ *     7000-7005 the gun's position counters (X, Y start, Y end: low bytes,
+ *     then high bytes), 7007 the counters' acknowledge;
+ *   - ASCA-3A: 6000-6003 the switches (active low), 6004-6005 the outputs,
+ *     6006-6007 the rotary encoders' counts since the last read.
  *
  * Ports (MAME's namco_c78_jvs_io and namco_tss_io): 4 the DIP switches and
  * the JVS sense lines (bit 2 out: this board's sense, initialized), 5 the
@@ -37,9 +40,10 @@
 #include "BlockFile.h"
 #include <cstring>
 
-void CNamcoTSSIO::Init(INamcoTSSIOHost *host, const uint8_t *rom, size_t romSize)
+void CNamcoTSSIO::Init(INamcoTSSIOHost *host, Board board, const uint8_t *rom, size_t romSize)
 {
   m_host = host;
+  m_board = board;
   m_rom = rom;
   m_romSize = romSize;
   m_ram.assign(0xFB80 - 0xC000, 0);
@@ -52,6 +56,7 @@ void CNamcoTSSIO::Reset()
   m_rts = false;
   m_senseInit = false;
   m_output = 0;
+  m_ascaOutput = 0;
   m_cpu.Reset();
 }
 
@@ -67,6 +72,27 @@ uint8_t CNamcoTSSIO::Read8(uint16_t addr)
     return addr < m_romSize ? m_rom[addr] : 0xFF;
   if (addr >= 0xC000 && addr < 0xFB80)
     return m_ram[addr - 0xC000];
+  if (m_board == Board::ASCA3A)
+  {
+    // MAME's namco_asca_1_device::in_r, with Panic Park's player 1 bits:
+    // 0 Start 1 (button 2), 1 Enter (button 1), 4 Down, 5 Up, 15 Start 2
+    // (button 3); the coin counters connected
+    switch (addr)
+    {
+    case 0x6000:
+      return uint8_t(~((m_in.start2 << 5) | (m_in.start1 << 4) | (m_in.enter << 3) | (m_in.down << 2) | (m_in.up << 1) | (m_in.test << 0)));
+    case 0x6001:
+      return 0xFF;
+    case 0x6002:
+      return uint8_t(~(m_in.coin << 3));
+    case 0x6003:
+      return uint8_t(~((m_in.coin2 << 3) | 0x03));
+    case 0x6006: case 0x6007:
+      return 0;   // the rotary encoders: not turned
+    default:
+      return 0xFF;
+    }
+  }
   switch (addr)
   {
   case 0x6000:
@@ -93,6 +119,17 @@ void CNamcoTSSIO::Write8(uint16_t addr, uint8_t data)
 {
   if (addr >= 0xC000 && addr < 0xFB80)
     m_ram[addr - 0xC000] = data;
+  else if (m_board == Board::ASCA3A)
+  {
+    if (addr == 0x6004 || addr == 0x6005)
+    {
+      const int shift = (addr - 0x6004) * 8;
+      uint8_t r = 0;   // (the bits reversed, as MAME's)
+      for (int i = 0; i < 8; i++)
+        r |= uint8_t(((data >> i) & 1) << (7 - i));
+      m_ascaOutput = uint16_t(((m_ascaOutput & ~(0xFF << shift)) | (r << shift)) & 0xF8FF);
+    }
+  }
   else if (addr == 0x6002)
     m_output = data;
 }
@@ -131,6 +168,8 @@ void CNamcoTSSIO::SaveState(CBlockFile *file)
   file->Write(&m_rts, sizeof(m_rts));
   file->Write(&m_senseInit, sizeof(m_senseInit));
   file->Write(&m_output, sizeof(m_output));
+  if (m_board == Board::ASCA3A)   // (the TSS-I/O's block as before)
+    file->Write(&m_ascaOutput, sizeof(m_ascaOutput));
 }
 
 void CNamcoTSSIO::LoadState(CBlockFile *file)
@@ -142,4 +181,6 @@ void CNamcoTSSIO::LoadState(CBlockFile *file)
   file->Read(&m_rts, sizeof(m_rts));
   file->Read(&m_senseInit, sizeof(m_senseInit));
   file->Read(&m_output, sizeof(m_output));
+  if (m_board == Board::ASCA3A)
+    file->Read(&m_ascaOutput, sizeof(m_ascaOutput));
 }

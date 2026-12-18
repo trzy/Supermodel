@@ -1612,7 +1612,8 @@ void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::st
     { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc67", "c67.bin", 0x6bd8988e, 0x2000, "c67" },  // TMS320C25 DSPs
     { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc68", "c68.bin", 0xca64550a, 0x8000, "c68" },  // M37450 I/O MCU
     { Game::Stepping::NAMCOS21_WINRUN, Game::PLATFORM_NAMCOS21, "namcoc65", "sys2mcpu.bin", 0xa342a97e, 0x2000, "c65" },  // HD63705 I/O MCU
-    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_tssio", "tssioprog.ic3", 0xedad4538, 0x40000, "tssio" }  // TSS-I/O board's H8/3334
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_tssio", "tssioprog.ic3", 0xedad4538, 0x40000, "tssio" },  // TSS-I/O board's H8/3334
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_asca3a", "asca-3a.ic14", 0x8e9266e5, 0x40000, "asca3a" }  // ASCA-3A I/O board's H8/3334
   };
   for (const auto &d: device_roms)
   {

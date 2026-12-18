@@ -21,10 +21,14 @@
 /*
  * NamcoTSSIO.h
  *
- * Namco's TSS-I/O board (Time Crisis II): a JVS I/O board with an H8/3334
- * running its own program (tssioprog.ic3), a light gun's position counters,
- * switches and lamps. After MAME's bus/jvs/namcoio.cpp (namco_c78_jvs_io and
- * namco_tss_io; BSD-3-Clause).
+ * Namco's C78 JVS I/O boards: an H8/3334 (the C78) running the board's own
+ * program, with switches, lamps and analog inputs. Two of them:
+ *   - the TSS-I/O (Time Crisis II; tssioprog.ic3): a light gun's position
+ *     counters, the pedal;
+ *   - the ASCA-3A (Panic Park; asca-3a.ic14): switches, the analog inputs
+ *     (the H8's ADC), the outputs, two rotary encoders.
+ * After MAME's bus/jvs/namcoio.cpp (namco_c78_jvs_io, namco_tss_io,
+ * namco_asca_1 and namco_asca_3; BSD-3-Clause).
  *
  * The JVS bus is RS-485 at 115200 bit/s: a byte goes from one end to the
  * other when the sender drives the bus (its RTS) and the receiver doesn't.
@@ -51,17 +55,21 @@ class CNamcoTSSIO
 public:
   static constexpr int CLOCK = 14745600;
 
+  enum class Board { TSSIO, ASCA3A };
+
   struct SInputs
   {
-    bool coin = false, test = false, service = false;
+    bool coin = false, coin2 = false, test = false, service = false;
     bool enter = false, up = false, down = false;
-    bool trigger = false, pedal = false;
+    bool start1 = false, start2 = false;              // (ASCA-3A)
+    bool trigger = false, pedal = false;              // (TSS-I/O)
     bool linkRight = false;
     bool offscreen = true;
     uint16_t gunX = 0, gunY = 0;    // the position counters (MAME's tssio scale)
+    uint16_t analog[8] = { 0x200, 0x200, 0x200, 0x200, 0x200, 0x200, 0x200, 0x200 };   // (ASCA-3A) the ADC's 10 bits
   };
 
-  void Init(INamcoTSSIOHost *host, const uint8_t *rom, size_t romSize);
+  void Init(INamcoTSSIOHost *host, Board board, const uint8_t *rom, size_t romSize);
   void Reset();
   void Run(int states) { m_cpu.Run(states); }
   void SetInputs(const SInputs &in) { m_in = in; }
@@ -87,7 +95,7 @@ private:
     void PortWrite(int port, uint8_t data, uint8_t ddr) override { b.PortWrite(port, data, ddr); }
     void SCITransmit(int ch, uint8_t data) override { if (ch == 0 && b.m_rts) b.m_host->JVSFromIO(data); }
     uint8_t SCISync(int, int) override { return 0xFF; }
-    uint16_t ADCInput(int) override { return 0; }
+    uint16_t ADCInput(int ch) override { return (b.m_board == Board::ASCA3A && ch >= 0 && ch < 8) ? b.m_in.analog[ch] : 0; }
   private:
     CNamcoTSSIO &b;
   };
@@ -98,6 +106,7 @@ private:
   void PortWrite(int port, uint8_t data, uint8_t ddr);
 
   INamcoTSSIOHost *m_host = nullptr;
+  Board m_board = Board::TSSIO;
   CChipHost m_chipHost{ *this };
   CH83334 m_cpu;
   const uint8_t *m_rom = nullptr;
@@ -106,6 +115,7 @@ private:
   SInputs m_in;
   bool m_rts = false, m_senseInit = false;
   uint8_t m_output = 0;
+  uint16_t m_ascaOutput = 0;
 };
 
 #endif  // INCLUDED_NAMCOTSSIO_H

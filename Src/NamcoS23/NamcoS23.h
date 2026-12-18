@@ -176,6 +176,7 @@ private:
   std::vector<uint32_t> m_programROM, m_dataROM;
   std::vector<uint8_t> m_subROM, m_c352ROM, m_textureROM, m_tilemapLROM, m_tilemapHROM, m_ioROM;
   std::vector<uint32_t> m_pointROM;
+  std::vector<uint32_t> m_defaultNVRAM;  // the game's NVRAM when cleared (its "nvram" region; else zeros)
 
   // RAM (native 32-bit words)
   std::vector<uint32_t> m_mainRAM, m_sharedRAM, m_nvram, m_textRAM, m_paletteRAM;
