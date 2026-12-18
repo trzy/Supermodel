@@ -111,6 +111,7 @@ private:
     uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
     uint8_t screenFadeR, screenFadeG, screenFadeB, screenFadeFactor, fadeFlags;
     int16_t vpSizeX, vpSizeY, vpOffsetX, vpOffsetY;
+    uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
     float vpFov;
     struct { uint16_t model, model2; int16_t m[9]; int32_t v[3]; float scaling; bool transpose; int32_t lightVector[3]; } model;
     uint16_t direct[28];
@@ -137,6 +138,7 @@ private:
   {
     RenderData rd;
     int vertexCount;
+    int layer;        // drawn by layer first (7 first), then by zkey
     int zkey;
     int index;
     Vertex pv[16];
@@ -197,6 +199,7 @@ private:
   int32_t m_lightVector[3] = {};
   uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_lightPower = 0, m_lightAmbient = 0;
   int16_t m_vpSizeX = 320, m_vpSizeY = 240, m_vpOffsetX = 0, m_vpOffsetY = 0;
+  uint8_t m_vpLayer = 0;   // (not saved: the games set it again before each group of models)
   float m_clipData[24] = {};
   int m_clipDataLine = 0;
   uint16_t m_directBuf[28] = {};

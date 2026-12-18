@@ -109,6 +109,7 @@ void CNamcoS23Poly::Reset()
   m_scaling = 0x4000;
   m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_lightPower = m_lightAmbient = 0;
   m_vpSizeX = 320; m_vpSizeY = 240; m_vpOffsetX = m_vpOffsetY = 0;
+  m_vpLayer = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
   m_clipDataLine = 0;
   m_directBufPos = 0;
@@ -365,6 +366,7 @@ CNamcoS23Poly::RenderEntry *CNamcoS23Poly::NewEntry(int type)
   re->vpSizeY = m_vpSizeY;
   re->vpOffsetX = m_vpOffsetX;
   re->vpOffsetY = m_vpOffsetY;
+  re->layer = m_vpLayer;
   re->vpFov = m_clipData[23];
   return re;
 }
@@ -443,6 +445,12 @@ void CNamcoS23Poly::StateSet(uint16_t type, const uint16_t *param)
     const uint16_t ox = uint16_t(raw & 0xFFF), oy = uint16_t((raw >> 12) & 0xFFF);
     m_vpOffsetX = int16_t(int16_t(ox << 4) >> 4);
     m_vpOffsetY = int16_t(-(int16_t(oy << 4) >> 4));
+    // Word 3's low bits: the layer of what follows, drawn over the higher
+    // layers whatever the depths. Panic Park's attract puts the 3D lettering
+    // ("THE 2 PLAYER GAME IS FULL OF LAUGHS") in layer 0 and the world and
+    // the runners in 7: on the board the letters pass in front of them. TC2
+    // has only 0x0020. MAME reads only the offsets here.
+    m_vpLayer = uint8_t(param[3] & 7);
     break;
   }
   case 0x00C8:
@@ -818,6 +826,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         continue;
       }
       p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, 17);
+      p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
       p.rd.stencil = stencil;
@@ -888,6 +897,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
   minz *= 64.f;
   maxz *= 64.f;
   p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, 16);
+  p.layer = re.layer;
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = (h >> 11) & 1;
@@ -935,6 +945,7 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
       v.y = float(int16_t(src[3]) + 240);
     }
     p.zkey = ZKey(0, 0, 0, polyshift, re.absolutePriority, true, 17);
+    p.layer = re.layer;
     // (MAME: zsort starts at 0 for direct polygons)
     {
       int zsort = 0, pri = re.absolutePriority & 7;
@@ -1237,9 +1248,11 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
   }
   for (int i = 0; i < m_polyCount; i++)
     m_order[i] = &m_polys[i];
-  // far to near; in the order made when equal
+  // back layer to front, then far to near; in the order made when equal
   std::sort(m_order.begin(), m_order.begin() + m_polyCount, [](const Poly *l, const Poly *r)
   {
+    if (l->layer != r->layer)
+      return l->layer > r->layer;
     if (l->zkey != r->zkey)
       return l->zkey > r->zkey;
     return l->index < r->index;
