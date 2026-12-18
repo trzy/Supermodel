@@ -659,7 +659,7 @@ void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
   rd.alphaPen = re.polyAlphaPen;
 }
 
-static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int shiftBit, int32_t depthOffset)
+static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int32_t depthOffset)
 {
   int zsort;
   if (!modelSort)
@@ -680,10 +680,12 @@ static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t
   else
   {
     zsort += depthOffset;
-    if (shiftBit == 17)
-      zsort += (polyshift & (1u << 17)) ? int32_t(polyshift | 0xFFFC0000) : int32_t(polyshift & 0x0001FFFF);
-    else
-      zsort += (polyshift & (1u << 16)) ? int32_t(polyshift | 0xFFFE0000) : int32_t(polyshift & 0x0000FFFF);
+    // An 18-bit signed bias, for immediate polygons too. MAME takes their
+    // sign from bit 16: Panic Park's Space Panic gives a shuttle's engine
+    // 0x112F6, which then pulls it in front of everything, over the disc that
+    // covers it on the board. With bit 17 it is +70390, just behind the
+    // shuttle's body.
+    zsort += (polyshift & (1u << 17)) ? int32_t(polyshift | 0xFFFC0000) : int32_t(polyshift & 0x0001FFFF);
     pri += int((polyshift & 0x1C0000) >> 18);
   }
   if (modelSort)
@@ -842,7 +844,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         if (type & 0x00010000) break;
         continue;
       }
-      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, 17, m_curDepthOffset);
+      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, m_curDepthOffset);
       p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
@@ -904,7 +906,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
     p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
     p.pv[i].p[3] = (p.pv[i].p[3] - p.rd.intensityBase) * w;
   }
-  p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, 16, m_curDepthOffset);
+  p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, m_curDepthOffset);
   p.layer = re.layer;
   p.index = m_polyCount;
   FillCommon(p.rd, re);
@@ -952,7 +954,7 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
       v.x = float(int16_t(src[2]) + 320);
       v.y = float(int16_t(src[3]) + 240);
     }
-    p.zkey = ZKey(0, 0, 0, polyshift, re.absolutePriority, true, 17, m_curDepthOffset);
+    p.zkey = ZKey(0, 0, 0, polyshift, re.absolutePriority, true, m_curDepthOffset);
     p.layer = re.layer;
     // (MAME: zsort starts at 0 for direct polygons)
     {
