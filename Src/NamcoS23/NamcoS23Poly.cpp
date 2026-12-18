@@ -384,6 +384,12 @@ void CNamcoS23Poly::SetClipDataLine(const uint16_t *param)
 void CNamcoS23Poly::StateSet(uint16_t type, const uint16_t *param)
 {
   auto u32At = [param](int i) { return (uint32_t(param[i]) << 16) | param[i + 1]; };
+  // A 0x38-word packet is an immediate polygon whatever its type's bit 0 (a
+  // flag; Panic Park sets it on the last polygon of its bursts, the 11th
+  // point of the "A FUN 1 PLAYER GAME" star's centre). MAME takes it for
+  // the interrupt (0001), so that polygon goes missing there.
+  if (type == 0x0001 && m_buffer[0] == 0x4F38)
+    type = 0x0000;
   switch (type)
   {
   case 0x0000:
