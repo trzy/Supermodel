@@ -37,6 +37,7 @@ Experience your favorite arcade hits from Sega's classic polygon-era. **Supermod
   - [Game-Specific Tips](#game-specific-tips)
   - [ROM Patches](#rom-patches)
   - [System 32](#system-32)
+  - [System 22](#system-22)
   - [PRO-1000](#pro-1000)
 - [Configuration File](#configuration-file)
   - [File Locations on Linux](#file-locations-on-linux)
@@ -70,11 +71,9 @@ Experience your favorite arcade hits from Sega's classic polygon-era. **Supermod
 **Supermodel** emulates Sega's trailblazing series of polygon-based arcade platforms from the 1990's: Model 1, Model 2, and Model 3. Relive state-of-art 3D arcade gaming as it existed from 1992 to 1999. It uses OpenGL,
 [SDL2](https://libsdl.org), and can run on Windows, Linux, and macOS. It also supports network play on low-latency network connections. The source code is freely available under the terms of the [GNU General Public License](Docs/LICENSE.txt).
 
-The aim of the Supermodel project is to develop an emulator that is accurate and playable with quality of life enhancements that do not compromise the original experience. Supermodel began as an emulator for Sega Model 3, which was painstakingly reverse engineered from scratch over *decades*. Since then, Supermodel has grown to encompass the rest of the Model series -- Model 1 and 2 -- based on [MAME's](https://www.mamedev.org/) work. As a bonus, it also emulates two closely related platforms, the Real3D PRO-1000 image generator (upon which Model 3 is based), and Sega System 32, which shares a CPU in common with Model 1.
+The aim of the Supermodel project is to develop an emulator that is accurate and playable with quality of life enhancements that do not compromise the original experience. Supermodel began as an emulator for Sega Model 3, which was painstakingly reverse engineered from scratch over *decades*. Since then, Supermodel has grown to encompass the rest of the Model series -- Model 1 and 2 -- based on [MAME's](https://www.mamedev.org/) work. As a bonus, it also emulates two closely related platforms, the Real3D PRO-1000 image generator (upon which Model 3 is based), and Sega System 32, which shares a CPU in common with Model 1. It also emulates Model 2's rival from Namco, System 22, and its successor, Super System 22.
 
 ## The Hardware
-
-> **TODO (Bart):** Keep the Model 3 story below and add Model 1, Model 2 and System 32. Consider a short table of the platforms, their years and their signature games.
 
 ### Sega System 32
 
@@ -92,11 +91,19 @@ The platform's inaugural game, *Virtua Racing*, became an instant classic and wa
 
 *Virtua Fighter* raised the bar even higher in 1993 and became one of Sega's best-selling arcade games of all time. The polygon era had officially begun!
 
+### Namco System 22
+
+Meanwhile, Sega's rival, Namco, were hard at work on the next generation of their own 3D hardware featuring texture mapping and smooth shading. To accomplish this, they partnered with Evans & Sutherland, a leading American computer graphics company, with deep experience in building systems for flight simulators and motion pictures, including groundbreaking work on *Tron*. 
+
+Progress on *System 22* was rapid and *SimDrive*, a prototype driving game, was demonstrated in 1992 with a limited public run. Namco began work on *Ridge Racer* that year, completing the game in only 8 months and releasing it in October 1993. *Super System 22* followed in 1994 with *Alpine Racer* and went on to feature popular titles like *Time Crisis*, *Air Combat 22*, *Tokyo Wars*, *Prop Cycle*, and more.
+
+Namco set a very high bar for arcade graphics, one that Sega was prepared to meet...
+
 ### Sega Model 2
 
 Locked into a polygonal arms race, Sega recruited the help of GE Aerospace to build a more advanced texture-mapped successor to Model 1. GE Aerospace pioneered real-time 3D graphics as far back as the Apollo program and had a long history developing flight simulators. Via a series of acquisitions and mergers, the group became Real3D, a divison of defense giant Lockheed Martin.
 
-*Model 2* hit arcades in 1994 with the iconic *Daytona USA*, arguably the most recognizable arcade racer of all time with its whimsical blue sky aesthetic, number 41 Hornet with cloud reflections, and distinctive vocal sound track. This was followed with a string of hits such as *Virtua Cop*, *Virtua Fighter 2*, *Sega Rally*, and many more, making Model 2 Sega's best-selling arcade platform of all time.
+*Model 2* hit arcades in early 1994 with the iconic *Daytona USA*, arguably the most recognizable arcade racer of all time with its whimsical blue sky aesthetic, number 41 Hornet with cloud reflections, and distinctive vocal sound track. This was followed with a string of hits such as *Virtua Cop*, *Virtua Fighter 2*, *Sega Rally*, and many more, making Model 2 Sega's best-selling arcade platform of all time.
 
 ### Sega Model 3
 
@@ -128,7 +135,7 @@ Extract the archive to a folder of your choice. It contains:
 
 ### ROM Sets
 
-Supermodel uses MAME-compatible ROM sets. It identifies a game from the checksums of the files inside its ZIP archive, so file names are not important. You must legally possess the ROM images of any game you run. To list every ROM set Supermodel recognizes:
+Supermodel uses MAME-compatible ROM sets. It identifies a game from the checksums of the files inside its ZIP archive, so file names are not important. You must legally possess the ROM images of any game you run. System 22 games also need two device ROMs: see [Device ROMs](#device-roms). To list every ROM set Supermodel recognizes:
 
 ```
 supermodel -list-games
@@ -241,7 +248,7 @@ If you run a macOS binary that was downloaded from the internet or built on a di
 
 ### Network Play
 
-> **TODO (Bart):** New section. The manual has nothing on this. Explain which games link, simulated vs emulated net board, how to form the ring of machines, Model 2 communication board linking, and latency expectations.
+> **TODO (Bart):** New section. The manual has nothing on this. Explain which games link, simulated vs emulated net board, how to form the ring of machines, the Model 1, Model 2 and System 32 communication boards and the System 22 link, frame sync, and latency expectations.
 
 Each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options).
 
@@ -358,13 +365,13 @@ supermodel radr.zip -net -port-in=1970 -port-out=1971
 supermodel radr.zip -net -port-in=1971 -port-out=1970
 ```
 
-To keep the machines' frames in step, set `System32CommFrameSync` in the configuration file (see [Advanced Settings](#advanced-settings)).
+By default, the linked machines wait for each other at each frame. To let them run freely, use `-no-net-frame-sync`.
 
 > **TODO (Bart):** Only *Rad Rally* has been tested linked, as two copies on one PC. *F1 Super Lap*, *OutRunners* and *Stadium Cross* are untested.
 
 #### Video
 
-- **Upscaling:** `UpscaleMode` (`-upscalemode`) filters both the tile layers and the sprites. `0` keeps sharp pixels.
+- **Upscaling:** `UpscaleMode` (`-upscalemode`) filters both the tile layers and the sprites. `0` keeps sharp pixels, and draws each one as a block of equal size at any scale.
 - **Frame rate:** System 32 runs at 60 Hz, so the default refresh rate and `-true-hz` both give the original speed. With `RefreshRate = 57.524`, System 32 games run about 4% slower.
 
 #### Saving
@@ -374,6 +381,75 @@ System 32 games support save states. Each board's EEPROM, where the games keep t
 #### Notes
 
 - **_Jurassic Park_:** the seat's drive board is not emulated. As in MAME, Supermodel patches the game's program so that it runs without one.
+
+> **TODO (Bart):** Add known limitations and the status of each game.
+
+### System 22
+
+> **TODO (Bart):** Introduce Namco's System 22 and Super System 22, why they are here, and how far emulation has come. The notes below are taken from the source and the commit history and need your review.
+
+Namco System 22 and its successor, Super System 22, are Namco's 3D arcade platforms of the mid-1990s. Supermodel emulates both, and their games run like any other game:
+
+```
+supermodel ridgerac.zip
+```
+
+All 40 ROM sets are listed under [Supported Games](#supported-games).
+
+#### Device ROMs
+
+System 22 games also need the internal ROMs of two Namco custom chips. As in MAME, each is in a ZIP archive of its own, which is not part of any game's ROM set:
+
+| ZIP archive | File | Needed by |
+|---|---|---|
+| `namcoc71.zip` | `c71.bin` | All System 22 and Super System 22 games. It is the program of the DSPs, which draw the polygons. Without it, there is no 3D. |
+| `namcoc74.zip` | `c74.bin` | System 22 games. It is the program of the sound MCU. Without it, there is no sound. Super System 22's MCU has no internal ROM. |
+
+Put them in the same folder as the game's ZIP archive. Supermodel also finds the files inside the game's own archive.
+
+#### Controls
+
+System 22 games use the same inputs as the Model games. A few need a note:
+
+- **_Time Crisis_:** a light gun and its foot pedal (`InputGunPedal`). Hold the pedal to leave cover; release it to hide and reload. See [Light Guns](#light-guns).
+- **_Alpine Racer_**, **_Alpine Racer 2_** and **_Alpine Surfer_:** the same controls as *Ski Champ*.
+- **_Tokyo Wars_:** the machine gun and cannon buttons of *Desert Tank*.
+- **_Air Combat 22_** and **_Cyber Commando_:** two analog joysticks.
+
+#### Linked Cabinets
+
+System 22 cabinets link in a ring, through the same options as the other systems: each machine connects to the next, and the last connects back to the first. All the options are under [Network Options](#network-options). For example, two linked copies of *Ridge Racer 2* on one PC:
+
+```
+supermodel ridgera2.zip -net -port-in=1970 -port-out=1971
+supermodel ridgera2.zip -net -port-in=1971 -port-out=1970
+```
+
+Without `-net`, the game runs alone, as a cabinet with no link cable.
+
+> **TODO (Bart):** Only *Ridge Racer 2* is known to work linked. The link is also used by *Rave Racer*, *Ace Driver*, *Tokyo Wars* and *Dirt Dash*, which are untested.
+
+#### Audio
+
+*Cyber Commando*'s cabinet has rear speakers. Its rear channels are mixed into Supermodel's stereo output with the front ones. The other games have only front speakers.
+
+#### Video
+
+- **Upscaling:** `UpscaleMode` has no effect on System 22.
+- **Frame rate:** System 22 runs at 59.904 Hz. The default refresh rate of 60 Hz is very close to it, and `-true-hz` gives the exact rate.
+
+#### Saving
+
+System 22 games support save states. The EEPROM, where the games keep their settings, is saved as NVRAM.
+
+#### Outputs
+
+The games send their lamps and coin counters to [Outputs](#outputs). The names of the lamp bits of the System 22 driving games are not known, so they are sent as raw values.
+
+#### Notes
+
+- **_Alpine Racer 2_:** the camera is offset in parts of the attract mode.
+- **_Time Crisis_:** the original hardware can only show a limited number of sprites on each line, and leaves bands of missing sprites. Supermodel does not emulate this limit.
 
 > **TODO (Bart):** Add known limitations and the status of each game.
 
@@ -511,7 +587,7 @@ Each row is one option or setting, so most entries show both ways to set it. Not
 | `-crtcolors=<n>` | `CRTcolors` | `0` | CRT color emulation:<br>`0` none<br>`1` ARI/D93 (Japanese games)<br>`2` PVM_20M2U/D93<br>`3` BT601_525/D93<br>`4` BT601_525/D65 (US games)<br>`5` BT601_625/D65 (European and Australian games) |
 | `-throttle`<br>`-no-throttle` | `Throttle` | `true` | Lock the frame rate. Unthrottled operation may not work on some systems, because graphics drivers can lock the refresh rate themselves. |
 | `-vsync`<br>`-no-vsync` | `VSync` | `true` | Lock to the vertical refresh rate. |
-| `-true-hz` | `RefreshRate` | `60` | Refresh rate in Hz, with millihertz accuracy. `0` (set by `-true-hz`) selects the original rate of the system: 57.52 Hz on Model 1 and Model 2, 57.524 Hz on Model 3 and PRO-1000, and 60 Hz on System 32. Other values must be from `50` to `120`. Each frame runs one frame of the game, so the rate also sets the speed of the game and its sound. Rates other than 60 Hz can cause judder on 60 Hz displays. |
+| `-true-hz` | `RefreshRate` | `60` | Refresh rate in Hz, with millihertz accuracy. `0` (set by `-true-hz`) selects the original rate of the system: 57.52 Hz on Model 1 and Model 2, 57.524 Hz on Model 3 and PRO-1000, 60 Hz on System 32, and 59.904 Hz on System 22. Other values must be from `50` to `120`. Each frame runs one frame of the game, so the rate also sets the speed of the game and its sound. Rates other than 60 Hz can cause judder on 60 Hz displays. |
 | `-show-fps`<br>`-no-fps` | `ShowFrameRate` | `false` | Show the frame rate in the window title bar. |
 | `-crosshairs=<n>` | `Crosshairs` | `0` | Crosshairs in gun games: `0` none, `1` player 1, `2` player 2, `3` both. |
 | `-crosshair-style=<s>` | `CrosshairStyle` | `vector` | Crosshair style: `vector` or `bmp`. |
@@ -540,9 +616,10 @@ Each row is one option or setting, so most entries show both ways to set it. Not
 
 | Command line | Setting | Default | Description |
 |---|---|---|---|
-| `-net`<br>`-no-net` | `Network` | `false` | Enable the net board. |
-| `-simulate-netboard`<br>`-emulate-netboard` | `SimulateNet` | `true` | Simulate the net board, or emulate it. `-emulate-netboard` requires `-no-threads`. |
-| `-port=<n>`<br>`-port-in=<n>` | `PortIn` | `1970` | TCP port of this machine, for the net board and PRO-1000 host programs. |
+| `-net`<br>`-no-net` | `Network` | `false` | Link machines: the Model 3 net board, the Model 1, Model 2 and System 32 communication boards, and the System 22 link. |
+| `-simulate-netboard`<br>`-emulate-netboard` | `SimulateNet` | `true` | Simulate the net board, or emulate it. `-emulate-netboard` requires `-no-threads`. *Model 3.* |
+| `-net-frame-sync`<br>`-no-net-frame-sync` | `NetFrameSync` | `true` | Linked machines wait for each other at each frame. *Model 1, Model 2, System 32, System 22.* Model 3 always waits. |
+| `-port=<n>`<br>`-port-in=<n>` | `PortIn` | `1970` | TCP port of this machine, for links between machines and PRO-1000 host programs. |
 | `-port-out=<n>` | `PortOut` | `1971` | TCP port of the next machine. |
 | `-address-out=<addr>` | `AddressOut` | `127.0.0.1` | Address of the next machine. |
 
@@ -617,12 +694,9 @@ These settings have no command line option and do not appear in the GUI. They ar
 | — | `ForceFeedbackStrength` | `5` | Drive board force feedback strength. |
 | — | `MaxTexMaps` | `9` | Upper limit on texture maps, also limited by the GPU. *Legacy engine.* |
 | — | `MaxTexMapExtent` | `4` | Upper limit on texture map size, in multiples of 2048, also limited by the GPU. *Legacy engine.* |
-| — | `Model1SoftwareRender`<br>`Model2SoftwareRender` | `false` | Use the software renderer. *Model 1, Model 2.* |
+| — | `SoftwareRendering` | `false` | Draw each frame in software instead of with OpenGL. This is slow, and is meant for debugging: the software renderer is the reference for the OpenGL one. *Model 1, Model 2, System 32, System 22.* |
 | — | `Model1EdgeExpand` | `0.5` | Polygon edge expansion in the renderer. *Model 1.* |
 | — | `Model1CrackFill` | `true` | Fill cracks between polygons in the renderer. *Model 1.* |
-| — | `Model2CommFrameSync` | `false` | Frame synchronization for the communication board. *Model 2.* |
-| — | `System32CommFrameSync` | `false` | Keep linked machines' frames in step: each waits for the others' frames. *System 32.* |
-| — | `System32SoftwareRender` | `false` | Mix each frame in software and show it unfiltered, instead of drawing it on the GPU. *System 32.* |
 | — | `Model1LogIO`<br>`Model2LogIO` | `false` | Log I/O accesses. *Model 1, Model 2.* |
 
 ### Input Mappings
@@ -983,6 +1057,15 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
+<summary><b>Light Gun Pedal</b> (1)</summary>
+
+| Setting | Control | Default |
+|---|---|---|
+| `InputGunPedal` | P1 Gun Pedal | `KEY_D,JOY1_BUTTON3,MOUSE_MIDDLE_BUTTON` |
+
+</details>
+
+<details>
 <summary><b>Flight Game View Buttons</b> (4)</summary>
 
 | Setting | Control | Default |
@@ -1014,7 +1097,7 @@ Input mappings have no command line options and are read only from the `[ Global
 
 > **TODO (Bart):** Add compatibility status and comments. The manual's section 3 (line 143) has a Model 3 matrix to start from. Add a shots-or-status summary at the top if you like.
 
-`Config/Games.xml` defines 220 ROM sets, listed below. Not all of them are playable yet.
+`Config/Games.xml` defines 260 ROM sets, listed below. Not all of them are playable yet.
 
 <details>
 <summary><b>Sega Model 1</b> (10)</summary>
@@ -1268,6 +1351,54 @@ Input mappings have no command line options and are read only from the `[ Global
 </details>
 
 <details>
+<summary><b>Namco System 22</b> (40)</summary>
+
+| ROM set | Title | Version | Year | Hardware |
+|---|---|---|---|---|
+| `ridgerac` | Ridge Racer | World, RR2 Ver.B | 1993 | System 22 |
+| `ridgeraca` | Ridge Racer | World, RR2 | 1993 | System 22 |
+| `ridgeracb` | Ridge Racer | US, RR3 Ver.B | 1993 | System 22 |
+| `ridgeracc` | Ridge Racer | US, RR3 | 1993 | System 22 |
+| `ridgeracj` | Ridge Racer | Japan, RR1 | 1993 | System 22 |
+| `ridgera2` | Ridge Racer 2 | World, RRS2 | 1994 | System 22 |
+| `ridgera2j` | Ridge Racer 2 | Japan, RRS1 Ver.B | 1994 | System 22 |
+| `ridgera2ja` | Ridge Racer 2 | Japan, RRS1 | 1994 | System 22 |
+| `ridgera28` | Ridge Racer 2 | World, RRS8 | 1994 | System 22 |
+| `acedrive` | Ace Driver | World, AD2 | 1994 | System 22 |
+| `victlap` | Ace Driver: Victory Lap | World, ADV2 Ver.B | 1996 | System 22 |
+| `victlapa` | Ace Driver: Victory Lap | World, ADV2 | 1996 | System 22 |
+| `victlapj` | Ace Driver: Victory Lap | Japan, ADV1 Ver.C | 1996 | System 22 |
+| `cybrcomm` | Cyber Commando | Rev. CY1, Japan | 1994 | System 22 |
+| `raverace` | Rave Racer | World, RV2 Ver.B | 1995 | System 22 |
+| `raveracej` | Rave Racer | Japan, RV1 Ver.B | 1995 | System 22 |
+| `raveraceja` | Rave Racer | Japan, RV1 | 1995 | System 22 |
+| `cybrcycc` | Cyber Cycles | World, CB2 Ver.C | 1995 | Super System 22 |
+| `cybrcyccj` | Cyber Cycles | Japan, CB1 Ver.C | 1995 | Super System 22 |
+| `dirtdash` | Dirt Dash | World, DT2 Ver.C | 1995 | Super System 22 |
+| `dirtdasha` | Dirt Dash | World, DT2 Ver.A | 1995 | Super System 22 |
+| `dirtdashb` | Dirt Dash | World, DT2 Ver.B | 1995 | Super System 22 |
+| `dirtdashj` | Dirt Dash | Japan, DT1 Ver.A | 1995 | Super System 22 |
+| `aquajet` | Aqua Jet | World, AJ2 Ver.B | 1996 | Super System 22 |
+| `tokyowar` | Tokyo Wars | World, TW2 Ver.A | 1996 | Super System 22 |
+| `tokyowarj` | Tokyo Wars | Japan, TW1 Ver.A | 1996 | Super System 22 |
+| `airco22b` | Air Combat 22 | Japan, ACS1 Ver.B | 1995 | Super System 22 |
+| `alpinerd` | Alpine Racer | World, AR2 Ver.D | 1994 | Super System 22 |
+| `alpinerc` | Alpine Racer | World, AR2 Ver.C | 1994 | Super System 22 |
+| `alpinerjc` | Alpine Racer | Japan, AR1 Ver.C | 1994 | Super System 22 |
+| `alpinr2b` | Alpine Racer 2 | World, ARS2 Ver.B | 1996 | Super System 22 |
+| `alpinr2a` | Alpine Racer 2 | World, ARS2 Ver.A | 1996 | Super System 22 |
+| `alpines` | Alpine Surfer | World, AF2 Ver.A | 1996 | Super System 22 |
+| `timecris` | Time Crisis | World, TS2 Ver.B | 1996 | Super System 22 |
+| `timecrisa` | Time Crisis | World, TS2 Ver.A | 1996 | Super System 22 |
+| `timecrisj` | Time Crisis | Japan, TS1 Ver.B | 1996 | Super System 22 |
+| `adillor` | Armadillo Racing | World, AM2 Ver.A | 1997 | Super System 22 |
+| `adillorj` | Armadillo Racing | Japan, AM1 Ver.A | 1997 | Super System 22 |
+| `propcycl` | Prop Cycle | World, PR2 Ver.A | 1996 | Super System 22 |
+| `propcyclj` | Prop Cycle | Japan, PR1 Ver.A | 1996 | Super System 22 |
+
+</details>
+
+<details>
 <summary><b>Real3D PRO-1000</b> (1)</summary>
 
 | ROM set | Title | Version | Year | Hardware |
@@ -1280,17 +1411,19 @@ Input mappings have no command line options and are read only from the `[ Global
 
 ### Windows
 
-The preferred method is GCC and [MSYS2](https://msys2.org). After installing MSYS2, open the MSYS2 shell and install the dependencies:
+The preferred method is GCC and [MSYS2](https://msys2.org), in its UCRT64 environment. MSYS2 no longer builds SDL2_net for the older MINGW64 environment. After installing MSYS2, open the **MSYS2 UCRT64** shell and install the dependencies:
 
 ```
-pacman -S mingw64/mingw-w64-x86_64-gcc
-pacman -S mingw64/mingw-w64-x86_64-make
-pacman -S mingw64/mingw-w64-x86_64-SDL2
-pacman -S mingw64/mingw-w64-x86_64-SDL2_net
+pacman -S ucrt64/mingw-w64-ucrt-x86_64-gcc
+pacman -S ucrt64/mingw-w64-ucrt-x86_64-make
+pacman -S ucrt64/mingw-w64-ucrt-x86_64-SDL2
+pacman -S ucrt64/mingw-w64-ucrt-x86_64-sdl2-net
 pacman -S mingw32/mingw-w64-i686-gcc
 ```
 
-You can then use either the MSYS2 shell or the Windows Command Prompt, as long as `gcc` and `mingw32-make` are in your path. In MSYS2 they are in `/mingw64/bin`. For the Command Prompt, assuming the default MSYS2 location, add `C:\msys64\mingw64\bin` to your `PATH`.
+You can then use either the MSYS2 UCRT64 shell or the Windows Command Prompt, as long as `gcc` and `mingw32-make` are in your path. In MSYS2 they are in `/ucrt64/bin`. For the Command Prompt, assuming the default MSYS2 location, add `C:\msys64\ucrt64\bin` to your `PATH`.
+
+> **TODO (Bart):** From the Command Prompt, `Makefiles/Makefile.Win32` still looks for SDL2 in `\msys64\mingw64`. It needs to look in `\msys64\ucrt64` before this works.
 
 To build Supermodel:
 
@@ -1424,10 +1557,10 @@ We lost our web hosting and have no backup of the recent forum. For now, please 
 
 ## Acknowledgments
 
-> **TODO (Bart):** Migrate the thank-you list from `Docs/README.txt` section 15 (line 2115) and add recent contributors. Until the third-party notices move to their own file, keep them in the manual, because 59 source files point there.
+> **TODO (Bart):** Migrate the thank-you list from `Docs/README.txt` section 15 (line 2115) and add recent contributors, among them Ian for Namco System 22. Until the third-party notices move to their own file, keep them in the manual, because 59 source files point there.
 
 ## License
 
 Supermodel is distributed under the terms of the [GNU General Public License](Docs/LICENSE.txt), version 3 or later.
 
-Parts of it, mainly the Sega Model 1 and Model 2 support, are based on code from [MAME](https://www.mamedev.org) by Aaron Giles, Andreas Naive, Angelo Salese, Ariane Fugmann, David Haywood, ElSemi, Ernesto Corvi, Farfetch'd, Matthew Daniels, Miguel Angel Horna, Morten Shearman Kirkegaard, Olivier Galibert, Peter Wilhelmsen, R. Belmont, Robbbert, Samuel Neves, smf and Ville Linde. Their code was made available under the BSD 3-Clause License: the full notice is in the Acknowledgments section of [Docs/README.txt](Docs/README.txt).
+Parts of it, mainly the Sega Model 1, Model 2, System 32 and Namco System 22 support, are based on code from [MAME](https://www.mamedev.org) by Aaron Giles, Andreas Naive, Angelo Salese, Ariane Fugmann, David Haywood, ElSemi, Ernesto Corvi, Farfetch'd, Karl Stenerud, Matthew Daniels, Miguel Angel Horna, Morten Shearman Kirkegaard, Olivier Galibert, Peter Wilhelmsen, R. Belmont, Robbbert, Samuel Neves, smf, Tony La Porta and Ville Linde. Their code was made available under the BSD 3-Clause License: the full notice is in the Acknowledgments section of [Docs/README.txt](Docs/README.txt).
