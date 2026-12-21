@@ -1402,6 +1402,23 @@ void CNamcoS23::SaveState(CBlockFile *SaveState)
     m_fca.SaveState(SaveState);
   m_c352.SaveState(SaveState, "Namco System 23 C352");
   m_poly.SaveState(SaveState);
+  // The memories the games fill once, at the start of a race: without the
+  // C412's SRAM (the stencil) 500 GP's marshal on the pit wall is all holes
+  SaveState->NewBlock("Namco System 23 C412 C417 C421", __FILE__);
+  SaveState->Write(m_c417RAM.data(), uint32_t(m_c417RAM.size() * 2));
+  SaveState->Write(m_c412SDRAMA.data(), uint32_t(m_c412SDRAMA.size() * 2));
+  SaveState->Write(m_c412SDRAMB.data(), uint32_t(m_c412SDRAMB.size() * 2));
+  SaveState->Write(m_c412SRAM.data(), uint32_t(m_c412SRAM.size() * 2));
+  SaveState->Write(m_c412PCZ.data(), uint32_t(m_c412PCZ.size() * 2));
+  SaveState->Write(m_c421DRAMA.data(), uint32_t(m_c421DRAMA.size() * 2));
+  SaveState->Write(m_c421DRAMB.data(), uint32_t(m_c421DRAMB.size() * 2));
+  SaveState->Write(m_c421SRAM.data(), uint32_t(m_c421SRAM.size() * 2));
+  SaveState->Write(&m_c412Addr, sizeof(m_c412Addr));
+  SaveState->Write(&m_c421Addr, sizeof(m_c421Addr));
+  SaveState->Write(&m_c417Addr, sizeof(m_c417Addr));
+  SaveState->Write(&m_c417PointAddr, sizeof(m_c417PointAddr));
+  SaveState->Write(&m_c417TestMode, sizeof(m_c417TestMode));
+  SaveState->Write(&m_c412Status, sizeof(m_c412Status));
 }
 
 void CNamcoS23::LoadState(CBlockFile *SaveState)
@@ -1447,6 +1464,24 @@ void CNamcoS23::LoadState(CBlockFile *SaveState)
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
+  // (not in older save states)
+  if (SaveState->FindBlock("Namco System 23 C412 C417 C421") == Result::OKAY)
+  {
+    SaveState->Read(m_c417RAM.data(), uint32_t(m_c417RAM.size() * 2));
+    SaveState->Read(m_c412SDRAMA.data(), uint32_t(m_c412SDRAMA.size() * 2));
+    SaveState->Read(m_c412SDRAMB.data(), uint32_t(m_c412SDRAMB.size() * 2));
+    SaveState->Read(m_c412SRAM.data(), uint32_t(m_c412SRAM.size() * 2));
+    SaveState->Read(m_c412PCZ.data(), uint32_t(m_c412PCZ.size() * 2));
+    SaveState->Read(m_c421DRAMA.data(), uint32_t(m_c421DRAMA.size() * 2));
+    SaveState->Read(m_c421DRAMB.data(), uint32_t(m_c421DRAMB.size() * 2));
+    SaveState->Read(m_c421SRAM.data(), uint32_t(m_c421SRAM.size() * 2));
+    SaveState->Read(&m_c412Addr, sizeof(m_c412Addr));
+    SaveState->Read(&m_c421Addr, sizeof(m_c421Addr));
+    SaveState->Read(&m_c417Addr, sizeof(m_c417Addr));
+    SaveState->Read(&m_c417PointAddr, sizeof(m_c417PointAddr));
+    SaveState->Read(&m_c417TestMode, sizeof(m_c417TestMode));
+    SaveState->Read(&m_c412Status, sizeof(m_c412Status));
+  }
   UpdateIRQs();
 }
 
