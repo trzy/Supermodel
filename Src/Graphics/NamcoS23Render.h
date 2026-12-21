@@ -66,6 +66,7 @@ public:
     size_t textileSize = 0;
     const std::vector<uint32_t> *tilemap = nullptr;   // CNamcoS23Poly::GPUTilemap (doesn't change)
     uint32_t tileIdMask = 0;
+    const uint16_t *gamma = nullptr;          // the C404's gamma RAM: red, green, blue, 0x100 each (the low byte)
   };
 
   // Draws the software image (640 x 480, 0x00RRGGBB)
@@ -107,6 +108,7 @@ private:
   void BeginDraw(bool wide);
   void EndDraw();
   void DrawImage(const uint32_t *image, bool blend);
+  void ApplyGamma(const uint16_t *gamma);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
@@ -135,6 +137,12 @@ private:
   const uint8_t *m_textileSource = nullptr;   // (uploaded once: the ROMs don't change)
   const std::vector<uint32_t> *m_tilemapSource = nullptr;
   size_t m_textileSize = 0;
+
+  // The C404's gamma, last: the picture copied to a texture and drawn back
+  // through the table (256 x 1, RGB)
+  GLSLShader m_gammaShader;
+  GLuint m_gammaTable = 0, m_gammaCopy = 0;
+  int m_gammaCopyW = 0, m_gammaCopyH = 0;
 };
 
 #endif  // INCLUDED_NAMCOS23RENDER_H

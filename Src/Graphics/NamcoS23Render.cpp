@@ -66,6 +66,24 @@ void main(void)
 }
 )glsl";
 
+// The C404's gamma: the picture drawn (copied to a texture, from the
+// viewport's corner) through the table
+static const char s_gammaFragmentShader[] = R"glsl(
+#version 410 core
+
+uniform sampler2D picture;
+uniform sampler2D table;      // 256 x 1: the red, green and blue tables
+uniform ivec2 origin;         // the viewport's corner in the frame buffer
+
+out vec4 fragColor;
+
+void main(void)
+{
+  ivec3 i = ivec3(texelFetch(picture, ivec2(gl_FragCoord.xy) - origin, 0).rgb * 255.0 + 0.5);
+  fragColor = vec4(texelFetch(table, ivec2(i.r, 0), 0).r, texelFetch(table, ivec2(i.g, 0), 0).g, texelFetch(table, ivec2(i.b, 0), 0).b, 1.0);
+}
+)glsl";
+
 /*
  * The polygons: triangles, corners in native screen coordinates. The
  * fragment shader works out the native pixel it's in for the viewport's clip
@@ -383,7 +401,75 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
   // the text layer
   if (frame.textLayer)
     DrawImage(frame.textLayer, true);
+  if (frame.gamma)
+    ApplyGamma(frame.gamma);
   EndDraw();
+}
+
+// The C404 maps the mixed picture (the 3D, the text and the background)
+// through its gamma RAM, as MAME's screen update does. Time Crisis II's table
+// lifts the dark colours (1 -> 0x21, 0x38 -> 0x84, 0xFF -> 0xFE), and
+// captures of the board match it: a 1440 x 1080 capture of Stage 1's
+// opening scene follows the table from the dark grey up (green within a few
+// steps from 0x20). Another capture, with its black level lower (by about
+// 0x3C, the darkest steps cut to black), looked like no table at all.
+void CNamcoS23Render::ApplyGamma(const uint16_t *gamma)
+{
+  if (!m_gammaTable)
+  {
+    if (!m_gammaShader.LoadShaders(s_imageVertexShader, s_gammaFragmentShader))
+    {
+      ErrorLog("Namco System 23 renderer: unable to compile the gamma shaders.");
+      return;
+    }
+    glGenTextures(1, &m_gammaTable);
+    glBindTexture(GL_TEXTURE_2D, m_gammaTable);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glGenTextures(1, &m_gammaCopy);
+  }
+  uint8_t table[256 * 4];
+  for (int i = 0; i < 256; i++)
+  {
+    table[4 * i + 0] = uint8_t(gamma[i]);
+    table[4 * i + 1] = uint8_t(gamma[0x100 + i]);
+    table[4 * i + 2] = uint8_t(gamma[0x200 + i]);
+    table[4 * i + 3] = 0xFF;
+  }
+  glActiveTexture(GL_TEXTURE1);
+  glBindTexture(GL_TEXTURE_2D, m_gammaTable);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, table);
+
+  // the area drawn: with wide screen the whole width
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_gammaCopy);
+  if (m_gammaCopyW != m_wideW || m_gammaCopyH != int(m_yPixels))
+  {
+    m_gammaCopyW = m_wideW;
+    m_gammaCopyH = int(m_yPixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, m_gammaCopyW, m_gammaCopyH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  }
+  glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
+
+  glDisable(GL_BLEND);
+  glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
+  m_gammaShader.EnableShader();
+  glUniform1i(m_gammaShader.GetUniformLocation("picture"), 0);
+  glUniform1i(m_gammaShader.GetUniformLocation("table"), 1);
+  glUniform2i(m_gammaShader.GetUniformLocation("origin"), m_wideX, int(m_yOffset));
+  glBindVertexArray(m_imageVAO);
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+  glBindVertexArray(0);
+  m_gammaShader.DisableShader();
+  glActiveTexture(GL_TEXTURE1);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
 }
 
 bool CNamcoS23Render::InitGPU()
@@ -463,7 +549,7 @@ CNamcoS23Render::~CNamcoS23Render()
 {
   if (m_texture)
     glDeleteTextures(1, &m_texture);
-  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil })
+  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_gammaTable, m_gammaCopy })
     if (tex)
       glDeleteTextures(1, &tex);
   if (m_polyVBO)

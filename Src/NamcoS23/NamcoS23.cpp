@@ -1248,11 +1248,14 @@ void CNamcoS23::MakeImage()
     }
   }
 
-  // The C404's gamma RAM (06A08200-06A087FF) isn't applied to the output.
-  // Time Crisis II loads a curve that lifts dark values a lot (1 -> 0x21),
-  // and captures of a real board show none of that: near-black polygons
-  // and backgrounds stay black, and its levels match the unmapped colours
-  // (MAME applies the table, and lifts them).
+  // The C404's gamma RAM (06A08200-06A087FF), last, over everything (MAME's
+  // screen update; see CNamcoS23Render::ApplyGamma, which does it on the GPU)
+  if (!gpu)
+  {
+    const uint16_t *gamma = &c404[0x100];
+    for (uint32_t &p : m_image)
+      p = uint32_t((uint8_t(gamma[(p >> 16) & 0xFF]) << 16) | (uint8_t(gamma[0x100 + ((p >> 8) & 0xFF)]) << 8) | uint8_t(gamma[0x200 + (p & 0xFF)]));
+  }
 }
 
 void CNamcoS23::WriteDump()
@@ -1320,6 +1323,7 @@ void CNamcoS23::RenderFrame(void)
       frame.textileSize = m_textureROM.size();
       frame.tilemap = &m_poly.GPUTilemap();
       frame.tileIdMask = m_poly.TileIdMask();
+      frame.gamma = &m_c404[0x100];
       m_render->DrawFrame(frame);
     }
     if (m_superAA)
@@ -1404,6 +1408,7 @@ void CNamcoS23::SaveState(CBlockFile *SaveState)
     m_fca.SaveState(SaveState);
   m_c352.SaveState(SaveState, "Namco System 23 C352");
   m_poly.SaveState(SaveState);
+
   // The memories the games fill once, at the start of a race: without the
   // C412's SRAM (the stencil) 500 GP's marshal on the pit wall is all holes
   SaveState->NewBlock("Namco System 23 C412 C417 C421", __FILE__);
@@ -1466,6 +1471,7 @@ void CNamcoS23::LoadState(CBlockFile *SaveState)
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
+
   // (not in older save states)
   if (SaveState->FindBlock("Namco System 23 C412 C417 C421") == Result::OKAY)
   {
