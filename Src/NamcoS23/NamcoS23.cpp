@@ -1523,6 +1523,10 @@ void CNamcoS23::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, 
   else
   {
     m_render->SetWideScreen(m_config["WideScreen"].ValueAsDefault<bool>(false));
+    // Transparency: 0 Original, 1 Moire. Blend (2) is Original: the half
+    // blend covers every other pixel, so overlapping pieces (500 GP's bike
+    // shadows) must not darken each other
+    m_render->SetNativeCheckerboard(m_config["Transparency"].ValueAsDefault<int>(0) == 1);
   }
 }
 

@@ -1109,30 +1109,29 @@ void CNamcoS23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double 
       b = ((b * rd.fadeFactor) + (rd.fadeB * rd.fadeFactorInv)) >> 8;
     }
     const bool alphaHere = polyAlpha && (rd.alphaEnabled || pen == rd.alphaPen);
-    if (alphaHere || rd.blend)
+    if (alphaHere)
     {
       const uint32_t d = dest[vx];
       const int32_t dr = (d >> 16) & 0xFF, dg = (d >> 8) & 0xFF, db = d & 0xFF;
-      if (alphaHere)
-      {
-        r = ((r * rd.alpha) + (dr * rd.alphaInv)) >> 8;
-        g = ((g * rd.alpha) + (dg * rd.alphaInv)) >> 8;
-        b = ((b * rd.alpha) + (db * rd.alphaInv)) >> 8;
-      }
-      else
-      {
-        r = (r + dr) >> 1;
-        g = (g + dg) >> 1;
-        b = (b + db) >> 1;
-      }
+      r = ((r * rd.alpha) + (dr * rd.alphaInv)) >> 8;
+      g = ((g * rd.alpha) + (dg * rd.alphaInv)) >> 8;
+      b = ((b * rd.alpha) + (db * rd.alphaInv)) >> 8;
+    }
+    else if (rd.blend && ((vx ^ y) & 1) != 0)
+    {
+      // The half blend is a checkerboard: the polygon covers every other
+      // pixel and leaves the rest. Overlapping pieces cover the same pixels,
+      // so 500 GP's bike shadows (a dozen pieces) stay one shade; blending
+      // them darkened every overlap. Seen on the board.
+      continue;
     }
     dest[vx] = uint32_t((r << 16) | (g << 8) | b);
   }
 }
 
 // A triangle with its 4 parameters linear in screen space, sampled at pixel
-// centres; the scissor is MAME's (0-639, 0-479) in raster coordinates. The
-// setup is in double: the vertices are inside the clip rectangle by now, but
+// centres; the scissor is the screen. The
+// setup is in double: the vertices are inside the clip window by now, but
 // a sliver's gradients still need the precision.
 void CNamcoS23Poly::DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b, const Vertex &c)
 {

@@ -1675,12 +1675,13 @@ Util::Config::Node DefaultConfig()
   // only 2B has the low level one (2A/2C are always simulated)
   config.Set("HighLevelGeometrizer", true, "Core");
   config["HighLevelGeometrizer"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
-  // CModel1, CModel2: how translucent polygons (Model 1 moire, Model 2
-  // checkerboard) are drawn: every other pixel (1x1), every other pixel of
-  // the native grid (scaled with the resolution), or blended 50%
+  // CModel1, CModel2, CNamcoS23: how translucent polygons (Model 1 moire,
+  // Model 2 checkerboard, System 23 half blend) are drawn: every other pixel
+  // (1x1), every other pixel of the native grid (scaled with the resolution),
+  // or blended 50% (System 23: as Original)
   config.Set("Transparency", 0, "Video", 0, 0, { 0,1,2 });
   SetLabels("Transparency", { "Original", "Moire", "Blend" });
-  config["Transparency"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
+  config["Transparency"].GetValue()->GetValueRange()->SetNote("Model 1/2, Namco System 23 (Blend: as Original)");
   config.Set<std::string>("ROMDirectory", FileSystemPath::GetPath(FileSystemPath::ROMs), "Core", "", ""); // where the GUI looks for <romset>.zip
   // 2D and 3D graphics engines
 #ifndef SUPERMODEL_OSX
@@ -2099,9 +2100,10 @@ static void Help(void)
   puts("  -stretch                Fit viewport to resolution, ignoring aspect ratio");
   puts("  -upscalemode=<n>        2D layer upscaling filter mode (range 0-3)");
   puts("  -crtcolors=<n>          CRT color emulation (range 0-5)");
-  puts("  -transparency=<n>       Model 1/2 translucent polygons: 0=original (1x1 pixel");
-  puts("                          checkerboard) [Default], 1=moire (native pixel");
-  puts("                          checkerboard, scaled), 2=blend");
+  puts("  -transparency=<n>       Model 1/2, System 23 translucent polygons: 0=original");
+  puts("                          (1x1 pixel checkerboard) [Default], 1=moire (native");
+  puts("                          pixel checkerboard, scaled), 2=blend (System 23:");
+  puts("                          original)");
   puts("  -no-throttle            Disable frame rate lock");
   puts("  -vsync                  Lock to vertical refresh rate [Default]");
   puts("  -no-vsync               Do not lock to vertical refresh rate");

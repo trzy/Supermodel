@@ -109,6 +109,7 @@ uniform usampler2D stencil;   // 512 a row
 uniform uint textileSize;
 uniform uint tileIdMask;
 uniform vec4 area;            // the frame buffer's x, y, width, height of the 640 x 480 picture
+uniform bool nativeChecker;   // the half blend's checkerboard: on the native pixels, else on the output's
 
 noperspective in vec4 fsP;
 flat in vec3  fsBase;
@@ -189,13 +190,22 @@ void main(void)
   if (f != 0xFF)
     c = (c * f + ivec3(int((d2 >> 8) & 0xFFu), int((d2 >> 16) & 0xFFu), int((d2 >> 24) & 0xFFu)) * (0x100 - f)) >> 8;
 
-  // alpha (the poly alpha; the alpha pen), or the half blend
+  // alpha (the poly alpha; the alpha pen), or the half blend: a checkerboard
+  // of the native pixels, the polygon on every other one
   int alpha = int(fsData.w & 0xFFu);
   float a = 1.0;
   if (alpha != 0xFF && ((d0 & (1u << 27)) != 0u || pen == (d1 >> 24)))
     a = float(alpha) / 256.0;
   else if ((d0 & (1u << 28)) != 0u)
-    a = 0.5;
+  {
+    // on the native 640x480 grid, scaled with the resolution (Moire), or on
+    // the output's pixels from the picture's top left (Original; at 640x480
+    // the same)
+    ivec2 c = nativeChecker ? ivec2(floor(n))
+                            : ivec2(int(floor(gl_FragCoord.x - area.x)), int(area.w) - 1 - int(floor(gl_FragCoord.y - area.y)));
+    if (((c.x ^ c.y) & 1) != 0)
+      discard;
+  }
   fragColor = vec4(vec3(c) / 255.0, a);
 }
 )glsl";
@@ -352,6 +362,7 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
     glUniform1ui(m_polyShader.GetUniformLocation("textileSize"), GLuint(frame.textileSize));
     glUniform1ui(m_polyShader.GetUniformLocation("tileIdMask"), GLuint(frame.tileIdMask));
     glUniform4f(m_polyShader.GetUniformLocation("area"), float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
+    glUniform1i(m_polyShader.GetUniformLocation("nativeChecker"), m_nativeChecker ? 1 : 0);
     // with wide screen the viewport is the whole width, and the 4:3 area is
     // m_xOffset - m_wideX into it, m_xPixels wide
     const float x43 = float(int(m_xOffset) - m_wideX);

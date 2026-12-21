@@ -85,6 +85,13 @@ public:
   void SetWideScreen(bool wideScreen) { m_wideScreen = wideScreen; }
   float WideExtension() const { return (m_wideScreen && m_xPixels) ? float(m_xOffset) * float(WIDTH) / float(m_xPixels) : 0.0f; }
 
+  // The half blend's checkerboard (the Transparency setting, as Model 1's):
+  // every other pixel of the output, a 1x1 pixel checkerboard at any
+  // resolution (Original), or every other pixel of the native 640x480 grid,
+  // scaled with the resolution (Moire). The GPU renderer only: the software
+  // one draws at 640x480, where the two are the same.
+  void SetNativeCheckerboard(bool native) { m_nativeChecker = native; }
+
   // IRender2D
   Result Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode) override;
   void BeginFrame(void) override {}
@@ -104,6 +111,7 @@ private:
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
   bool m_wideScreen = false;
+  bool m_nativeChecker = false;
   // The area of the window drawn in this frame: x, width (with wide screen
   // the whole width, else the 4:3 area)
   int m_wideX = 0, m_wideW = 0;
