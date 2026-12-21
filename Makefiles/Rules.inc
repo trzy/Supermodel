@@ -142,6 +142,7 @@ SRC_FILES = \
 	Src/NamcoS21/NamcoS21WinRun.cpp \
 	Src/NamcoS23/NamcoS23.cpp \
 	Src/NamcoS23/NamcoS23Poly.cpp \
+	Src/NamcoS23/NamcoFCA1.cpp \
 	Src/NamcoS23/NamcoTSSIO.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \

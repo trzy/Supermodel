@@ -377,6 +377,9 @@
     <ClCompile Include="..\Src\NamcoS23\NamcoS23Poly.cpp">
       <Filter>Source Files\NamcoS23</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\NamcoS23\NamcoFCA1.cpp">
+      <Filter>Source Files\NamcoS23</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\NamcoS23\NamcoTSSIO.cpp">
       <Filter>Source Files\NamcoS23</Filter>
     </ClCompile>
@@ -926,6 +929,9 @@
       <Filter>Header Files\NamcoS23</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\NamcoS23\NamcoS23Poly.h">
+      <Filter>Header Files\NamcoS23</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\NamcoS23\NamcoFCA1.h">
       <Filter>Header Files\NamcoS23</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\NamcoS23\NamcoTSSIO.h">

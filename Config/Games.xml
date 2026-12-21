@@ -14965,4 +14965,63 @@
       </region>
     </roms>
   </game>
+  <game name="500gp">
+    <identity>
+      <title>500 GP</title>
+      <version>US, 5GP3 Ver. C</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="shiftupdown" />
+        <input type="viewchange" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="5gp3verc.2" crc32="0xE2D43468" size="0x200000" />
+        <file offset="1" name="5gp3verc.1" crc32="0xF6EFC94A" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="5gp3verc.3" crc32="0xB323ABDF" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="5gp1mtah.2j" crc32="0x246E4B7A" size="0x800000" />
+        <file offset="1" name="5gp1mtal.2h" crc32="0x1BB00C7B" size="0x800000" />
+        <file offset="0x1000000" name="5gp1mtbh.2m" crc32="0x352360E8" size="0x800000" />
+        <file offset="0x1000001" name="5gp1mtbl.2f" crc32="0x66640606" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="5gp1cgll.4m" crc32="0x0CC5BF35" size="0x800000" />
+        <file offset="0x800000" name="5gp1cglm.4k" crc32="0x31557D48" size="0x800000" />
+        <file offset="0x1000000" name="5gp1cgum.4j" crc32="0x0265B701" size="0x800000" />
+        <file offset="0x1800000" name="5gp1cguu.4f" crc32="0xC411163B" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="5gp1ccrl.7f" crc32="0xE7C77E1F" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="5gp1ccrh.7e" crc32="0xB2EBA764" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="5gp1pt0h.7a" crc32="0x5746A8CD" size="0x400000" />
+        <file offset="2" name="5gp1pt0l.7c" crc32="0xA0ECE0A1" size="0x400000" />
+        <file offset="0x800000" name="5gp1pt1h.5a" crc32="0xB1FEB5DF" size="0x400000" />
+        <file offset="0x800002" name="5gp1pt1l.5c" crc32="0x80B25AD2" size="0x400000" />
+        <file offset="0x1000000" name="5gp1pt2h.4a" crc32="0x9A693771" size="0x400000" />
+        <file offset="0x1000002" name="5gp1pt2l.4c" crc32="0x9289DBEB" size="0x400000" />
+        <file offset="0x1800000" name="5gp1pt3h.3a" crc32="0x26EAA400" size="0x400000" />
+        <file offset="0x1800002" name="5gp1pt3l.3c" crc32="0x480B120D" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="5gp1wavel.2c" crc32="0xAA634CC2" size="0x800000" />
+        <file offset="0x800000" name="5gp1waveh.2a" crc32="0x1E3523E8" size="0x800000" />
+      </region>
+    </roms>
+  </game>
 </games>

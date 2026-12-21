@@ -337,7 +337,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   };
   std::map<std::string, Game::Stepping> namcos23_steppings
   {
-    { "",         Game::Stepping::NAMCOS23 }
+    { "",         Game::Stepping::NAMCOS23 },
+    { "Super 23", Game::Stepping::NAMCOS23_SUPER }
   };
   std::map<std::string, Game::Stepping> model2_steppings
   {
@@ -361,7 +362,7 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
              namcos23 ? "Namco System 23" : namcos21 ? "Namco System 21" : namcosystem22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             model1 || namcos23 ? "none" : namcos21 ? "none or Winning Run" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             model1 ? "none" : namcos23 ? "none or Super 23" : namcos21 ? "none or Winning Run" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;

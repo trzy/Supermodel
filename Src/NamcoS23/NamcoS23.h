@@ -37,6 +37,7 @@
 #include "Sound/C352.h"
 #include "NamcoS23/NamcoS23Poly.h"
 #include "NamcoS23/NamcoTSSIO.h"
+#include "NamcoS23/NamcoFCA1.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
 #include <cstdint>
@@ -155,6 +156,9 @@ private:
   CIOHost m_ioHost{ *this };
   CNamcoTSSIO m_io;
   bool m_ioPresent = false;
+  CNamcoFCA1 m_fca;           // (in place of m_io)
+  bool m_fcaPresent = false;
+  void UpdateFCA1Inputs();
   bool m_jvsLog = false;      // TEMP: SUPERMODEL_NAMCOS23_JVSLOG
   double m_ioOwed = 0;
   bool m_testSwitch = false, m_testKeyWas = false;

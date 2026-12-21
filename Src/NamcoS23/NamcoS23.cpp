@@ -132,6 +132,13 @@ void CNamcoS23::Write32Slow(uint32_t addr, uint32_t data)
         m_poly.PIOWrite(DMARead16((m_c435DMAAddr + pos) & 0x1FFFFFFF));
     return;
   case 0x01000060: m_poly.ClearBufferPos(); return;
+  case 0x0100005C:      // Super System 23: the C361's interrupt ack (MAME's c435_c361_ack_w)
+    if (m_game.stepping == Game::Stepping::NAMCOS23_SUPER)
+    {
+      SetCause(IRQ_C361, false);
+      return;
+    }
+    break;
   default:
     break;
   }
@@ -477,7 +484,11 @@ uint8_t CNamcoS23::SubPortRead(int port)
 {
   switch (port)
   {
-  case 6: return uint8_t(0xFD | ((m_ioPresent && m_io.SenseInitialized()) ? 0 : 0x02));   // bit 1: JVS sense (low: an I/O board, initialized)
+  case 6:    // bit 1: JVS sense (low: an I/O board, initialized)
+  {
+    const bool sense = (m_ioPresent && m_io.SenseInitialized()) || (m_fcaPresent && m_fca.SenseInitialized());
+    return uint8_t(0xFD | (sense ? 0 : 0x02));
+  }
   case 7: return 0;
   case 8: return m_subPort8;
   case 0xA: return m_subPortA;
@@ -505,6 +516,8 @@ void CNamcoS23::SubSCITransmit(int ch, uint8_t data)
     fprintf(stderr, "JVS host->io %02X%s\n", data, (m_subPortB & 1) ? "" : " (host not driving: lost)");
   if (ch == 0 && m_ioPresent && (m_subPortB & 1))
     m_io.JVSToIO(data);
+  if (ch == 0 && m_fcaPresent && (m_subPortB & 1))
+    m_fca.JVSToIO(data);
 }
 
 // The chip enables of SCI1's devices (MAME): port B bit 5 with port A bit 0
@@ -792,12 +805,26 @@ void CNamcoS23::RunLine(int line)
     m_ioOwed -= n;
     m_io.Run(n);
   }
+  // the FCA-1 board, in bit times
+  if (m_fcaPresent)
+  {
+    static const double bitsPerLine = double(CNamcoFCA1::BIT_RATE) / FRAME_HZ / TOTAL_LINES;
+    m_ioOwed += bitsPerLine;
+    const int n = int(m_ioOwed);
+    m_ioOwed -= n;
+    m_fca.Run(n);
+  }
 }
 
 // Time Crisis II's controls, on the TSS-I/O board
 void CNamcoS23::UpdateInputs()
 {
   auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
+  if (m_inputs && m_fcaPresent)
+  {
+    UpdateFCA1Inputs();
+    return;
+  }
   if (!m_inputs || !m_ioPresent)
     return;
   // the test switch stays where it's put, so the Test key flips it
@@ -884,6 +911,67 @@ void CNamcoS23::UpdateInputs()
     }
   }
   m_io.SetInputs(in);
+}
+
+// 500 GP's controls, on the FCA-1 board (MAME's 500gp ports)
+void CNamcoS23::UpdateFCA1Inputs()
+{
+  auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
+  const bool testKey = sw(m_inputs->test[0]);
+  if (testKey && !m_testKeyWas)
+    m_testSwitch = !m_testSwitch;
+  m_testKeyWas = testKey;
+
+  bool start = sw(m_inputs->start[0]), service = sw(m_inputs->service[0]);
+  bool up = sw(m_inputs->gearShiftUp) || sw(m_inputs->service[1]);
+  bool down = sw(m_inputs->gearShiftDown) || sw(m_inputs->test[1]);
+  bool view = sw(m_inputs->viewChange);
+  CNamcoFCA1::SInputs in;
+  in.coin[0] = sw(m_inputs->coin[0]);
+  in.coin[1] = sw(m_inputs->coin[1]);
+  // the analog inputs: 0x0100-0xFFFF (MAME's), from Supermodel's 0-255
+  auto analog = [](unsigned v) -> uint16_t { return uint16_t(0x0100 + std::min(v, 255u) * (0xFFFF - 0x0100) / 255); };
+  in.analog[0] = analog(m_inputs->accelerator ? unsigned(m_inputs->accelerator->value) : 0);     // the throttle
+  in.analog[1] = analog(m_inputs->brake ? unsigned(m_inputs->brake->value) : 0);                 // the brake
+  in.analog[2] = analog(m_inputs->steering ? unsigned(m_inputs->steering->value) : 0x80);        // the bank
+  // TEMP: scripted inputs for tests, "name@first-last,..." in frames (names:
+  // coin, start, test, service, up, down, view; thr=N, brk=N, bank=N set the
+  // analog inputs, 0-255)
+  if (const char *script = getenv("SUPERMODEL_NAMCOS23_FAKEINPUT"))
+  {
+    std::string sc(script);
+    size_t pos = 0;
+    while (pos < sc.size())
+    {
+      size_t end = sc.find(',', pos);
+      if (end == std::string::npos) end = sc.size();
+      const std::string tok = sc.substr(pos, end - pos);
+      pos = end + 1;
+      const size_t at = tok.find('@');
+      if (at == std::string::npos) continue;
+      const std::string name = tok.substr(0, at);
+      unsigned first = 0, last = 0;
+      if (sscanf(tok.c_str() + at + 1, "%u-%u", &first, &last) < 2)
+        last = first;
+      if (m_frameNumber < first || m_frameNumber > last) continue;
+      unsigned v = 0;
+      if (name == "coin") in.coin[0] = true;
+      else if (name == "start") start = true;
+      else if (name == "test") m_testSwitch = true;
+      else if (name == "service") service = true;
+      else if (name == "up") up = true;
+      else if (name == "down") down = true;
+      else if (name == "view") view = true;
+      else if (sscanf(name.c_str(), "thr=%u", &v) == 1) in.analog[0] = analog(v);
+      else if (sscanf(name.c_str(), "brk=%u", &v) == 1) in.analog[1] = analog(v);
+      else if (sscanf(name.c_str(), "bank=%u", &v) == 1) in.analog[2] = analog(v);
+    }
+  }
+  in.system = m_testSwitch ? 0x80 : 0;
+  // Start (button 1), Select Up and Down, service, View (button 9), and the
+  // cabinet (button 10: set for the standard one)
+  in.player = (start ? 0x02 : 0) | (down ? 0x10 : 0) | (up ? 0x20 : 0) | (service ? 0x40 : 0) | (view ? 0x200 : 0) | 0x100;
+  m_fca.SetInputs(in);
 }
 
 void CNamcoS23::RunFrame(void)
@@ -1146,6 +1234,8 @@ void CNamcoS23::Reset(void)
   m_sub.Reset();
   if (m_ioPresent)
     m_io.Reset();
+  if (m_fcaPresent)
+    m_fca.Reset();
   m_ioOwed = 0;
   m_c352.Reset();
   ResetAudio();
@@ -1196,6 +1286,8 @@ void CNamcoS23::SaveState(CBlockFile *SaveState)
   m_sub.SaveState(SaveState, "Namco System 23 H8/3002");
   if (m_ioPresent)
     m_io.SaveState(SaveState);
+  if (m_fcaPresent)
+    m_fca.SaveState(SaveState);
   m_c352.SaveState(SaveState, "Namco System 23 C352");
   m_poly.SaveState(SaveState);
 }
@@ -1238,6 +1330,8 @@ void CNamcoS23::LoadState(CBlockFile *SaveState)
   m_sub.LoadState(SaveState, "Namco System 23 H8/3002");
   if (m_ioPresent)
     m_io.LoadState(SaveState);
+  if (m_fcaPresent)
+    m_fca.LoadState(SaveState);
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
@@ -1314,25 +1408,32 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   // (the texture tilemap's size sets the tile ids' mask, as in MAME)
   if (const size_t n = rom_set.GetROM("textilemapl").size; n && n < m_tilemapLROM.size())
     m_tilemapLROM.resize(n);
-  // The JVS I/O board: the gun games' TSS-I/O, else an ASCA-3A (MAME's
+  // The JVS I/O board: the gun games' TSS-I/O, the driving games' FCA-1
+  // (500 GP's; at the packet level, needing no ROM), else an ASCA-3A (MAME's
   // namco_asca3a, Panic Park's)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
+  m_fcaPresent = !tssio && (m_game.inputs & Game::INPUT_VEHICLE) != 0;
   const char *ioRegion = tssio ? "tssio" : "asca3a";
-  load(ioRegion, m_ioROM, 0x40000, false);
-  if (!rom_set.GetROM(ioRegion).size)
-  {
-    if (tssio)
-      ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
-    else
-      ErrorLog("Namco System 23: the ASCA-3A I/O board's program (asca-3a.ic14 in namco_asca3a.zip) is missing. There will be no controls.");
-  }
+  m_jvsLog = getenv("SUPERMODEL_NAMCOS23_JVSLOG") != nullptr;
+  if (m_fcaPresent)
+    m_fca.Init(&m_ioHost);
   else
   {
-    m_ioPresent = true;
-    m_jvsLog = getenv("SUPERMODEL_NAMCOS23_JVSLOG") != nullptr;
-    if (const char *n = getenv("SUPERMODEL_NAMCOS23_IOREGS"))
-      m_io.Chip().m_logRegs = atoi(n);
-    m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
+    load(ioRegion, m_ioROM, 0x40000, false);
+    if (!rom_set.GetROM(ioRegion).size)
+    {
+      if (tssio)
+        ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
+      else
+        ErrorLog("Namco System 23: the ASCA-3A I/O board's program (asca-3a.ic14 in namco_asca3a.zip) is missing. There will be no controls.");
+    }
+    else
+    {
+      m_ioPresent = true;
+      if (const char *n = getenv("SUPERMODEL_NAMCOS23_IOREGS"))
+        m_io.Chip().m_logRegs = atoi(n);
+      m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
+    }
   }
   // A default NVRAM (MAME's "nvram" region: its memory as is, 32-bit
   // little-endian words)

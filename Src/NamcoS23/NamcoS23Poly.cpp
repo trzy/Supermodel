@@ -180,6 +180,7 @@ int CNamcoS23Poly::StateEntrySize(uint16_t type)
   case 0x42: return 41;
   case 0x46: return 13;
   case 0xC0: return 33;
+  case 0xC2: return 1;   // 500 GP sends 00C2 23C0 before its clip data
   case 0xC6: return 13;
   case 0xC8: return 17;
   default: return -1;

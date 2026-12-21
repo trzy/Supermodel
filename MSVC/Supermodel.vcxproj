@@ -390,6 +390,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\NamcoS21\NamcoS21WinRun.cpp" />
     <ClCompile Include="..\Src\NamcoS23\NamcoS23.cpp" />
     <ClCompile Include="..\Src\NamcoS23\NamcoS23Poly.cpp" />
+    <ClCompile Include="..\Src\NamcoS23\NamcoFCA1.cpp" />
     <ClCompile Include="..\Src\NamcoS23\NamcoTSSIO.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60.cpp" />
     <ClCompile Include="..\Src\CPU\V60\V60Disasm.cpp" />
@@ -632,6 +633,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\NamcoS21\NamcoS21WinRun.h" />
     <ClInclude Include="..\Src\NamcoS23\NamcoS23.h" />
     <ClInclude Include="..\Src\NamcoS23\NamcoS23Poly.h" />
+    <ClInclude Include="..\Src\NamcoS23\NamcoFCA1.h" />
     <ClInclude Include="..\Src\NamcoS23\NamcoTSSIO.h" />
     <ClInclude Include="..\Src\CPU\V60\V60.h" />
     <ClInclude Include="..\Src\CPU\V60\V60Disasm.h" />
