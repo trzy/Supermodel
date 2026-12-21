@@ -544,7 +544,16 @@ void CNamcoS23Poly::RenderCommand()   // 8
   if (!re)
     return;
   const bool scroll = (m_buffer[0] >> 9) & 1;
-  re->mirrorX = (m_buffer[0] >> 13) & 1;
+  // Bit 13 is kept but does nothing. MAME takes it for a horizontal mirror
+  // (x negated after the transform), but the one place seen to set it, Panic
+  // Park's game-select roulette, comes out wrong that way: the tiles' text
+  // reads backwards, and the tiles jump to the other side of the screen when
+  // the bit goes off as they fly away. The game sends the tiles with the
+  // matrix diag(1, 1, -1), which turns each flat tile round without changing
+  // how it looks. It isn't a back-face switch either: the tiles have culling
+  // on and face the eye. Time Crisis II's, 500 GP's and Crisis Zone's
+  // attracts never set it.
+  re->bit13 = (m_buffer[0] >> 13) & 1;
   re->model.model = m_buffer[1];
   re->model.model2 = (size == 4) ? m_buffer[2] : 0;
   re->model.scaling = ((m_buffer[0] >> 7) & 1) ? float(m_scaling / 16384.0) : 1.0f;
@@ -912,10 +921,6 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         continue;
       }
     }
-    if (re.mirrorX)
-      for (int i = 0; i < 4; i++)
-        pv[i].x = -pv[i].x;
-
     Poly &p = m_polys[m_polyCount];
     p.vertexCount = ZClip(ne, pv, p.pv, 0.0001f);
     if (p.vertexCount >= 3)

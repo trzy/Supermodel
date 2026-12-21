@@ -112,7 +112,7 @@ private:
   {
     int type;
     uint16_t absolutePriority, tx, ty, modelBlendFactor, lightPower, lightAmbient;
-    bool mirrorX;
+    bool bit13;       // the model command's bit 13 (not a mirror: see RenderCommand)
     uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
     uint8_t screenFadeR, screenFadeG, screenFadeB, screenFadeFactor, fadeFlags;
     int16_t vpSizeX, vpSizeY, vpOffsetX, vpOffsetY;
