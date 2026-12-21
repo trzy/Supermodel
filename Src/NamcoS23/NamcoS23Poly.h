@@ -164,6 +164,7 @@ private:
   static float F24ToF32(uint32_t v);
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
+  static float SortDepth(const Vertex *pv, int n, const ClipWindow &w, float fov);
   void MatrixMatrixMul();
   void MatrixVectorMul();
   void MatrixMatrixImmedMul();

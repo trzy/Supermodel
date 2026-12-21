@@ -696,7 +696,73 @@ void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
   rd.alphaPen = re.polyAlphaPen;
 }
 
-static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int32_t depthOffset)
+// The depth that a polygon of sort mode 0x200 sorts by: the midpoint, in 1/z,
+// of the nearest and farthest points of the part of it inside the clip window,
+// 2 n f / (n + f) in view space (1/z is what's linear on the screen: this is
+// the midpoint after projection). pv: the corners after the near-plane clip,
+// before projection. -1 if none of it is inside.
+//
+// Board footage agrees, where MAME's midpoint of the corners' z doesn't:
+// Time Crisis II (a 1080p capture, the attract and Area 1) shows 126 places
+// where this is right and the midpoint wrong and none the other way (within
+// the 3D's 2-3 frames of lag behind the 2D); Crisis Zone 278 to 23; 500 GP's
+// pit wall goes behind the rider in the pits; Panic Park is unchanged. Without
+// the window, a long scenery quad of Time Crisis II's mostly off the left of
+// the screen comes in front of the soldier it is behind; with the plain
+// midpoint, long polygons go behind what is in front of them.
+float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, const ClipWindow &w, float fov)
+{
+  float buf[2][32][3];
+  n = std::min(n, 16);
+  for (int i = 0; i < n; i++)
+  {
+    buf[0][i][0] = pv[i].x;
+    buf[0][i][1] = pv[i].y;
+    buf[0][i][2] = pv[i].p[0];
+  }
+  int cur = 0;
+  for (int e = 0; e < 4 && n >= 3; e++)
+  {
+    // in where a sx + b sy + c <= 0, with sx = fov x / z and sy = fov y / z:
+    // a plane through the eye, a fov x + b fov y + c z <= 0
+    const float a = w.line[e][0] * fov, b = w.line[e][1] * fov, c = w.line[e][2];
+    const float (*in)[3] = buf[cur];
+    float (*out)[3] = buf[cur ^ 1];
+    int m = 0;
+    for (int i = 0; i < n && m < 30; i++)
+    {
+      const float *u = in[i], *v = in[(i + 1) % n];
+      const float du = a * u[0] + b * u[1] + c * u[2], dv = a * v[0] + b * v[1] + c * v[2];
+      if (du <= 0.f)
+      {
+        out[m][0] = u[0]; out[m][1] = u[1]; out[m][2] = u[2];
+        m++;
+      }
+      if ((du <= 0.f) != (dv <= 0.f))
+      {
+        const float t = du / (du - dv);
+        for (int k = 0; k < 3; k++)
+          out[m][k] = u[k] + t * (v[k] - u[k]);
+        m++;
+      }
+    }
+    n = m;
+    cur ^= 1;
+  }
+  if (n < 3)
+    return -1.f;
+  float zn = FLT_MAX, zf = 0.f;
+  for (int i = 0; i < n; i++)
+  {
+    zn = std::min(zn, buf[cur][i][2] * 16384.f);
+    zf = std::max(zf, buf[cur][i][2] * 16384.f);
+  }
+  return 2.f * zn * zf / (zn + zf);
+}
+
+// midz: the depth of sort mode 0x200 (SortDepth), or below 0 for the midpoint
+// of minz and maxz
+static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int32_t depthOffset, float midz = -1.f)
 {
   int zsort;
   if (!modelSort)
@@ -707,7 +773,7 @@ static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t
     {
     case 0x000: zsort = int(minz + 0.5f); break;
     case 0x100: zsort = int(maxz + 0.5f); break;
-    default: zsort = int(0.5f * (minz + maxz) + 0.5f); break;
+    default: zsort = (midz >= 0.f) ? int(std::min(midz, 2097151.f) + 0.5f) : int(0.5f * (minz + maxz) + 0.5f); break;
     }
   }
   if (zsort > 0x1FFFFF) zsort = 0x1FFFFF;
@@ -732,10 +798,6 @@ static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t
 
 void CNamcoS23Poly::RenderModel(const RenderEntry &re)
 {
-  {
-    static int n = 0;
-    if (n < 3000 && (re.model.model == 1381 || re.model.model == 408 || re.model.model == 1394 || re.model.model == 424 || re.model.model == 3251)) { n++; fprintf(stderr, "ent model %u scale %.3f v %d %d %d m %d %d %d %d %d %d %d %d %d absPri %X\n", re.model.model, re.model.scaling, re.model.v[0], re.model.v[1], re.model.v[2], re.model.m[0], re.model.m[1], re.model.m[2], re.model.m[3], re.model.m[4], re.model.m[5], re.model.m[6], re.model.m[7], re.model.m[8], re.absolutePriority); }
-  }
   const bool blend = re.model.model2 != 0;
   if (re.model.model >= m_pointWords || re.model.model2 >= m_pointWords)
     return;
@@ -858,7 +920,8 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
     p.vertexCount = ZClip(ne, pv, p.pv, 0.0001f);
     if (p.vertexCount >= 3)
     {
-      float minz = FLT_MAX, maxz = FLT_MIN;
+      const float midz = ((h & 0x300) >= 0x200) ? SortDepth(p.pv, p.vertexCount, m_curWindow, re.vpFov) : -1.f;
+      float minz = FLT_MAX, maxz = -FLT_MAX;
       p.rd.intensityBase = p.pv[0].p[3];
       p.rd.uBase = p.pv[0].p[1];
       p.rd.vBase = p.pv[0].p[2];
@@ -881,7 +944,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         if (type & 0x00010000) break;
         continue;
       }
-      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, m_curDepthOffset);
+      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, m_curDepthOffset, midz);
       p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
@@ -925,7 +988,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
   p.vertexCount = ZClip(ne, pv, p.pv, 0.0001f);
   if (p.vertexCount < 3)
     return;
-  float minz = FLT_MAX, maxz = FLT_MIN;
+  float minz = FLT_MAX, maxz = -FLT_MAX;
   p.rd.intensityBase = p.pv[0].p[3];
   p.rd.uBase = p.pv[0].p[1];
   p.rd.vBase = p.pv[0].p[2];
