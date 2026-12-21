@@ -95,13 +95,18 @@ private:
   };
   uint16_t Read16(uint32_t addr);
   void Write16(uint32_t addr, uint16_t data, uint16_t mask);
+  // Super System 23 Evolution 2 (Crisis Zone): its registers, then the rest
+  // of its map, which is System 23's 0x10000000 up
+  bool Evo2Read16(uint32_t addr, uint16_t &data);
+  bool Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask);
   uint32_t Read32Slow(uint32_t addr);
   uint16_t DMARead16(uint32_t addr);
   void Write32Slow(uint32_t addr, uint32_t data);
   void LogUnmapped(const char *what, uint32_t addr, uint32_t data);
 
   // Interrupts (MAME's irq_update): the causes and the CPU lines they drive
-  enum : uint32_t { IRQ_VBLANK = 1, IRQ_C361 = 2, IRQ_SUBCPU = 4, IRQ_C435 = 8, IRQ_C422 = 0x10, IRQ_RS232 = 0x20 };
+  // (IRQ_C450, IRQ_C451: Evolution 2's DMA done, the C435's flush)
+  enum : uint32_t { IRQ_VBLANK = 1, IRQ_C361 = 2, IRQ_SUBCPU = 4, IRQ_C435 = 8, IRQ_C422 = 0x10, IRQ_RS232 = 0x20, IRQ_C450 = 0x40, IRQ_C451 = 0x80 };
   void SetCause(uint32_t cause, bool on);
   void UpdateIRQs();
 
@@ -194,6 +199,8 @@ private:
   bool m_c417TestMode = false;
   uint16_t m_c412Status = 0;
   uint32_t m_c435DMAAddr = 0, m_c435DMASize = 0;
+  bool m_evo2 = false;                    // Super System 23 Evolution 2
+  int m_mainClock = MAIN_CLOCK;
 
   // The main CPU
   CMainBus m_mainBus{ *this };
@@ -212,7 +219,8 @@ private:
   {
   public:
     CPolyHost(CNamcoS23 &board): b(board) {}
-    void C435IRQ(bool on) override { b.SetCause(IRQ_C435, on); }
+    void C435IRQ(bool on) override { if (!b.m_evo2) b.SetCause(IRQ_C435, on); }
+    void FlushIRQ(bool on) override { if (b.m_evo2) b.SetCause(IRQ_C451, on); }
   private:
     CNamcoS23 &b;
   };

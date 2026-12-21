@@ -15024,4 +15024,61 @@
       </region>
     </roms>
   </game>
+  <game name="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>World, CSZO4 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>2000</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo4verb.ic4" crc32="0x6192533D" size="0x800000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo3verb.ic1" crc32="0xC790743B" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="csz1mtah.2j" crc32="0x66B076AD" size="0x800000" />
+        <file offset="1" name="csz1mtal.2h" crc32="0x38DC639A" size="0x800000" />
+        <file offset="0x1000000" name="csz1mtbh.2m" crc32="0xBDEC4188" size="0x800000" />
+        <file offset="0x1000001" name="csz1mtbl.2f" crc32="0x9C8F8D7A" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="csz1cgll.4m" crc32="0x0BCD41F2" size="0x800000" />
+        <file offset="0x800000" name="csz1cglm.4k" crc32="0xD4AF93D1" size="0x800000" />
+        <file offset="0x1000000" name="csz1cgum.4j" crc32="0x913C98B5" size="0x800000" />
+        <file offset="0x1800000" name="csz1cguu.5f" crc32="0xE1D1BF24" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="csz1ccrl.7f" crc32="0x1C20768D" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="csz1ccrh.7e" crc32="0xBC2FA03C" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="csz1pt0h.7a" crc32="0xE82F1ABB" size="0x400000" />
+        <file offset="2" name="csz1pt0l.7c" crc32="0xB0D66AFE" size="0x400000" />
+        <file offset="0x800000" name="csz1pt1h.5a" crc32="0xE54F80AD" size="0x400000" />
+        <file offset="0x800002" name="csz1pt1l.5c" crc32="0x527171C8" size="0x400000" />
+        <file offset="0x1000000" name="csz1pt2h.4a" crc32="0xE295137A" size="0x400000" />
+        <file offset="0x1000002" name="csz1pt2l.4c" crc32="0xC87D6DBD" size="0x400000" />
+        <file offset="0x1800000" name="csz1pt3h.3a" crc32="0x05F65BDF" size="0x400000" />
+        <file offset="0x1800002" name="csz1pt3l.3c" crc32="0x5D077C0F" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="csz1wavel.2c" crc32="0xD0D74132" size="0x800000" />
+        <file offset="0x800000" name="csz1waveh.2a" crc32="0xDE9D14A8" size="0x800000" />
+      </region>
+    </roms>
+  </game>
 </games>

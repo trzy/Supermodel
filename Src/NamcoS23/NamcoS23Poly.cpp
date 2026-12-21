@@ -226,8 +226,10 @@ void CNamcoS23Poly::PIOWrite(uint16_t data)
   case 0x8000:
     RenderCommand();
     break;
-  default:
-    break;   // c: flush (the C451's interrupt, Super System 23 only)
+  default:   // c: flush (the C451's interrupt, MAME's c435_flush)
+    if ((h & 0xF) == 0)
+      m_host->FlushIRQ((h >> 13) & 1);
+    break;
   }
   m_bufferPos = 0;
 }

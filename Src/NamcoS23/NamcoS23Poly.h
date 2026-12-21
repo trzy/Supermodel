@@ -54,6 +54,7 @@ class INamcoS23PolyHost
 {
 public:
   virtual void C435IRQ(bool on) = 0;
+  virtual void FlushIRQ(bool on) = 0;     // the c command (MAME: the C451's interrupt, bit 13)
   virtual ~INamcoS23PolyHost() {}
 };
 

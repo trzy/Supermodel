@@ -78,7 +78,8 @@ struct Game
     NAMCOS21_C67,   // Namco System 21, the later DSP board (5 C67s: Starblade, Solvalou, Air Combat, Cyber Sled)
     NAMCOS21_WINRUN, // Namco System 21, the original board (1 DSP, the GPU's bitmap layer: the Winning Run series)
     NAMCOS23,       // Namco System 23
-    NAMCOS23_SUPER  // Namco Super System 23
+    NAMCOS23_SUPER, // Namco Super System 23
+    NAMCOS23_EVO2   // Namco Super System 23 Evolution 2
   };
   Stepping stepping = Stepping::UNKNOWN;
 
@@ -108,6 +109,7 @@ struct Game
     case Stepping::NAMCOS21_WINRUN: return "System 21 (Winning Run)";
     case Stepping::NAMCOS23:      return "System 23";
     case Stepping::NAMCOS23_SUPER: return "Super System 23";
+    case Stepping::NAMCOS23_EVO2: return "Super System 23 Evolution 2";
     default:                     return "Unknown";
     }
   }

@@ -110,6 +110,26 @@ void CNamcoS23::CMainBus::Write32(uint32_t addr, uint32_t data)
 
 uint32_t CNamcoS23::Read32Slow(uint32_t addr)
 {
+  if (m_evo2)
+  {
+    // the interrupt status registers: reading clears the causes they show
+    // (MAME's irq_lv3/5/6_status_r, c450_irq_status_r)
+    auto take = [this](uint32_t cause, uint32_t bit) -> uint32_t
+    {
+      if (!(m_irqCause & cause))
+        return 0;
+      SetCause(cause, false);
+      return bit;
+    };
+    switch (addr)
+    {
+    case 0x100000A8: { uint32_t d = take(IRQ_SUBCPU, 1); return d | take(IRQ_C422, 2); }
+    case 0x100000B0: { uint32_t d = take(IRQ_C451, 1); return d | take(IRQ_C361, 2); }
+    case 0x100000B4: return take(IRQ_C450, 2);
+    case 0x1040001C: return (m_irqCause & IRQ_C450) ? 1 : 0;
+    default: break;
+    }
+  }
   switch (addr)
   {
   case 0x01000028:      // C435 busy: never
@@ -122,6 +142,24 @@ uint32_t CNamcoS23::Read32Slow(uint32_t addr)
 
 void CNamcoS23::Write32Slow(uint32_t addr, uint32_t data)
 {
+  if (m_evo2)
+  {
+    switch (addr)
+    {
+    case 0x10000058: return;
+    case 0x10000080: SetCause(IRQ_VBLANK, false); return;     // vblank ack
+    // The C450: a DMA to the C435's PIO port, started by the size, then its
+    // interrupt (MAME's c450_dma_addr_w, c450_dma_size_w)
+    case 0x10400000: m_c435DMAAddr = data; return;
+    case 0x1040000C:
+      m_c435DMASize = data;
+      for (uint32_t pos = 0; pos < m_c435DMASize; pos += 2)
+        m_poly.PIOWrite(DMARead16((m_c435DMAAddr + pos) & 0x1FFFFFFF));
+      SetCause(IRQ_C450, true);
+      return;
+    default: break;
+    }
+  }
   switch (addr)
   {
   case 0x0100001C: m_c435DMAAddr = data; return;
@@ -149,6 +187,20 @@ void CNamcoS23::Write32Slow(uint32_t addr, uint32_t data)
 // The C435's DMA reads (main RAM, mostly)
 uint16_t CNamcoS23::DMARead16(uint32_t addr)
 {
+  if (m_evo2)
+  {
+    addr &= 0x1FFFFFFF;
+    if (addr < 0x1000000)
+      return uint16_t(m_mainRAM[addr >> 2] >> ((addr & 2) ? 0 : 16));
+    if (addr >= 0x18000000 && addr < 0x1C000000)
+    {
+      const uint32_t o = ((addr >> 25) & 1) * 0x1000000 + (addr & 0xFFFFFF);
+      return uint16_t(m_dataROM[o >> 2] >> ((o & 2) ? 0 : 16));
+    }
+    if (addr >= 0x1F800000)
+      return uint16_t(m_programROM[(addr & 0x7FFFFF) >> 2] >> ((addr & 2) ? 0 : 16));
+    return Read16(addr);
+  }
   addr &= 0x0FFFFFFF;
   if (addr < 0x1000000)
     return uint16_t(m_mainRAM[addr >> 2] >> ((addr & 2) ? 0 : 16));
@@ -164,6 +216,18 @@ uint16_t CNamcoS23::DMARead16(uint32_t addr)
 
 uint16_t CNamcoS23::Read16(uint32_t addr)
 {
+  if (m_evo2)
+  {
+    uint16_t data;
+    if (Evo2Read16(addr, data))
+      return data;
+    if (addr < 0x10000000)
+    {
+      LogUnmapped("read", addr, 0);
+      return 0;
+    }
+    addr -= 0x10000000;
+  }
   // C417
   if ((addr & ~0xFu) == 0x02000000)
   {
@@ -265,6 +329,17 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
 void CNamcoS23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
 {
   auto combine = [data, mask](uint16_t &dest) { dest = uint16_t((dest & ~mask) | (data & mask)); };
+  if (m_evo2)
+  {
+    if (Evo2Write16(addr, data, mask))
+      return;
+    if (addr < 0x10000000)
+    {
+      LogUnmapped("write", addr, data);
+      return;
+    }
+    addr -= 0x10000000;
+  }
   // C417
   if ((addr & ~0xFu) == 0x02000000)
   {
@@ -407,6 +482,32 @@ void CNamcoS23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
   LogUnmapped("write", addr, data);
 }
 
+// Super System 23 Evolution 2 (MAME's crszone_state::mips_map): the registers
+// that aren't System 23's moved up by 0x10000000
+bool CNamcoS23::Evo2Read16(uint32_t addr, uint16_t &data)
+{
+  switch (addr)
+  {
+  case 0x12000000: data = m_c417TestMode ? 0x8000 : 0; return true;   // C417 status (MAME: only the test bit)
+  // the debug serial port (an MC6850 ACIA with no clock; MAME's acia_r):
+  // nothing received, the transmitter empty
+  case 0x1F000000: data = 0x0002; return true;
+  case 0x1F000002: data = 0; return true;
+  default: return false;
+  }
+}
+
+bool CNamcoS23::Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask)
+{
+  (void) data; (void) mask;
+  if (addr == 0x1CC00000 || addr == 0x1CC00002)   // direct polygons: MAME leaves them unmapped
+    return true;
+  if ((addr & ~3u) == 0x1F000000)                 // the ACIA
+    return true;
+  if (addr >= 0x1F800000)                         // program ROM
+    return true;
+  return false;
+}
 
 /******************************************************************************
  The sub CPU (H8/3002): MAME's s23h8rwmap and mcu_p*_r/w
@@ -489,7 +590,7 @@ uint8_t CNamcoS23::SubPortRead(int port)
     const bool sense = (m_ioPresent && m_io.SenseInitialized()) || (m_fcaPresent && m_fca.SenseInitialized());
     return uint8_t(0xFD | (sense ? 0 : 0x02));
   }
-  case 7: return 0;
+  case 7: return m_evo2 ? 0x80 : 0;    // (MAME: Crisis Zone's 0x80)
   case 8: return m_subPort8;
   case 0xA: return m_subPortA;
   case 0xB: return m_subPortB;
@@ -736,6 +837,17 @@ void CNamcoS23::SetCause(uint32_t cause, bool on)
 
 void CNamcoS23::UpdateIRQs()
 {
+  if (m_evo2)
+  {
+    // MAME's crszone_state::machine_start; the C435 has no line
+    m_main.SetIRQLine(0, (m_irqCause & IRQ_RS232) != 0);
+    m_main.SetIRQLine(1, (m_irqCause & (IRQ_SUBCPU | IRQ_C422)) != 0);
+    m_main.SetIRQLine(2, (m_irqCause & IRQ_VBLANK) != 0);
+    m_main.SetIRQLine(3, (m_irqCause & (IRQ_C361 | IRQ_C451)) != 0);
+    m_main.SetIRQLine(4, (m_irqCause & IRQ_C450) != 0);
+    m_main.SetIRQLine(5, false);
+    return;
+  }
   m_main.SetIRQLine(0, (m_irqCause & IRQ_VBLANK) != 0);
   m_main.SetIRQLine(1, (m_irqCause & (IRQ_C361 | IRQ_SUBCPU)) != 0);
   m_main.SetIRQLine(2, (m_irqCause & IRQ_C435) != 0);
@@ -775,7 +887,7 @@ void CNamcoS23::RunLine(int line)
   if (line < VISIBLE_LINES)
     m_rowScroll[line] = m_c361XScroll;
 
-  static const double cyclesPerLine = double(MAIN_CLOCK) / FRAME_HZ / TOTAL_LINES;
+  const double cyclesPerLine = double(m_mainClock) / FRAME_HZ / TOTAL_LINES;
   static double owed = 0;
   owed += cyclesPerLine;
   const int cycles = int(owed);
@@ -1396,7 +1508,7 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
       dest[i] = BE32(&bytes[i * 4]);
   };
   std::vector<uint8_t> program, data, point;
-  if (!load("maincpu", program, 0x400000, true)
+  if (!load("maincpu", program, m_evo2 ? 0x800000 : 0x400000, true)
       || !load("data", data, 0x2000000, true)
       || !load("subcpu", m_subROM, 0x80000, true)
       || !load("c352", m_c352ROM, 0x1000000, true)
@@ -1413,7 +1525,8 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   // namco_asca3a, Panic Park's)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
   m_fcaPresent = !tssio && (m_game.inputs & Game::INPUT_VEHICLE) != 0;
-  const char *ioRegion = tssio ? "tssio" : "asca3a";
+  // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
+  const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : "asca3a";
   m_jvsLog = getenv("SUPERMODEL_NAMCOS23_JVSLOG") != nullptr;
   if (m_fcaPresent)
     m_fca.Init(&m_ioHost);
@@ -1422,7 +1535,9 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
     load(ioRegion, m_ioROM, 0x40000, false);
     if (!rom_set.GetROM(ioRegion).size)
     {
-      if (tssio)
+      if (tssio && m_evo2)
+        ErrorLog("Namco System 23: the CSZ1 I/O board's program (csz1prg0a.8f in namco_csz1.zip) is missing. There will be no controls.");
+      else if (tssio)
         ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
       else
         ErrorLog("Namco System 23: the ASCA-3A I/O board's program (asca-3a.ic14 in namco_asca3a.zip) is missing. There will be no controls.");
@@ -1446,6 +1561,10 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
     for (size_t i = 0; i < m_defaultNVRAM.size(); i++)
       m_defaultNVRAM[i] = uint32_t(bytes[4 * i]) | (uint32_t(bytes[4 * i + 1]) << 8) | (uint32_t(bytes[4 * i + 2]) << 16) | (uint32_t(bytes[4 * i + 3]) << 24);
   }
+  // (Evolution 2's program: MAME's ROM_LOAD16_WORD_SWAP)
+  if (m_evo2)
+    for (size_t i = 0; i + 1 < program.size(); i += 2)
+      std::swap(program[i], program[i + 1]);
   words(program, m_programROM);
   words(data, m_dataROM);
   // (the point ROM: MAME's ROM_LOAD32_WORD_SWAP, each 16-bit half byte-swapped)
@@ -1461,6 +1580,8 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
 Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
+  m_evo2 = game.stepping == Game::Stepping::NAMCOS23_EVO2;
+  m_mainClock = m_evo2 ? 16934400 * 2 * 6 : MAIN_CLOCK;   // (MAME: Crisis Zone's BUSCLOCK * 6)
   if (!LoadROMs(rom_set))
     return Result::FAIL;
 
@@ -1483,16 +1604,23 @@ Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
   m_softwareRender = m_config["NamcoS23SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_NAMCOS23_SOFTWARE") != nullptr;
 
   m_main.Init(&m_mainBus);
+  // (Evolution 2: 29-bit addresses, all but the main RAM 0x10000000 up, the
+  // program ROM 8 MB at 0x1F800000)
+  const uint32_t up = m_evo2 ? 0x10000000 : 0;
+  m_main.SetAddrMask(m_evo2 ? 0x1FFFFFFF : 0x0FFFFFFF);
   m_main.MapFast(0x00000000, 0x1000000, m_mainRAM.data(), true);
-  m_main.MapFast(0x04400000, 0x10000, m_sharedRAM.data(), true);
-  m_main.MapFast(0x06000000, 0x10000, m_nvram.data(), true);
-  m_main.MapFast(0x06800000, 0x20000, m_textRAM.data(), true);
-  m_main.MapFast(0x06A10000, 0x30000, m_paletteRAM.data(), true);
-  m_main.MapFast(0x08000000, 0x1000000, m_dataROM.data(), false);
-  m_main.MapFast(0x09000000, 0x1000000, m_dataROM.data(), false);
-  m_main.MapFast(0x0A000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
-  m_main.MapFast(0x0B000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
-  m_main.MapFast(0x0FC00000, 0x400000, m_programROM.data(), false);
+  m_main.MapFast(up + 0x04400000, 0x10000, m_sharedRAM.data(), true);
+  m_main.MapFast(up + 0x06000000, 0x10000, m_nvram.data(), true);
+  m_main.MapFast(up + 0x06800000, 0x20000, m_textRAM.data(), true);
+  m_main.MapFast(up + 0x06A10000, 0x30000, m_paletteRAM.data(), true);
+  m_main.MapFast(up + 0x08000000, 0x1000000, m_dataROM.data(), false);
+  m_main.MapFast(up + 0x09000000, 0x1000000, m_dataROM.data(), false);
+  m_main.MapFast(up + 0x0A000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
+  m_main.MapFast(up + 0x0B000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
+  if (m_evo2)
+    m_main.MapFast(0x1F800000, 0x800000, m_programROM.data(), false);
+  else
+    m_main.MapFast(0x0FC00000, 0x400000, m_programROM.data(), false);
 
   // the sub CPU; SCI0's external clock is MAME's JVSCLOCK / 8 (16 times 115200 bit/s)
   m_sub.Init(&m_subHost);

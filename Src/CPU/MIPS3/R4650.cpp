@@ -84,7 +84,7 @@ void CR4650::AddressError(uint32_t addr, bool store)
 
 inline uint32_t CR4650::Fetch(uint32_t addr)
 {
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     return p[(a & 0xFFFF) >> 2];
   return m_bus->Read32(a);
@@ -92,7 +92,7 @@ inline uint32_t CR4650::Fetch(uint32_t addr)
 
 inline bool CR4650::Load8(uint32_t addr, uint8_t &v)
 {
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     v = reinterpret_cast<const uint8_t *>(p)[(a & 0xFFFF) ^ 3];
   else
@@ -103,7 +103,7 @@ inline bool CR4650::Load8(uint32_t addr, uint8_t &v)
 inline bool CR4650::Load16(uint32_t addr, uint16_t &v)
 {
   if (addr & 1) { AddressError(addr, false); return false; }
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     v = reinterpret_cast<const uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1];
   else
@@ -114,7 +114,7 @@ inline bool CR4650::Load16(uint32_t addr, uint16_t &v)
 inline bool CR4650::Load32(uint32_t addr, uint32_t &v)
 {
   if (addr & 3) { AddressError(addr, false); return false; }
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     v = p[(a & 0xFFFF) >> 2];
   else
@@ -125,7 +125,7 @@ inline bool CR4650::Load32(uint32_t addr, uint32_t &v)
 inline bool CR4650::Load64(uint32_t addr, uint64_t &v)
 {
   if (addr & 7) { AddressError(addr, false); return false; }
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
   {
     const uint32_t i = (a & 0xFFFF) >> 2;
@@ -138,7 +138,7 @@ inline bool CR4650::Load64(uint32_t addr, uint64_t &v)
 
 inline bool CR4650::Store8(uint32_t addr, uint8_t v)
 {
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
     reinterpret_cast<uint8_t *>(p)[(a & 0xFFFF) ^ 3] = v;
   else
@@ -149,7 +149,7 @@ inline bool CR4650::Store8(uint32_t addr, uint8_t v)
 inline bool CR4650::Store16(uint32_t addr, uint16_t v)
 {
   if (addr & 1) { AddressError(addr, true); return false; }
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
     reinterpret_cast<uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1] = v;
   else
@@ -160,7 +160,7 @@ inline bool CR4650::Store16(uint32_t addr, uint16_t v)
 inline bool CR4650::Store32(uint32_t addr, uint32_t v)
 {
   if (addr & 3) { AddressError(addr, true); return false; }
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
     p[(a & 0xFFFF) >> 2] = v;
   else
@@ -171,7 +171,7 @@ inline bool CR4650::Store32(uint32_t addr, uint32_t v)
 inline bool CR4650::Store64(uint32_t addr, uint64_t v)
 {
   if (addr & 7) { AddressError(addr, true); return false; }
-  const uint32_t a = addr & ADDR_MASK;
+  const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
   {
     const uint32_t i = (a & 0xFFFF) >> 2;

@@ -60,7 +60,7 @@ class CBlockFile;
 class IR4650Bus
 {
 public:
-  // addr: the low 28 bits of the address, aligned to the size
+  // addr: the low 28 bits of the address (29, see SetAddrMask), aligned to the size
   virtual uint8_t Read8(uint32_t addr) = 0;
   virtual uint16_t Read16(uint32_t addr) = 0;
   virtual uint32_t Read32(uint32_t addr) = 0;
@@ -73,7 +73,9 @@ public:
 class CR4650
 {
 public:
-  static constexpr uint32_t ADDR_MASK = 0x0FFFFFFF;
+  // the bus's addresses: 28 bits (System 23), or 29 (Super System 23
+  // Evolution 2, SetAddrMask(0x1FFFFFFF))
+  static constexpr uint32_t ADDR_MASK = 0x1FFFFFFF;
   static constexpr int PAGE_SHIFT = 16;
   static constexpr int NUM_PAGES = (ADDR_MASK >> PAGE_SHIFT) + 1;
 
@@ -81,6 +83,7 @@ public:
   // words: native 32-bit words (see above) for [start, start + size); start and
   // size multiples of 64 KB
   void MapFast(uint32_t start, uint32_t size, uint32_t *words, bool writable);
+  void SetAddrMask(uint32_t mask) { m_addrMask = mask; }
   void Reset();
   int Run(int cycles);                // returns the cycles used
   void SetIRQLine(int line, bool asserted);   // line 0-5 = IP2-IP7
@@ -136,6 +139,7 @@ private:
   int64_t RoundF(double v, int mode);
 
   IR4650Bus *m_bus = nullptr;
+  uint32_t m_addrMask = 0x0FFFFFFF;
   uint32_t *m_readPage[NUM_PAGES] = {};
   uint32_t *m_writePage[NUM_PAGES] = {};
 
