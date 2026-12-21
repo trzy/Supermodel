@@ -82,6 +82,8 @@ layout(location = 2) in vec3  inBase;     // u, v, intensity at the first corner
 layout(location = 3) in vec4  inClip;     // viewport x1, y1, x2, y2 (native; x2, y2 out)
 layout(location = 4) in uvec4 inData;     // colour set up (CNamcoS23Poly::EmitGPU)
 
+uniform vec2 xMap;   // the 4:3 area's x in the viewport drawn: scale, offset (1, 0 without wide screen)
+
 noperspective out vec4 fsP;
 flat out vec3  fsBase;
 flat out vec4  fsClip;
@@ -89,7 +91,7 @@ flat out uvec4 fsData;
 
 void main(void)
 {
-  gl_Position = vec4(inPos.x / 320.0 - 1.0, 1.0 - inPos.y / 240.0, 0.0, 1.0);
+  gl_Position = vec4((inPos.x / 320.0 - 1.0) * xMap.x + xMap.y, 1.0 - inPos.y / 240.0, 0.0, 1.0);
   fsP = inP;
   fsBase = inBase;
   fsClip = inClip;
@@ -198,8 +200,10 @@ void main(void)
 }
 )glsl";
 
-void CNamcoS23Render::BeginDraw()
+void CNamcoS23Render::BeginDraw(bool wide)
 {
+  m_wideX = wide ? 0 : int(m_xOffset);
+  m_wideW = wide ? int(m_totalXPixels) : int(m_xPixels);
   glBindFramebuffer(GL_FRAMEBUFFER, m_aaTarget);
   m_scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
   glGetIntegerv(GL_SCISSOR_BOX, m_scissorBox);
@@ -219,9 +223,11 @@ void CNamcoS23Render::EndDraw()
   glDisable(GL_BLEND);
   if (!m_dumpFile.empty())
   {
-    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(m_xPixels) * m_yPixels * 4], std::default_delete<uint8_t[]>());
-    glReadPixels(m_xOffset, m_yOffset, m_xPixels, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
-    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), m_xPixels, m_yPixels, true);
+    // the viewable area (with wide screen, the whole width)
+    const unsigned dumpW = unsigned(m_wideW);
+    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(dumpW) * m_yPixels * 4], std::default_delete<uint8_t[]>());
+    glReadPixels(m_wideX, m_yOffset, dumpW, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
+    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), dumpW, m_yPixels, true);
     m_dumpFile.clear();
   }
 
@@ -267,7 +273,7 @@ void CNamcoS23Render::DrawFrame(const uint32_t *image)
 {
   if (!m_ready)
     return;
-  BeginDraw();
+  BeginDraw(false);
   if (image)
     DrawImage(image, false);
   EndDraw();
@@ -282,16 +288,16 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
     m_gpuTried = true;
     m_gpuReady = InitGPU();
   }
-  BeginDraw();
+  BeginDraw(m_wideScreen && m_gpuReady);
   if (!m_gpuReady)
   {
     EndDraw();
     return;
   }
 
-  // the background
+  // the background (with wide screen, over the whole width)
   glEnable(GL_SCISSOR_TEST);
-  glScissor(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
+  glScissor(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
   glClearColor(float((frame.bgColor >> 16) & 0xFF) / 255.0f, float((frame.bgColor >> 8) & 0xFF) / 255.0f, float(frame.bgColor & 0xFF) / 255.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 
@@ -346,10 +352,16 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
     glUniform1ui(m_polyShader.GetUniformLocation("textileSize"), GLuint(frame.textileSize));
     glUniform1ui(m_polyShader.GetUniformLocation("tileIdMask"), GLuint(frame.tileIdMask));
     glUniform4f(m_polyShader.GetUniformLocation("area"), float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
+    // with wide screen the viewport is the whole width, and the 4:3 area is
+    // m_xOffset - m_wideX into it, m_xPixels wide
+    const float x43 = float(int(m_xOffset) - m_wideX);
+    glUniform2f(m_polyShader.GetUniformLocation("xMap"), float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
+    glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
     glBindVertexArray(m_polyVAO);
     glDrawArrays(GL_TRIANGLES, 0, GLsizei(frame.vertices->size()));
     glBindVertexArray(0);
     m_polyShader.DisableShader();
+    glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
   }
   for (int unit : { UNIT_TEXTILE, UNIT_TILEMAP, UNIT_PENS, UNIT_STENCIL })
   {

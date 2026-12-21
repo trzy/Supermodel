@@ -89,6 +89,10 @@ public:
   const std::vector<uint32_t> &GPUTilemap() const { return m_gpuTilemap; }
   uint32_t TileIdMask() const { return m_tileIdMask; }
 
+  // Wide screen (the GPU renderer): viewports at the screen's left and right
+  // edges reach this many native pixels further (CNamcoS23Render::WideExtension)
+  void SetWideExtension(int nativePixels) { m_wideExtension = nativePixels; }
+
   void SaveState(CBlockFile *file);
   void LoadState(CBlockFile *file);
 
@@ -119,6 +123,14 @@ private:
     struct { uint32_t type, h, pal, zbias, i[4], u[4], v[4], x[4], y[4], z[4]; } immediate;
   };
 
+  // The clip window (state packet 00C8): its four side planes as lines on the
+  // screen, a, b, c: in where a sx + b sy + c <= 0, in pixels from the
+  // projection centre (sx right, sy up). The default is the 640x480 screen.
+  struct ClipWindow
+  {
+    float line[4][3] = { { 1, 0, -320 }, { -1, 0, -320 }, { 0, 1, -240 }, { 0, -1, -240 } };
+  };
+
   struct RenderData
   {
     float intensityBase;
@@ -132,7 +144,8 @@ private:
     int32_t polyR, polyG, polyB;
     int32_t alpha, alphaInv;
     uint8_t alphaPen;
-    int16_t vpSizeX, vpSizeY, vpOffsetX, vpOffsetY;
+    ClipWindow window;
+    int16_t vpOffsetX, vpOffsetY;
   };
 
   struct Poly
@@ -160,13 +173,14 @@ private:
   void StateSet(uint16_t type, const uint16_t *param);
   void StateSet();
   void SetClipDataLine(const uint16_t *param);
+  void SetClipWindow();
   void RenderCommand();
   void AddDirect(bool viewportDefaults);
 
   // the renderer
   void ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z) const;
   static void ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z);
-  static void Project(Vertex &v, int16_t sizeX, int16_t sizeY, float fov);
+  static void Project(Vertex &v, const RenderEntry &re);
   static int ZClip(int n, const Vertex *in, Vertex *out, float minZ);
   void FillCommon(RenderData &rd, const RenderEntry &re);
   void RenderModel(const RenderEntry &re);
@@ -199,21 +213,28 @@ private:
   int32_t m_spv[3] = {};
   int32_t m_lightVector[3] = {};
   uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_lightPower = 0, m_lightAmbient = 0;
-  int16_t m_vpSizeX = 320, m_vpSizeY = 240, m_vpOffsetX = 0, m_vpOffsetY = 0;
+  int16_t m_vpSizeX = 320, m_vpSizeY = 240;   // (only for the save state's layout: m_window is the window)
+  int16_t m_vpOffsetX = 0, m_vpOffsetY = 0;
   uint8_t m_vpLayer = 0;   // (not saved: the games set it again before each group of models)
+  int m_wideExtension = 0;     // see SetWideExtension()
   int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
   int32_t m_curDepthOffset = 0;   // the entry being drawn's
   float m_clipData[24] = {};
   int m_clipDataLine = 0;
+  ClipWindow m_window;      // from m_clipData
+  ClipWindow m_curWindow;   // the entry being drawn's
+  bool m_warnedPlaneDistance = false;
   uint16_t m_directBuf[28] = {};
   int m_directBufPos = 0;
-  bool m_directBufOpen = false, m_directBufNonEmpty = false;
+  bool m_directBufOpen = false;
+  bool m_directBufNonEmpty = false;
 
   // the render list (being made) and the polygons
   std::vector<RenderEntry> m_entries;   // the list being built
   int m_entryCount = 0;
   std::vector<RenderEntry> m_shown;     // the list built in the frame before
   std::vector<int32_t> m_entryDepthOffset, m_shownDepthOffset;   // each entry's m_depthOffset
+  std::vector<ClipWindow> m_entryWindow, m_shownWindow;           // and m_window
   int m_shownCount = 0;
   std::vector<Poly> m_polys;
   std::vector<const Poly *> m_order;

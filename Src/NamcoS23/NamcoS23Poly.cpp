@@ -35,6 +35,7 @@
 
 #include "NamcoS23Poly.h"
 #include "BlockFile.h"
+#include "OSD/Logger.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -98,6 +99,8 @@ void CNamcoS23Poly::Init(INamcoS23PolyHost *host, const uint32_t *pointROM, size
   m_shown.resize(MAX_ENTRIES);
   m_entryDepthOffset.resize(MAX_ENTRIES);
   m_shownDepthOffset.resize(MAX_ENTRIES);
+  m_entryWindow.resize(MAX_ENTRIES);
+  m_shownWindow.resize(MAX_ENTRIES);
   m_polys.resize(MAX_POLYS);
   m_order.resize(MAX_POLYS);
 }
@@ -115,6 +118,7 @@ void CNamcoS23Poly::Reset()
   m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
   m_clipDataLine = 0;
+  m_window = ClipWindow();
   m_directBufPos = 0;
   m_directBufOpen = m_directBufNonEmpty = false;
   m_entryCount = 0;
@@ -374,6 +378,7 @@ CNamcoS23Poly::RenderEntry *CNamcoS23Poly::NewEntry(int type)
   re->vpOffsetY = m_vpOffsetY;
   re->layer = m_vpLayer;
   m_entryDepthOffset[m_entryCount] = m_depthOffset;
+  m_entryWindow[m_entryCount] = m_window;
   re->vpFov = m_clipData[23];
   return re;
 }
@@ -383,10 +388,37 @@ void CNamcoS23Poly::SetClipDataLine(const uint16_t *param)
   for (int i = 0; i < 8; i++)
     m_clipData[m_clipDataLine * 8 + i] = F24ToF32((uint32_t(param[2 * i + 1]) << 16) | param[2 * i + 2]);
   m_clipDataLine = (m_clipDataLine + 1) % 3;
-  if (m_clipDataLine == 0 && m_clipData[10] != 0.f)
+  if (m_clipDataLine == 0)
+    SetClipWindow();
+}
+
+// The clip window from the three lines of clip data: planes (a, b, c, d) in
+// the view's space (x right, y up, z ahead), right, left, top, bottom and
+// near, then the focal length f (word 23). A point is in where
+// a x + b y + c z + d <= 0. The side planes pass through the eye (d is 0 in
+// all the games send), so each is a line on the screen: a sx + b sy + c f <= 0
+// from the projection centre. They needn't be normalized, upright or level:
+// Time Crisis II sends (1, 0, -0.577), the screen's edges, but Panic Park's
+// RULE panel clips to the panel's trapezoid, (208, -41, -146.6) and so on
+// (taking the c term alone, as MAME does, gave a window 44629 high, which
+// wrapped and emptied it), and when the panel turns to the next page the
+// window turns with it, (106, 258, -94.8) and so on. Between scenes Panic
+// Park sends a window with nothing in it, (0, -45, 0), (0, 478, 0)..., and
+// nothing is drawn in it.
+void CNamcoS23Poly::SetClipWindow()
+{
+  const float f = m_clipData[23];
+  for (int k = 0; k < 4; k++)
   {
-    m_vpSizeY = int16_t(std::lround(std::fabs(m_clipData[10]) * std::fabs(m_clipData[23])));
-    m_vpSizeX = int16_t(std::lround(float(m_vpSizeY) * std::fabs(m_clipData[2]) / std::fabs(m_clipData[10])));
+    if (m_clipData[4 * k + 3] != 0.f && !m_warnedPlaneDistance)
+    {
+      // (a plane off the eye isn't a line on the screen; no game sends one)
+      DebugLog("Namco System 23: a clip plane off the eye (%g); taken as through it.\n", m_clipData[4 * k + 3]);
+      m_warnedPlaneDistance = true;
+    }
+    m_window.line[k][0] = m_clipData[4 * k];
+    m_window.line[k][1] = m_clipData[4 * k + 1];
+    m_window.line[k][2] = m_clipData[4 * k + 2] * f;
   }
 }
 
@@ -537,6 +569,7 @@ void CNamcoS23Poly::AddDirect(bool viewportDefaults)
   re->vpOffsetX = 0;
   re->vpOffsetY = 0;
   re->vpFov = 320.f;
+  m_entryWindow[m_entryCount] = ClipWindow();
   memcpy(re->direct, m_directBuf, sizeof(m_directBuf));
   m_entryCount++;
 }
@@ -605,10 +638,12 @@ void CNamcoS23Poly::ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const Render
   z = float(m[6] * xi + m[7] * yi + m[8] * zi) / 4194304.f;
 }
 
-void CNamcoS23Poly::Project(Vertex &v, int16_t sizeX, int16_t sizeY, float fov)
+// On the screen, from the projection centre (the screen's, moved by the
+// viewport's offset)
+void CNamcoS23Poly::Project(Vertex &v, const RenderEntry &re)
 {
-  v.x = float(sizeX) + fov * v.x;
-  v.y = float(sizeY) - fov * v.y;
+  v.x = float(320 + re.vpOffsetX) + re.vpFov * v.x;
+  v.y = float(240 - re.vpOffsetY) - re.vpFov * v.y;
   v.p[0] = 1.0f / v.p[0];
 }
 
@@ -637,8 +672,7 @@ int CNamcoS23Poly::ZClip(int n, const Vertex *in, Vertex *out, float minZ)
 
 void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
 {
-  rd.vpSizeX = re.vpSizeX;
-  rd.vpSizeY = re.vpSizeY;
+  rd.window = m_curWindow;
   rd.vpOffsetX = re.vpOffsetX;
   rd.vpOffsetY = re.vpOffsetY;
   rd.fadeFactor = 0xFF;
@@ -836,7 +870,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         z *= 16384.f;
         maxz = std::max(maxz, z);
         minz = std::min(minz, z);
-        Project(p.pv[i], re.vpSizeX, re.vpSizeY, re.vpFov);
+        Project(p.pv[i], re);
         const float w = p.pv[i].p[0];
         p.pv[i].p[1] = (p.pv[i].p[1] - p.rd.uBase) * w;
         p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
@@ -903,7 +937,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
     z *= 16384.f;
     maxz = std::max(maxz, z);
     minz = std::min(minz, z);
-    Project(p.pv[i], re.vpSizeX, re.vpSizeY, re.vpFov);
+    Project(p.pv[i], re);
     const float w = p.pv[i].p[0];
     p.pv[i].p[1] = (p.pv[i].p[1] - p.rd.uBase) * w;
     p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
@@ -996,19 +1030,13 @@ bool CNamcoS23Poly::StencilLookup(uint32_t x, uint32_t y) const
   return !((m_c412SRAM[offs] >> bit) & 1);
 }
 
-// MAME's render_scanline. x0..x1 and y are in the viewport's raster
-// coordinates; the clip window puts them on the screen.
+// MAME's render_scanline. x0..x1 and y are on the screen.
 void CNamcoS23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx)
 {
   const RenderData &rd = p.rd;
-  const int clipLeft = (320 - rd.vpSizeX) + rd.vpOffsetX;
-  const int clipRight = (320 + rd.vpSizeX) + rd.vpOffsetX;
-  const int clipTop = (240 - rd.vpSizeY) - rd.vpOffsetY;
-  const int clipBottom = (240 + rd.vpSizeY) - rd.vpOffsetY;
-  const int sy = y + clipTop;
-  if (sy < 0 || sy >= HEIGHT || sy < clipTop || sy >= clipBottom)
+  if (y < 0 || y >= HEIGHT)
     return;
-  uint32_t *dest = m_image + size_t(sy) * WIDTH;
+  uint32_t *dest = m_image + size_t(y) * WIDTH;
 
   uint32_t palBase = rd.palBase;
   uint32_t penMask = 0xFF;
@@ -1042,8 +1070,8 @@ void CNamcoS23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double 
     uint32_t tx = ToU32(float(rd.uBase + (pStart[1] + dpdx[1] * i) * ooz));
     uint32_t ty = ToU32(float(rd.vBase + (pStart[2] + dpdx[2] * i) * ooz));
     const double in = pStart[3] + dpdx[3] * i;
-    const int vx = x + clipLeft;
-    if (vx < clipLeft || vx >= clipRight || vx < 0 || vx >= WIDTH)
+    const int vx = x;
+    if (vx < 0 || vx >= WIDTH)
       continue;
     if (rd.stencil && StencilLookup(tx, ty))
       continue;
@@ -1147,25 +1175,48 @@ void CNamcoS23Poly::DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b
 }
 
 // Clips the polygon to a rectangle a little larger than the screen, in screen
-// space, where all four parameters are linear; then draws it as a fan. A
+// space, where all four parameters are linear, and to the clip window's
+// four lines; then draws it as a fan. A
 // polygon cut by the near plane can have vertices 10^8 pixels away, which
 // single precision gradients from those vertices can't take.
 void CNamcoS23Poly::DrawPoly(const Poly &p)
 {
-  static const double kEdge[4] = { -2.0, WIDTH + 2.0, -2.0, HEIGHT + 2.0 };
+  // the edges: in where a x + b y + c >= 0, on the screen (with wide
+  // screen, the screen reaches further left and right)
+  const double wide = m_gpu ? double(m_wideExtension) : 0.0;
+  double edge[8][3] = { { 1, 0, 2.0 + wide }, { -1, 0, WIDTH + 2.0 + wide }, { 0, 1, 2.0 }, { 0, -1, HEIGHT + 2.0 } };
+  int edges = 4;
+  const ClipWindow &w = p.rd.window;
+  const double cx = 320 + p.rd.vpOffsetX, cy = 240 - p.rd.vpOffsetY;
+  for (int i = 0; i < 4; i++)
+  {
+    // a sx + b sy + c <= 0, with sx = x - cx and sy = cy - y
+    const double a = w.line[i][0], b = w.line[i][1], c = w.line[i][2];
+    // an upright or level line past the screen's last pixel centres cuts
+    // nothing on it: it's left to the edges above, so that with wide screen
+    // the picture goes on past it (Time Crisis II's are at 319.994)
+    if (b == 0 && a != 0 && ((a > 0 && cx - c / a > WIDTH - 0.5) || (a < 0 && cx - c / a < 0.5)))
+      continue;
+    if (a == 0 && b != 0 && ((b < 0 && cy + c / b > HEIGHT - 0.5) || (b > 0 && cy + c / b < 0.5)))
+      continue;
+    edge[edges][0] = -a;
+    edge[edges][1] = b;
+    edge[edges][2] = a * cx - b * cy - c;
+    edges++;
+  }
   Vertex buf[2][32];
   int n = std::min(p.vertexCount, 16);
   std::copy(p.pv, p.pv + n, buf[0]);
   int cur = 0;
-  for (int e = 0; e < 4 && n >= 3; e++)
+  for (int e = 0; e < edges && n >= 3; e++)
   {
     const Vertex *in = buf[cur];
     Vertex *out = buf[cur ^ 1];
     int m = 0;
-    auto dist = [e](const Vertex &v) -> double
+    const double ea = edge[e][0], eb = edge[e][1], ec = edge[e][2];
+    auto dist = [ea, eb, ec](const Vertex &v) -> double
     {
-      const double c = (e < 2) ? v.x : v.y;
-      return (e & 1) ? (kEdge[e] - c) : (c - kEdge[e]);
+      return ea * v.x + eb * v.y + ec;
     };
     for (int i = 0; i < n && m < 30; i++)
     {
@@ -1204,18 +1255,16 @@ void CNamcoS23Poly::DrawPoly(const Poly &p)
 void CNamcoS23Poly::EmitGPU(const Poly &p, const Vertex *v, int n)
 {
   const RenderData &rd = p.rd;
-  const float clipLeft = float((320 - rd.vpSizeX) + rd.vpOffsetX);
-  const float clipRight = float((320 + rd.vpSizeX) + rd.vpOffsetX);
-  const float clipTop = float((240 - rd.vpSizeY) - rd.vpOffsetY);
-  const float clipBottom = float((240 + rd.vpSizeY) - rd.vpOffsetY);
   NamcoS23GPUVertex g;
   g.base[0] = rd.uBase;
   g.base[1] = rd.vBase;
   g.base[2] = rd.intensityBase;
-  g.clip[0] = clipLeft;
-  g.clip[1] = clipTop;
-  g.clip[2] = clipRight;
-  g.clip[3] = clipBottom;
+  // (the polygon is clipped to the window already: just the screen, and
+  // with wide screen the rest of the window)
+  g.clip[0] = -float(m_wideExtension);
+  g.clip[1] = 0.0f;
+  g.clip[2] = float(WIDTH + m_wideExtension);
+  g.clip[3] = float(HEIGHT);
   g.data[0] = (rd.palBase & 0x7FFF) | (uint32_t(rd.cmode & 7) << 16) | ((uint32_t(rd.tbase) >> 12) << 20)
             | (rd.stencil ? (1u << 25) : 0) | (rd.polyFade ? (1u << 26) : 0) | (rd.alphaEnabled ? (1u << 27) : 0) | (rd.blend ? (1u << 28) : 0);
   g.data[1] = uint32_t(rd.polyR & 0xFF) | (uint32_t(rd.polyG & 0xFF) << 8) | (uint32_t(rd.polyB & 0xFF) << 16) | (uint32_t(rd.alphaPen) << 24);
@@ -1223,8 +1272,8 @@ void CNamcoS23Poly::EmitGPU(const Poly &p, const Vertex *v, int n)
   g.data[3] = uint32_t(rd.alpha & 0xFF);
   auto put = [&](const Vertex &c)
   {
-    g.x = c.x + clipLeft;
-    g.y = c.y + clipTop;
+    g.x = c.x;
+    g.y = c.y;
     for (int k = 0; k < 4; k++)
       g.p[k] = c.p[k];
     m_gpu->push_back(g);
@@ -1252,6 +1301,7 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
     {
       const RenderEntry &re = m_shown[i];
       m_curDepthOffset = m_shownDepthOffset[i];
+      m_curWindow = m_shownWindow[i];
       switch (re.type)
       {
       case MODEL: RenderModel(re); break;
@@ -1280,6 +1330,7 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
   // (MAME's two render lists do the same).
   std::swap(m_shown, m_entries);
   std::swap(m_shownDepthOffset, m_entryDepthOffset);
+  std::swap(m_shownWindow, m_entryWindow);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
 }
@@ -1328,6 +1379,13 @@ void CNamcoS23Poly::SaveState(CBlockFile *file)
     file->Write(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
   if (m_shownCount)
     file->Write(m_shownDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_shownCount)));
+
+  file->NewBlock("Namco System 23 C435 clip windows", __FILE__);
+  file->Write(&m_window, sizeof(m_window));
+  if (m_entryCount)
+    file->Write(m_entryWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_entryCount)));
+  if (m_shownCount)
+    file->Write(m_shownWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_shownCount)));
 }
 
 void CNamcoS23Poly::LoadState(CBlockFile *file)
@@ -1364,6 +1422,28 @@ void CNamcoS23Poly::LoadState(CBlockFile *file)
   m_shownCount = std::clamp(m_shownCount, 0, int(MAX_ENTRIES));
   if (m_shownCount)
     file->Read(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
+
+  // (a state from before the clip windows: the rectangles the entries had)
+  auto rect = [](int16_t sizeX, int16_t sizeY)
+  {
+    ClipWindow w;
+    w.line[0][2] = w.line[1][2] = -float(sizeX);
+    w.line[2][2] = w.line[3][2] = -float(sizeY);
+    return w;
+  };
+  for (int i = 0; i < m_entryCount; i++)
+    m_entryWindow[i] = rect(m_entries[i].vpSizeX, m_entries[i].vpSizeY);
+  for (int i = 0; i < m_shownCount; i++)
+    m_shownWindow[i] = rect(m_shown[i].vpSizeX, m_shown[i].vpSizeY);
+  m_window = rect(m_vpSizeX, m_vpSizeY);
+  if (file->FindBlock("Namco System 23 C435 clip windows") == Result::OKAY)
+  {
+    file->Read(&m_window, sizeof(m_window));
+    if (m_entryCount)
+      file->Read(m_entryWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_entryCount)));
+    if (m_shownCount)
+      file->Read(m_shownWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_shownCount)));
+  }
 
   std::fill(m_entryDepthOffset.begin(), m_entryDepthOffset.end(), 0);
   std::fill(m_shownDepthOffset.begin(), m_shownDepthOffset.end(), 0);

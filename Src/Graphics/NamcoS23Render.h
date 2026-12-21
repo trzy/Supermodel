@@ -77,6 +77,14 @@ public:
   // Debugging aid: writes the viewable area of the next frame drawn to a BMP file
   void RequestDump(const std::string &file) { m_dumpFile = file; }
 
+  // Wide screen (as Model 3's WideScreen): the polygons are drawn over the
+  // whole width of the window instead of the 4:3 area (the GPU renderer
+  // only); the text layer stays 4:3. The emulation widens the viewports at
+  // the screen's left and right edges by WideExtension() native pixels
+  // (CNamcoS23Poly::SetWideExtension), so polygons there aren't clipped away.
+  void SetWideScreen(bool wideScreen) { m_wideScreen = wideScreen; }
+  float WideExtension() const { return (m_wideScreen && m_xPixels) ? float(m_xOffset) * float(WIDTH) / float(m_xPixels) : 0.0f; }
+
   // IRender2D
   Result Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode) override;
   void BeginFrame(void) override {}
@@ -89,12 +97,16 @@ public:
 
 private:
   bool InitGPU();
-  void BeginDraw();
+  void BeginDraw(bool wide);
   void EndDraw();
   void DrawImage(const uint32_t *image, bool blend);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
+  bool m_wideScreen = false;
+  // The area of the window drawn in this frame: x, width (with wide screen
+  // the whole width, else the 4:3 area)
+  int m_wideX = 0, m_wideW = 0;
   GLuint m_aaTarget = 0;
   bool m_ready = false;
   std::string m_dumpFile;

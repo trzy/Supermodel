@@ -62,6 +62,7 @@
 #include "ROMSet.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1179,6 +1180,7 @@ void CNamcoS23::MakeImage()
   // 3D (on the GPU, its triangles and the stencil as it is now)
   if (gpu)
   {
+    m_poly.SetWideExtension(m_render ? int(std::ceil(m_render->WideExtension())) : 0);
     m_poly.Render(nullptr, m_pens.data(), &m_gpuVertices);
     m_gpuStencil = m_c412SRAM;
   }
@@ -1518,6 +1520,10 @@ void CNamcoS23::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, 
   m_superAA = superAA;
   if (!m_render)
     ErrorLog("Namco System 23: no renderer for it. Nothing will be drawn.");
+  else
+  {
+    m_render->SetWideScreen(m_config["WideScreen"].ValueAsDefault<bool>(false));
+  }
 }
 
 bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
