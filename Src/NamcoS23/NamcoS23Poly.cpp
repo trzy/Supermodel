@@ -1142,7 +1142,14 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
     }
     // Depth 0 and no depth offset, as in MAME; only the depth word moves them
     p.zkey = SortKey(0, polyshift, re.absolutePriority, 0, true);
-    p.layer = re.layer;
+    // Bits 9-11 of word 1, above the depth word's: the polygon's own layer,
+    // not the viewport's. Downhill Bikers' controls pages draw the backdrop
+    // with 0x0FFF (layer 7, behind all), the cream frame around the panels
+    // with 0x0800 (layer 4, over the handlebar models in layer 4 and under
+    // the banner and the race video in layer 0), and the race's progress bar
+    // with 0x0801 while layer 4 is set. MAME masks them off, and the frame
+    // pieces covered the banner and the video.
+    p.layer = uint8_t((d[1] >> 9) & 7);
     p.index = m_polyCount;
     FillCommon(p.rd, re);
     p.rd.stencil = false;
@@ -1449,19 +1456,19 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
   }
   for (int i = 0; i < m_polyCount; i++)
     m_order[i] = &m_polys[i];
-  // By the priority in the key's top bits, then the viewport's layer (the
-  // back layer first), then far to near; in the order made when equal. The
-  // layer only parts polygons of one priority: Panic Park's lettering (layer
-  // 0) and its runners (layer 7) both have priority 6, and the letters pass
-  // in front. Downhill Bikers' controls pages draw the full-screen backdrop
-  // (direct polygons, priority 13) while layer 0 is set, and the bike's parts
-  // in layer 4 (priority 7) must still go in front of it, as in MAME.
+  // By the layer (the back layer first), then the priority in the key's top
+  // bits, then far to near; in the order made when equal. Downhill Bikers'
+  // controls pages need the layer first: the race video (priority 8 and 9,
+  // layer 0) goes in front of the frame pieces (priority 6, layer 4), and
+  // the frame in front of the handlebar (priority 7, layer 4), which shows
+  // only through the hole in it, as on the board. Panic Park's lettering
+  // (layer 0) passes in front of its runners (layer 7).
   std::sort(m_order.begin(), m_order.begin() + m_polyCount, [](const Poly *l, const Poly *r)
   {
-    if (Priority(l->zkey) != Priority(r->zkey))
-      return Priority(l->zkey) > Priority(r->zkey);
     if (l->layer != r->layer)
       return l->layer > r->layer;
+    if (Priority(l->zkey) != Priority(r->zkey))
+      return Priority(l->zkey) > Priority(r->zkey);
     if (l->zkey != r->zkey)
       return l->zkey > r->zkey;
     return l->index < r->index;
