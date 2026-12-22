@@ -1541,6 +1541,14 @@ void CModel2::WriteDword(uint32_t addr, uint32_t data, uint32_t mask)
     uint32_t a = addr & ~0x110000u;
     if (a < 0x01010000)
     {
+      if (a >= 0x0100c000 && a < 0x0100cc00 && data == 0xffffffff &&
+          m_config["NoWhiteFlash"].ValueAsDefault<bool>(false))
+      {
+        const UINT32 pc = m_i960.GetPIP();
+        if ((m_game.name == "hotdo" && pc == 0x1861c && m_i960.GetReg(2) == 0x45ea4) ||
+            (m_game.name == "vcop2" && pc == 0x19f04))
+          data = 0;
+      }
       Write16x2(data, mask, [&](unsigned h, uint16_t d, uint16_t m) { m_tiles.WriteTile(((a & 0xffff) >> 1) + h, d, m); });
       return;
     }
