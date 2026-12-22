@@ -1379,9 +1379,17 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
   }
   for (int i = 0; i < m_polyCount; i++)
     m_order[i] = &m_polys[i];
-  // back layer to front, then far to near; in the order made when equal
+  // By the priority in the key's top bits, then the viewport's layer (the
+  // back layer first), then far to near; in the order made when equal. The
+  // layer only parts polygons of one priority: Panic Park's lettering (layer
+  // 0) and its runners (layer 7) both have priority 6, and the letters pass
+  // in front. Downhill Bikers' controls pages draw the full-screen backdrop
+  // (direct polygons, priority 13) while layer 0 is set, and the bike's parts
+  // in layer 4 (priority 7) must still go in front of it, as in MAME.
   std::sort(m_order.begin(), m_order.begin() + m_polyCount, [](const Poly *l, const Poly *r)
   {
+    if ((l->zkey >> 21) != (r->zkey >> 21))
+      return (l->zkey >> 21) > (r->zkey >> 21);
     if (l->layer != r->layer)
       return l->layer > r->layer;
     if (l->zkey != r->zkey)

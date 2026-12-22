@@ -152,7 +152,7 @@ private:
   {
     RenderData rd;
     int vertexCount;
-    int layer;        // drawn by layer first (7 first), then by zkey
+    int layer;        // within one priority, drawn by layer (7 first), then by zkey
     int zkey;
     int index;
     Vertex pv[16];
