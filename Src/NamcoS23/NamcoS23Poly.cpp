@@ -706,11 +706,130 @@ void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
   rd.alphaPen = re.polyAlphaPen;
 }
 
+/******************************************************************************
+ Sorting
+
+ The polygons are drawn back to front, with no depth buffer: each gets a sort
+ key, the depth (0 to 0x1FFFFF, larger is further) in the low 21 bits and a
+ priority (larger is further back) above them.
+
+ A polygon's depth word (MAME's "polyshift") changes its key. With bit 21
+ set, bits 0-20 are the depth itself. Otherwise bits 0-17 are a signed bias
+ added to the depth, and bits 18-20 are added to the priority.
+******************************************************************************/
+
+namespace
+{
+  constexpr int kDepthBits = 21;
+  constexpr int kMaxDepth = (1 << kDepthBits) - 1;
+  constexpr float kDepthScale = 16384.f;   // view-space z to depth units
+
+  int Priority(int key)
+  {
+    return key >> kDepthBits;
+  }
+
+  bool HasAbsoluteDepth(uint32_t depthWord)
+  {
+    return (depthWord >> 21) & 1;
+  }
+
+  // An 18-bit signed bias. MAME takes the sign from bit 16: Panic Park's
+  // Space Panic gives a shuttle's engine 0x112F6, which then pulls it in front
+  // of everything, over the disc that covers it on the board. With bit 17 it
+  // is +70390, just behind the shuttle's body.
+  int DepthBias(uint32_t depthWord)
+  {
+    const int bias = int(depthWord & 0x3FFFF);
+    return (bias & 0x20000) ? bias - 0x40000 : bias;
+  }
+
+  int PriorityRaise(uint32_t depthWord)
+  {
+    return int((depthWord >> 18) & 7);
+  }
+
+  struct Point3
+  {
+    float x, y, z;
+  };
+
+  // The part of a convex polygon where a x + b y + c z <= 0. Returns the
+  // number of corners written to out (at most maxOut + 1).
+  int ClipToPlane(const Point3 *in, int n, Point3 *out, int maxOut, float a, float b, float c)
+  {
+    int m = 0;
+    for (int i = 0; i < n && m < maxOut; i++)
+    {
+      const Point3 &from = in[i];
+      const Point3 &to = in[(i + 1) % n];
+      const float dFrom = a * from.x + b * from.y + c * from.z;
+      const float dTo = a * to.x + b * to.y + c * to.z;
+      const bool fromInside = dFrom <= 0.f;
+      if (fromInside)
+        out[m++] = from;
+      if (fromInside != (dTo <= 0.f))
+      {
+        // the edge crosses the plane
+        const float t = dFrom / (dFrom - dTo);
+        out[m].x = from.x + t * (to.x - from.x);
+        out[m].y = from.y + t * (to.y - from.y);
+        out[m].z = from.z + t * (to.z - from.z);
+        m++;
+      }
+    }
+    return m;
+  }
+
+  // The depth a model polygon sorts by, chosen by bits 8-9 of its header:
+  // its nearest point, its farthest, or between them (windowDepth, from
+  // SortDepth, when there is one).
+  int ModelDepth(float nearZ, float farZ, uint32_t header, float windowDepth)
+  {
+    switch (header & 0x300)
+    {
+    case 0x000:
+      return int(nearZ + 0.5f);
+    case 0x100:
+      return int(farZ + 0.5f);
+    default:
+      if (windowDepth >= 0.f)
+        return int(std::min(windowDepth, float(kMaxDepth)) + 0.5f);
+      return int(0.5f * (nearZ + farZ) + 0.5f);
+    }
+  }
+
+  // The key from a depth, the polygon's depth word, its entry's priority and
+  // the depth offset in force (state entry 0009). Model and direct polygons
+  // keep the depth to 0..0x1FFFFF after the bias; immediate polygons don't.
+  int SortKey(int depth, uint32_t depthWord, uint16_t entryPriority, int32_t depthOffset, bool clampDepth)
+  {
+    depth = std::min(depth, kMaxDepth);
+    int priority = entryPriority & 7;
+    if (HasAbsoluteDepth(depthWord))
+      depth = int(depthWord & kMaxDepth);
+    else
+    {
+      depth += depthOffset;
+      depth += DepthBias(depthWord);
+      priority += PriorityRaise(depthWord);
+    }
+    if (clampDepth)
+      depth = std::clamp(depth, 0, kMaxDepth);
+    return depth | (priority << kDepthBits);
+  }
+}
+
 // The depth that a polygon of sort mode 0x200 sorts by: the midpoint, in 1/z,
-// of the nearest and farthest points of the part of it inside the clip window,
-// 2 n f / (n + f) in view space (1/z is what's linear on the screen: this is
-// the midpoint after projection). pv: the corners after the near-plane clip,
-// before projection. -1 if none of it is inside.
+// of the nearest and farthest points of the part of it inside the clip
+// window. That is 2 n f / (n + f) in view space; 1/z is what's linear on the
+// screen, so this is the midpoint after projection. pv: the corners after the
+// near-plane clip, before projection. -1 if none of it is inside.
+//
+// The window's edges are lines on the screen, a sx + b sy + c <= 0, with
+// sx = fov x / z and sy = fov y / z. Times z, each is a plane through the eye,
+// a fov x + b fov y + c z <= 0, so the polygon is clipped in view space, with
+// no divide.
 //
 // Board footage agrees, where MAME's midpoint of the corners' z doesn't:
 // Time Crisis II (a 1080p capture, the attract and Area 1) shows 126 places
@@ -722,88 +841,33 @@ void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
 // midpoint, long polygons go behind what is in front of them.
 float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, const ClipWindow &w, float fov)
 {
-  float buf[2][32][3];
+  Point3 buf[2][32];
   n = std::min(n, 16);
   for (int i = 0; i < n; i++)
-  {
-    buf[0][i][0] = pv[i].x;
-    buf[0][i][1] = pv[i].y;
-    buf[0][i][2] = pv[i].p[0];
-  }
+    buf[0][i] = { pv[i].x, pv[i].y, pv[i].p[0] };
+
   int cur = 0;
-  for (int e = 0; e < 4 && n >= 3; e++)
+  for (int edge = 0; edge < 4 && n >= 3; edge++)
   {
-    // in where a sx + b sy + c <= 0, with sx = fov x / z and sy = fov y / z:
-    // a plane through the eye, a fov x + b fov y + c z <= 0
-    const float a = w.line[e][0] * fov, b = w.line[e][1] * fov, c = w.line[e][2];
-    const float (*in)[3] = buf[cur];
-    float (*out)[3] = buf[cur ^ 1];
-    int m = 0;
-    for (int i = 0; i < n && m < 30; i++)
-    {
-      const float *u = in[i], *v = in[(i + 1) % n];
-      const float du = a * u[0] + b * u[1] + c * u[2], dv = a * v[0] + b * v[1] + c * v[2];
-      if (du <= 0.f)
-      {
-        out[m][0] = u[0]; out[m][1] = u[1]; out[m][2] = u[2];
-        m++;
-      }
-      if ((du <= 0.f) != (dv <= 0.f))
-      {
-        const float t = du / (du - dv);
-        for (int k = 0; k < 3; k++)
-          out[m][k] = u[k] + t * (v[k] - u[k]);
-        m++;
-      }
-    }
-    n = m;
+    const float a = w.line[edge][0] * fov, b = w.line[edge][1] * fov, c = w.line[edge][2];
+    n = ClipToPlane(buf[cur], n, buf[cur ^ 1], 30, a, b, c);
     cur ^= 1;
   }
   if (n < 3)
     return -1.f;
-  float zn = FLT_MAX, zf = 0.f;
+
+  float nearZ = FLT_MAX, farZ = 0.f;
   for (int i = 0; i < n; i++)
   {
-    zn = std::min(zn, buf[cur][i][2] * 16384.f);
-    zf = std::max(zf, buf[cur][i][2] * 16384.f);
+    nearZ = std::min(nearZ, buf[cur][i].z * kDepthScale);
+    farZ = std::max(farZ, buf[cur][i].z * kDepthScale);
   }
-  return 2.f * zn * zf / (zn + zf);
-}
-
-// midz: the depth of sort mode 0x200 (SortDepth), or below 0 for the midpoint
-// of minz and maxz
-static int ZKey(float minz, float maxz, uint32_t h, uint32_t polyshift, uint16_t absPri, bool modelSort, int32_t depthOffset, float midz = -1.f)
-{
-  int zsort;
-  if (!modelSort)
-    zsort = int(0.5f * (minz + maxz) + 0.5f);
-  else
-  {
-    switch (h & 0x300)
-    {
-    case 0x000: zsort = int(minz + 0.5f); break;
-    case 0x100: zsort = int(maxz + 0.5f); break;
-    default: zsort = (midz >= 0.f) ? int(std::min(midz, 2097151.f) + 0.5f) : int(0.5f * (minz + maxz) + 0.5f); break;
-    }
-  }
-  if (zsort > 0x1FFFFF) zsort = 0x1FFFFF;
-  int pri = absPri & 7;
-  if (polyshift & (1u << 21))
-    zsort = int(polyshift & 0x1FFFFF);
-  else
-  {
-    zsort += depthOffset;
-    // An 18-bit signed bias, for immediate polygons too. MAME takes their
-    // sign from bit 16: Panic Park's Space Panic gives a shuttle's engine
-    // 0x112F6, which then pulls it in front of everything, over the disc that
-    // covers it on the board. With bit 17 it is +70390, just behind the
-    // shuttle's body.
-    zsort += (polyshift & (1u << 17)) ? int32_t(polyshift | 0xFFFC0000) : int32_t(polyshift & 0x0001FFFF);
-    pri += int((polyshift & 0x1C0000) >> 18);
-  }
-  if (modelSort)
-    zsort = std::clamp(zsort, 0, 0x1FFFFF);
-  return zsort | (pri << 21);
+  // The middle depth as the screen sees it. On the screen 1/z, not z, changes
+  // evenly across a polygon (the far part is squeezed into fewer pixels), so
+  // this is the depth whose 1/z is halfway between 1/nearZ and 1/farZ:
+  // 1/mid = (1/near + 1/far) / 2, which gives mid = 2 near far / (near + far).
+  // A road polygon from 100 to 1000 sorts at about 182, not 550.
+  return 2.f * nearZ * farZ / (nearZ + farZ);
 }
 
 void CNamcoS23Poly::RenderModel(const RenderEntry &re)
@@ -938,7 +1002,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
     p.vertexCount = ZClip(ne, pv, p.pv, 0.0001f);
     if (p.vertexCount >= 3)
     {
-      const float midz = ((h & 0x300) >= 0x200) ? SortDepth(p.pv, p.vertexCount, m_curWindow, re.vpFov) : -1.f;
+      const float windowDepth = ((h & 0x300) >= 0x200) ? SortDepth(p.pv, p.vertexCount, m_curWindow, re.vpFov) : -1.f;
       float minz = FLT_MAX, maxz = -FLT_MAX;
       p.rd.intensityBase = p.pv[0].p[3];
       p.rd.uBase = p.pv[0].p[1];
@@ -962,7 +1026,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
         if (type & 0x00010000) break;
         continue;
       }
-      p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, true, m_curDepthOffset, midz);
+      p.zkey = SortKey(ModelDepth(minz, maxz, h, windowDepth), polyshift, re.absolutePriority, m_curDepthOffset, true);
       p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
@@ -1024,7 +1088,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
     p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
     p.pv[i].p[3] = (p.pv[i].p[3] - p.rd.intensityBase) * w;
   }
-  p.zkey = ZKey(minz, maxz, h, polyshift, re.absolutePriority, false, m_curDepthOffset);
+  p.zkey = SortKey(int(0.5f * (minz + maxz) + 0.5f), polyshift, re.absolutePriority, m_curDepthOffset, false);
   p.layer = re.layer;
   p.index = m_polyCount;
   FillCommon(p.rd, re);
@@ -1072,20 +1136,9 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
       v.x = float(int16_t(src[2]) + 320);
       v.y = float(int16_t(src[3]) + 240);
     }
-    p.zkey = ZKey(0, 0, 0, polyshift, re.absolutePriority, true, m_curDepthOffset);
+    // Depth 0 and no depth offset, as in MAME; only the depth word moves them
+    p.zkey = SortKey(0, polyshift, re.absolutePriority, 0, true);
     p.layer = re.layer;
-    // (MAME: zsort starts at 0 for direct polygons)
-    {
-      int zsort = 0, pri = re.absolutePriority & 7;
-      if (polyshift & (1u << 21))
-        zsort = int(polyshift & 0x1FFFFF);
-      else
-      {
-        zsort += (polyshift & (1u << 17)) ? int32_t(polyshift | 0xFFFC0000) : int32_t(polyshift & 0x0001FFFF);
-        pri += int((polyshift & 0x1C0000) >> 18);
-      }
-      p.zkey = std::clamp(zsort, 0, 0x1FFFFF) | (pri << 21);
-    }
     p.index = m_polyCount;
     FillCommon(p.rd, re);
     p.rd.stencil = false;
@@ -1401,8 +1454,8 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
   // in layer 4 (priority 7) must still go in front of it, as in MAME.
   std::sort(m_order.begin(), m_order.begin() + m_polyCount, [](const Poly *l, const Poly *r)
   {
-    if ((l->zkey >> 21) != (r->zkey >> 21))
-      return (l->zkey >> 21) > (r->zkey >> 21);
+    if (Priority(l->zkey) != Priority(r->zkey))
+      return Priority(l->zkey) > Priority(r->zkey);
     if (l->layer != r->layer)
       return l->layer > r->layer;
     if (l->zkey != r->zkey)
