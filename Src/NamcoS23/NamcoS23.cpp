@@ -254,15 +254,18 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
     switch (addr & 0xF)
     {
     case 0xA:     // the beam position (MAME's c361_vpos_r)
-      // The line, 0 at the top of the picture, to 524. MAME gives the line
-      // times 2, with the vblank in bit 0, but the games count to 525: their
-      // timeouts add 525 when it wraps, and Downhill Bikers' boot waits for
-      // the end of vblank and then for 20, or waits a frame when past 520.
-      // Downhill's text copy runs on line 488 or so and copies only while
-      // the count is below 500: with the line times 2 it never finishes, and
-      // the text layer never shows its messages (as in MAME).
+      // The lines since vblank began, 0 to 524 (MAME gives the line from the
+      // top of the picture times 2, with the vblank in bit 0). The games'
+      // timeouts add 525 when it wraps. Downhill Bikers copies its text
+      // layer's characters after each frame's work, as many as it has time
+      // for before the count reaches 500: its race starts that work at
+      // vblank and reaches the copy some 20 lines later, so with the count
+      // from the top of the picture the copy got nothing, and the race's
+      // messages, labels and speed never appeared. The line interrupt counts
+      // from the same place (see RunLine), as on System 22's C361, and the
+      // games set it to half the count they want.
       SetCause(IRQ_C361, false);
-      return uint16_t(m_line);
+      return uint16_t((m_line + TOTAL_LINES - VISIBLE_LINES) % TOTAL_LINES);
     case 0xC:     // vblank (MAME's c361_vblank_r)
     {
       const uint16_t data = ((m_irqCause & IRQ_C361) || m_line >= VISIBLE_LINES) ? 1 : 0;
@@ -885,8 +888,13 @@ void CNamcoS23::RunLine(int line)
     m_subPortB &= ~0x80;
   }
   // the C361's line interrupt (MAME: a one-shot timer, set by each write of
-  // the line; at line 0x1FF it clears the interrupt instead)
-  if (m_c361Armed && line == m_c361Line)
+  // the line; at line 0x1FF it clears the interrupt instead). The register
+  // counts pairs of lines from the start of vblank, as on System 22: the
+  // games' 0xC8 is line 400 of the beam position's count, line 355 of the
+  // picture's. None when that is past the end of the frame.
+  const int c361Line = (m_c361Line == 0x1FF) ? 0x1FF
+    : (2 * m_c361Line < TOTAL_LINES) ? (2 * m_c361Line + VISIBLE_LINES) % TOTAL_LINES : -1;
+  if (m_c361Armed && line == c361Line)
   {
     m_c361Armed = false;
     SetCause(IRQ_C361, m_c361Line != 0x1FF);
