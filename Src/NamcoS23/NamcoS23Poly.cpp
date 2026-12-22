@@ -556,7 +556,11 @@ void CNamcoS23Poly::RenderCommand()   // 8
   re->bit13 = (m_buffer[0] >> 13) & 1;
   re->model.model = m_buffer[1];
   re->model.model2 = (size == 4) ? m_buffer[2] : 0;
-  re->model.scaling = ((m_buffer[0] >> 7) & 1) ? float(m_scaling / 16384.0) : 1.0f;
+  // The scale is signed, 0x4000 for 1. Downhill Bikers shrinks each speck of
+  // the dust behind the wheels through 0 to 0xE9D8 and 0xFB0F, -0.35 and
+  // -0.07: tiny specks (mirrored) on a real board, and 3.65 and 3.92 times
+  // as big, the size of the bike, if the value is taken as unsigned
+  re->model.scaling = ((m_buffer[0] >> 7) & 1) ? float(int16_t(m_scaling) / 16384.0) : 1.0f;
   re->model.transpose = (m_buffer[0] >> 6) & 1;
   re->modelBlendFactor = m_modelBlendFactor;
   re->scroll = scroll;
