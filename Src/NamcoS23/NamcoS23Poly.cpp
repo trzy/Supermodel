@@ -559,6 +559,7 @@ void CNamcoS23Poly::RenderCommand()   // 8
   re->model.scaling = ((m_buffer[0] >> 7) & 1) ? float(m_scaling / 16384.0) : 1.0f;
   re->model.transpose = (m_buffer[0] >> 6) & 1;
   re->modelBlendFactor = m_modelBlendFactor;
+  re->scroll = scroll;
   re->tx = scroll ? m_tx : 0;
   re->ty = scroll ? m_ty : 0;
   memcpy(re->model.lightVector, m_lightVector, sizeof(m_lightVector));
@@ -828,6 +829,18 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
     const int lmode = (type >> 19) & 3;
     const int ne = (type >> 8) & 15;
     const bool stencil = (h >> 11) & 1;
+    // With the scroll on and bit 6 clear, the polygon has one colour: the
+    // texel at (tx, ty) of the first sheet, through the first palette bank,
+    // whatever its u, v, sheet and palette say. Downhill Bikers draws its
+    // ranking names this way: strokes whose u and v trace the letters over a
+    // square of noise on sheet 1, palette 0x1C (left from the power-on test),
+    // with tx 2 to 6 by the row and ty 1544. Sheet 0's row 1544 is a ramp,
+    // pen 0x80 + u, and the game cycles pens 0x82 to 0x86 of bank 0 through
+    // green, yellow and red while the table is up, so a board draws each row
+    // in one colour. Its controls pages light a button with pen 0x80 (tx 0),
+    // which the game blinks green. Bit 6 is clear on many polygons with no
+    // scroll in 500 GP and Crisis Zone, and they are textured as usual.
+    const bool oneTexel = re.scroll && !(type & 0x40);
     uint32_t polyshift = 0;
     if (type & 0x00001000)
       polyshift = data[offs++];
@@ -863,8 +876,8 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
       // Time Crisis II's logo puts the tail of its last S on the corner
       // between a white texel row and a pink one, and a real board draws it
       // white
-      pv[i].p[1] = float(((v1 >> 20) & 0xF00) | ((v2 >> 24) & 0xFF)) + re.tx;
-      pv[i].p[2] = float(((v1 >> 16) & 0xF00) | ((v3 >> 24) & 0xFF)) + re.ty;
+      pv[i].p[1] = oneTexel ? float(re.tx) : float(((v1 >> 20) & 0xF00) | ((v2 >> 24) & 0xFF)) + re.tx;
+      pv[i].p[2] = oneTexel ? float(re.ty) : float(((v1 >> 16) & 0xF00) | ((v3 >> 24) & 0xFF)) + re.ty;
       pv[i].p[3] = 64;
       static const uint8_t kLightShift[4] = { 24, 16, 8, 0 };
       switch (lmode)
@@ -954,9 +967,9 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
       p.index = m_polyCount;
       FillCommon(p.rd, re);
       p.rd.stencil = stencil;
-      p.rd.palBase = uint32_t(color) << 8;
+      p.rd.palBase = oneTexel ? 0 : uint32_t(color) << 8;
       p.rd.shade = true;
-      p.rd.tbase = int(tbase);
+      p.rd.tbase = oneTexel ? 0 : int(tbase);
       p.rd.cmode = uint8_t(cmode);
       p.rd.alphaEnabled = ((color & 0x7F) != re.polyAlphaColor) || ((type >> 21) & 1);
       p.rd.blend = (h >> 10) & 1;
