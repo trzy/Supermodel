@@ -15117,6 +15117,12 @@
       </inputs>
     </hardware>
     <roms>
+      <patches>
+        <!-- One bit of the dump is wrong (dh2vera.ic1): "lw v1,0x100(s2)" at 0x8004AC50, run as mode 15 starts, is
+             "lw v1,0x100(s0)" like the same code at the top of that function. s2 is 1 there, the load takes an
+             address error, and the boot ROM sends a crash report to the serial port and waits for a host. -->
+        <patch region="maincpu" bits="32" offset="0x6bc50" value="0x8e030100" expect="0x8e430100" />
+      </patches>
       <region name="maincpu" stride="2" chunk_size="1">
         <file offset="0" name="dh2vera.ic2" crc32="0x81BCA744" size="0x200000" />
         <file offset="0x1" name="dh2vera.ic1" crc32="0xEA7DCF68" size="0x200000" />
