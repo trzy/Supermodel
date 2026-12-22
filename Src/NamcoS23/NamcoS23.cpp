@@ -254,8 +254,15 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
     switch (addr & 0xF)
     {
     case 0xA:     // the beam position (MAME's c361_vpos_r)
+      // The line, 0 at the top of the picture, to 524. MAME gives the line
+      // times 2, with the vblank in bit 0, but the games count to 525: their
+      // timeouts add 525 when it wraps, and Downhill Bikers' boot waits for
+      // the end of vblank and then for 20, or waits a frame when past 520.
+      // Downhill's text copy runs on line 488 or so and copies only while
+      // the count is below 500: with the line times 2 it never finishes, and
+      // the text layer never shows its messages (as in MAME).
       SetCause(IRQ_C361, false);
-      return uint16_t((m_line < VISIBLE_LINES ? m_line : m_line) * 2 | (m_line >= VISIBLE_LINES ? 1 : 0));
+      return uint16_t(m_line);
     case 0xC:     // vblank (MAME's c361_vblank_r)
     {
       const uint16_t data = ((m_irqCause & IRQ_C361) || m_line >= VISIBLE_LINES) ? 1 : 0;
