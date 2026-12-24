@@ -145,12 +145,10 @@ private:
     int32_t polyR, polyG, polyB;
     int32_t alpha, alphaInv;
     uint8_t alphaPen;
-    ClipWindow window;
-    int16_t vpOffsetX, vpOffsetY;
   };
 
   // A polygon's 15 corners at most (4 bits in its header) and one more from each
-  // of the window's four edges, with room to spare
+  // of the five planes that clip it, with room to spare
   static constexpr int MAX_CORNERS = 24;
 
   struct Poly
@@ -160,7 +158,6 @@ private:
     int layer;        // within one priority, drawn by layer (7 first), then by zkey
     int zkey;
     int index;
-    bool windowClipped;   // pv is clipped to the window already
     Vertex pv[MAX_CORNERS];
   };
 
@@ -189,14 +186,13 @@ private:
   void ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z) const;
   static void ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z);
   static void Project(Vertex &v, const RenderEntry &re);
-  static int ZClip(int n, const Vertex *in, Vertex *out, float minZ);
-  static int WindowClip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
+  static int Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
+  ClipWindow WideWindow(const ClipWindow &w, int vpOffsetX) const;
   void FillCommon(RenderData &rd, const RenderEntry &re);
   void RenderModel(const RenderEntry &re);
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
-  void DrawPoly(const Poly &p);
-  void EmitGPU(const Poly &p, const Vertex *v, int n);
+  void EmitGPU(const Poly &p);
   void DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b, const Vertex &c);
   void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
   bool StencilLookup(uint32_t x, uint32_t y) const;

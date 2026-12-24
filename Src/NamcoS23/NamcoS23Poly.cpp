@@ -670,50 +670,40 @@ void CNamcoS23Poly::Project(Vertex &v, const RenderEntry &re)
   v.p[0] = 1.0f / v.p[0];
 }
 
-// MAME's poly_manager::zclip_if_less: keeps the part with p[0] >= minZ
-int CNamcoS23Poly::ZClip(int n, const Vertex *in, Vertex *out, float minZ)
+// Clips a convex polygon in view space, corner by corner against one plane at a
+// time (Sutherland-Hodgman): the near plane, which keeps the corners off the
+// eye, then the clip window's four. Returns the number of corners left, 0 if
+// there's nothing.
+//
+// The window's edges are lines on the screen, a sx + b sy + c <= 0, with
+// sx = fov x / z and sy = fov y / z. Times z, each is a plane through the eye,
+// a fov x + b fov y + c z <= 0, so there's no divide, and the texture
+// coordinates and shade are linear along the edges.
+int CNamcoS23Poly::Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov)
 {
-  int count = 0;
-  for (int i = 0; i < n; i++)
+  constexpr float kNearZ = 0.0001f;
+  float plane[5][4] = { { 0, 0, -1, kNearZ } };   // a x + b y + c z + d <= 0
+  for (int i = 0; i < 4; i++)
   {
-    const Vertex &v1 = in[i == 0 ? n - 1 : i - 1];
-    const Vertex &v2 = in[i];
-    if ((v1.p[0] < minZ) != (v2.p[0] < minZ) && count < 15)
-    {
-      const float f = (minZ - v1.p[0]) / (v2.p[0] - v1.p[0]);
-      Vertex &o = out[count++];
-      o.x = v1.x + f * (v2.x - v1.x);
-      o.y = v1.y + f * (v2.y - v1.y);
-      for (int k = 0; k < 4; k++)
-        o.p[k] = v1.p[k] + f * (v2.p[k] - v1.p[k]);
-    }
-    if (v2.p[0] >= minZ && count < 15)
-      out[count++] = v2;
+    plane[i + 1][0] = w.line[i][0] * fov;
+    plane[i + 1][1] = w.line[i][1] * fov;
+    plane[i + 1][2] = w.line[i][2];
+    plane[i + 1][3] = 0;
   }
-  return count;
-}
 
-// Clips a convex polygon in view space to the clip window; returns the number
-// of corners left. The window's edges are lines on the screen,
-// a sx + b sy + c <= 0, with sx = fov x / z and sy = fov y / z. Times z, each is
-// a plane through the eye, a fov x + b fov y + c z <= 0, so there's no divide,
-// and the texture coordinates and shade are linear along the edges.
-int CNamcoS23Poly::WindowClip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov)
-{
   Vertex buf[2][MAX_CORNERS];
   std::copy(in, in + n, buf[0]);
   int cur = 0;
-  for (int edge = 0; edge < 4 && n >= 3; edge++)
+  for (const float *k : plane)
   {
-    const float a = w.line[edge][0] * fov, b = w.line[edge][1] * fov, c = w.line[edge][2];
     const Vertex *from = buf[cur];
     Vertex *to = buf[cur ^ 1];
+    auto dist = [k](const Vertex &v) { return k[0] * v.x + k[1] * v.y + k[2] * v.p[0] + k[3]; };
     int count = 0;
     for (int i = 0; i < n && count < MAX_CORNERS - 1; i++)
     {
       const Vertex &v1 = from[i], &v2 = from[(i + 1) % n];
-      const float d1 = a * v1.x + b * v1.y + c * v1.p[0];
-      const float d2 = a * v2.x + b * v2.y + c * v2.p[0];
+      const float d1 = dist(v1), d2 = dist(v2);
       if (d1 <= 0.f)
         to[count++] = v1;
       if ((d1 <= 0.f) != (d2 <= 0.f))
@@ -722,24 +712,35 @@ int CNamcoS23Poly::WindowClip(int n, const Vertex *in, Vertex *out, const ClipWi
         Vertex &o = to[count++];
         o.x = v1.x + t * (v2.x - v1.x);
         o.y = v1.y + t * (v2.y - v1.y);
-        for (int k = 0; k < 4; k++)
-          o.p[k] = v1.p[k] + t * (v2.p[k] - v1.p[k]);
+        for (int m = 0; m < 4; m++)
+          o.p[m] = v1.p[m] + t * (v2.p[m] - v1.p[m]);
       }
     }
     n = count;
     cur ^= 1;
+    if (n < 3)
+      return 0;
   }
-  if (n < 3)
-    return 0;
   std::copy(buf[cur], buf[cur] + n, out);
   return n;
 }
 
+// The clip window with wide screen: a side that reaches the edge of the screen
+// goes on past it
+CNamcoS23Poly::ClipWindow CNamcoS23Poly::WideWindow(const ClipWindow &w, int vpOffsetX) const
+{
+  ClipWindow wide = w;
+  for (auto &line : wide.line)
+  {
+    const float a = line[0], x = (a != 0) ? 320 + vpOffsetX - line[2] / a : 0.f;   // where it crosses the screen
+    if (line[1] == 0 && ((a > 0 && x > WIDTH - 0.5f) || (a < 0 && x < 0.5f)))
+      line[2] -= std::fabs(a) * m_wideExtension;
+  }
+  return wide;
+}
+
 void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
 {
-  rd.window = m_curWindow;
-  rd.vpOffsetX = re.vpOffsetX;
-  rd.vpOffsetY = re.vpOffsetY;
   rd.fadeFactor = 0xFF;
   rd.fadeFactorInv = 1;
   rd.fadeR = rd.fadeG = rd.fadeB = 0;
@@ -864,35 +865,29 @@ float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
   }
 }
 
-// Clips a model's or immediate polygon's n corners (in view space) to the near
-// plane and the clip window, takes its sort depth and projects it into p. False
-// if none of it is left.
+// Clips a model's or immediate polygon's n corners (in view space), takes the
+// sort depth of what's left and projects it into p. False if nothing is.
 bool CNamcoS23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
 {
-  p.vertexCount = ZClip(n, pv, p.pv, 0.0001f);
-  if (p.vertexCount < 3)
-    return false;
-  // (texture coordinates and shade are interpolated from the polygon's own
-  // corner, not one the window makes)
-  p.rd.intensityBase = p.pv[0].p[3];
-  p.rd.uBase = p.pv[0].p[1];
-  p.rd.vBase = p.pv[0].p[2];
-
-  Vertex inside[MAX_CORNERS];
-  const int insideCount = WindowClip(p.vertexCount, p.pv, inside, m_curWindow, re.vpFov);
-  // With wide screen the picture goes on past the window: what's drawn is cut
-  // later, on the screen (DrawPoly), and only the sort uses the window
-  p.windowClipped = !(m_gpu && m_wideExtension > 0);
-  if (p.windowClipped)
+  p.vertexCount = Clip(n, pv, p.pv, m_curWindow, re.vpFov);
+  float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header) : -1.f;
+  if (m_gpu && m_wideExtension > 0)
   {
-    if (insideCount == 0)
-      return false;
-    std::copy(inside, inside + insideCount, p.pv);
-    p.vertexCount = insideCount;
+    // the picture goes on past the window; the sort goes by the board's, unless
+    // the polygon is all outside it
+    p.vertexCount = Clip(n, pv, p.pv, WideWindow(m_curWindow, re.vpOffsetX), re.vpFov);
+    if (z < 0.f && p.vertexCount)
+      z = SortDepth(p.pv, p.vertexCount, header);
   }
-  const float z = insideCount ? SortDepth(inside, insideCount, header) : SortDepth(p.pv, p.vertexCount, header);
+  if (p.vertexCount == 0)
+    return false;
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
 
+  // (texture coordinates and shade are interpolated from the polygon's own first
+  // corner, not one the clipping makes)
+  p.rd.intensityBase = pv[0].p[3];
+  p.rd.uBase = pv[0].p[1];
+  p.rd.vBase = pv[0].p[2];
   for (int i = 0; i < p.vertexCount; i++)
   {
     Vertex &v = p.pv[i];
@@ -1119,7 +1114,6 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
   {
     Poly &p = m_polys[m_polyCount];
     p.vertexCount = 3;
-    p.windowClipped = false;
     p.rd.intensityBase = float(d[8 + kIndices[t][0] * 6] >> 8);
     p.rd.uBase = p.rd.vBase = 0.f;
     for (int j = 0; j < 3; j++)
@@ -1323,94 +1317,20 @@ void CNamcoS23Poly::DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b
   }
 }
 
-// Clips the polygon to a rectangle a little larger than the screen, in screen
-// space, where all four parameters are linear, then draws it as a fan. The clip
-// window cuts it here too if it hasn't yet: a direct polygon, whose corners come
-// projected, or any with wide screen. (A polygon cut by the near plane alone can
-// have vertices 10^8 pixels away, which single precision gradients from those
-// vertices can't take.)
-void CNamcoS23Poly::DrawPoly(const Poly &p)
-{
-  // the edges: in where a x + b y + c >= 0, on the screen (with wide
-  // screen, the screen reaches further left and right)
-  const double wide = m_gpu ? double(m_wideExtension) : 0.0;
-  double edge[8][3] = { { 1, 0, 2.0 + wide }, { -1, 0, WIDTH + 2.0 + wide }, { 0, 1, 2.0 }, { 0, -1, HEIGHT + 2.0 } };
-  int edges = 4;
-  const ClipWindow &w = p.rd.window;
-  const double cx = 320 + p.rd.vpOffsetX, cy = 240 - p.rd.vpOffsetY;
-  for (int i = 0; i < 4 && !p.windowClipped; i++)
-  {
-    // a sx + b sy + c <= 0, with sx = x - cx and sy = cy - y
-    const double a = w.line[i][0], b = w.line[i][1], c = w.line[i][2];
-    // an upright or level line past the screen's last pixel centres cuts
-    // nothing on it: it's left to the edges above, so that with wide screen
-    // the picture goes on past it (Time Crisis II's are at 319.994)
-    if (b == 0 && a != 0 && ((a > 0 && cx - c / a > WIDTH - 0.5) || (a < 0 && cx - c / a < 0.5)))
-      continue;
-    if (a == 0 && b != 0 && ((b < 0 && cy + c / b > HEIGHT - 0.5) || (b > 0 && cy + c / b < 0.5)))
-      continue;
-    edge[edges][0] = -a;
-    edge[edges][1] = b;
-    edge[edges][2] = a * cx - b * cy - c;
-    edges++;
-  }
-  Vertex buf[2][32];
-  int n = p.vertexCount;
-  std::copy(p.pv, p.pv + n, buf[0]);
-  int cur = 0;
-  for (int e = 0; e < edges && n >= 3; e++)
-  {
-    const Vertex *in = buf[cur];
-    Vertex *out = buf[cur ^ 1];
-    int m = 0;
-    const double ea = edge[e][0], eb = edge[e][1], ec = edge[e][2];
-    auto dist = [ea, eb, ec](const Vertex &v) -> double
-    {
-      return ea * v.x + eb * v.y + ec;
-    };
-    for (int i = 0; i < n && m < 30; i++)
-    {
-      const Vertex &a = in[i], &b = in[(i + 1) % n];
-      const double da = dist(a), db = dist(b);
-      if (da >= 0)
-        out[m++] = a;
-      if ((da >= 0) != (db >= 0))
-      {
-        const double t = da / (da - db);
-        Vertex &v = out[m++];
-        v.x = float(a.x + t * (double(b.x) - a.x));
-        v.y = float(a.y + t * (double(b.y) - a.y));
-        for (int k = 0; k < 4; k++)
-          v.p[k] = float(a.p[k] + t * (double(b.p[k]) - a.p[k]));
-      }
-    }
-    n = m;
-    cur ^= 1;
-  }
-  if (m_gpu)
-  {
-    EmitGPU(p, buf[cur], n);
-    return;
-  }
-  for (int i = 1; i + 1 < n; i++)
-    DrawTriangle(p, buf[cur][0], buf[cur][i], buf[cur][i + 1]);
-}
-
-// The polygon (clipped, n corners) as a fan of triangles for the GPU. data:
+// The polygon as a fan of triangles for the GPU. data:
 //   [0] palette base (bits 0-14), cmode (16-18), tbase >> 12 (20-24), stencil
 //       (25), poly fade (26), alpha enabled (27), blend (28)
 //   [1] poly fade red, green, blue (0-23), alpha pen (24-31)
 //   [2] fade factor (0-7: FF = none), fade red, green, blue (8-31)
 //   [3] alpha (0-7: FF = none)
-void CNamcoS23Poly::EmitGPU(const Poly &p, const Vertex *v, int n)
+void CNamcoS23Poly::EmitGPU(const Poly &p)
 {
   const RenderData &rd = p.rd;
   NamcoS23GPUVertex g;
   g.base[0] = rd.uBase;
   g.base[1] = rd.vBase;
   g.base[2] = rd.intensityBase;
-  // (the polygon is clipped to the window already: just the screen, and
-  // with wide screen the rest of the window)
+  // the screen, and with wide screen the rest of the output window
   g.clip[0] = -float(m_wideExtension);
   g.clip[1] = 0.0f;
   g.clip[2] = float(WIDTH + m_wideExtension);
@@ -1428,11 +1348,11 @@ void CNamcoS23Poly::EmitGPU(const Poly &p, const Vertex *v, int n)
       g.p[k] = c.p[k];
     m_gpu->push_back(g);
   };
-  for (int i = 1; i + 1 < n; i++)
+  for (int i = 1; i + 1 < p.vertexCount; i++)
   {
-    put(v[0]);
-    put(v[i]);
-    put(v[i + 1]);
+    put(p.pv[0]);
+    put(p.pv[i]);
+    put(p.pv[i + 1]);
   }
 }
 
@@ -1480,7 +1400,14 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
     return l->index < r->index;
   });
   for (int i = 0; i < m_polyCount; i++)
-    DrawPoly(*m_order[i]);
+  {
+    const Poly &p = *m_order[i];
+    if (m_gpu)
+      EmitGPU(p);
+    else
+      for (int k = 1; k + 1 < p.vertexCount; k++)
+        DrawTriangle(p, p.pv[0], p.pv[k], p.pv[k + 1]);
+  }
   m_polyCount = 0;
   m_gpu = nullptr;
   // The renderer draws into a back buffer while the list comes in, and the
