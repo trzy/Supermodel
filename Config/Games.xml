@@ -15107,6 +15107,76 @@
       </region>
     </roms>
   </game>
+  <game name="gunwars">
+    <identity>
+      <title>Gunmen Wars</title>
+      <version>World, GM2 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="gm2verb.ic2" crc32="0xE413B643" size="0x200000" />
+        <file offset="1" name="gm2verb.ic1" crc32="0xEC00BCF9" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="gm1vera.ic3" crc32="0x5582FDD4" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="gm1mtah.2j" crc32="0x3CEA9094" size="0x800000" />
+        <file offset="1" name="gm1mtal.2h" crc32="0xD531DFCD" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="gm1cgll.4m" crc32="0x936C0079" size="0x800000" />
+        <file offset="0x800000" name="gm1cglm.4k" crc32="0xE2EE5493" size="0x800000" />
+        <file offset="0x1000000" name="gm1cgum.4j" crc32="0xA7728944" size="0x800000" />
+        <file offset="0x1800000" name="gm1cguu.5f" crc32="0x26A74698" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="gm1ccrl.7f" crc32="0x2C54C182" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="gm1ccrh.7e" crc32="0x8563EF01" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="gm1pt0h.7a" crc32="0x5EBD658C" size="0x400000" />
+        <file offset="2" name="gm1pt0l.7c" crc32="0x62E9BEDB" size="0x400000" />
+        <file offset="0x800000" name="gm1pt1h.5a" crc32="0x5F6CEBAB" size="0x400000" />
+        <file offset="0x800002" name="gm1pt1l.5c" crc32="0xF44C149F" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="gm1wave.2c" crc32="0x7D5C79A4" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="gunwarsj" parent="gunwars">
+    <identity>
+      <title>Gunmen Wars</title>
+      <version>Japan, GM1 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="gm1verb.ic2" crc32="0x401F8264" size="0x200000" />
+        <file offset="1" name="gm1verb.ic1" crc32="0xF9FD0F2B" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="downhill">
     <identity>
       <title>Downhill Bikers</title>

@@ -206,6 +206,7 @@ private:
   uint16_t m_c412Status = 0;
   uint32_t m_c435DMAAddr = 0, m_c435DMASize = 0;
   bool m_evo2 = false;                    // Super System 23 Evolution 2
+  bool m_gmen = false;                    // Gunmen Wars: its GMEN (camera) board, not emulated
   int m_mainClock = MAIN_CLOCK;
 
   // The main CPU

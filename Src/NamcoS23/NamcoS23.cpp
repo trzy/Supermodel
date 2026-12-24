@@ -321,12 +321,18 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
     switch (addr & 0xF)
     {
     case 0x2:
-      // the DIP switches (all off); bit 10 the C361's interrupt; bits 13 and
-      // 14 the two sources of the C422's interrupt line, low while one asks:
-      // 13 the C422, 14 a device at 0E008000 (not emulated: never). 500 GP's
-      // handler (8009A48C) calls each one's routine while its bit is low;
-      // with 14 low it waits on that device for good
-      return uint16_t(0x00FF | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
+      // the DIP switches (all off, but see below); bit 10 the C361's
+      // interrupt; bits 13 and 14 the two sources of the C422's interrupt
+      // line, low while one asks: 13 the C422, 14 a device at 0E008000 (not
+      // emulated: never). 500 GP's handler (8009A48C) calls each one's
+      // routine while its bit is low; with 14 low it waits on that device for
+      // good.
+      //
+      // DIP switch 2 (bit 6, active low) on tells Gunmen Wars there is no
+      // GMEN (camera) board: with it off, the game uploads the board's SH-2
+      // program and waits for its answer, and there is no SH-2 here. The
+      // game then runs without the camera features.
+      return uint16_t((m_gmen ? 0x00BF : 0x00FF) | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
     case 0x4: case 0x6: return 1;         // developer pads: none
     default: return 0;
     }
@@ -1694,6 +1700,7 @@ Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
   m_evo2 = game.stepping == Game::Stepping::NAMCOS23_EVO2;
+  m_gmen = game.name == "gunwars" || game.parent == "gunwars";
   m_mainClock = m_evo2 ? 16934400 * 2 * 6 : MAIN_CLOCK;   // (MAME: Crisis Zone's BUSCLOCK * 6)
   if (!LoadROMs(rom_set))
     return Result::FAIL;
