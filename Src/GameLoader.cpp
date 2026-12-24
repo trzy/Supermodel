@@ -1616,6 +1616,7 @@ void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::st
     { Game::Stepping::NAMCOS21_WINRUN, Game::PLATFORM_NAMCOS21, "namcoc65", "sys2mcpu.bin", 0xa342a97e, 0x2000, "c65" },  // HD63705 I/O MCU
     { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_tssio", "tssioprog.ic3", 0xedad4538, 0x40000, "tssio" },  // TSS-I/O board's H8/3334
     { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_asca3a", "asca-3a.ic14", 0x8e9266e5, 0x40000, "asca3a" },  // ASCA-3A I/O board's H8/3334
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_asca3", "asc3_io-c.ic14", 0x2f272a7b, 0x20000, "asca3" },  // ASCA-3 I/O board's H8/3334 (Downhill Bikers)
     { Game::Stepping::NAMCOS23_EVO2, Game::PLATFORM_NAMCOS23, "namco_csz1", "csz1prg0a.8f", 0x8edc36b3, 0x20000, "csz1" }  // CSZ1 MIU-I/O (Crisis Zone's gun board, a TSS-I/O) H8/3334
   };
   for (const auto &d: device_roms)

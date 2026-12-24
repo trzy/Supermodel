@@ -15113,7 +15113,7 @@
       <platform>Namco System 23</platform>
       <inputs>
         <input type="common" />
-        <input type="analog_joystick" />
+        <input type="vehicle" />
       </inputs>
     </hardware>
     <roms>

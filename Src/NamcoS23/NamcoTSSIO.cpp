@@ -27,8 +27,8 @@
  *   - TSS-I/O: 6000-6001 the switches (active low), 6002 the lamps,
  *     7000-7005 the gun's position counters (X, Y start, Y end: low bytes,
  *     then high bytes), 7007 the counters' acknowledge;
- *   - ASCA-3A: 6000-6003 the switches (active low), 6004-6005 the outputs,
- *     6006-6007 the rotary encoders' counts since the last read.
+ *   - ASCA-3A and ASCA-3: 6000-6003 the switches (active low), 6004-6005 the
+ *     outputs, 6006-6007 the rotary encoders' counts since the last read.
  *
  * Ports (MAME's namco_c78_jvs_io and namco_tss_io): 4 the DIP switches and
  * the JVS sense lines (bit 2 out: this board's sense, initialized), 5 the
@@ -57,6 +57,7 @@ void CNamcoTSSIO::Reset()
   m_senseInit = false;
   m_output = 0;
   m_ascaOutput = 0;
+  m_rotaryPrev[0] = m_rotaryPrev[1] = 0;
   m_cpu.Reset();
 }
 
@@ -72,23 +73,35 @@ uint8_t CNamcoTSSIO::Read8(uint16_t addr)
     return addr < m_romSize ? m_rom[addr] : 0xFF;
   if (addr >= 0xC000 && addr < 0xFB80)
     return m_ram[addr - 0xC000];
-  if (m_board == Board::ASCA3A)
+  if (m_board != Board::TSSIO)
   {
-    // MAME's namco_asca_1_device::in_r, with Panic Park's player 1 bits:
-    // 0 Start 1 (button 2), 1 Enter (button 1), 4 Down, 5 Up, 15 Start 2
-    // (button 3); the coin counters connected
+    // MAME's namco_asca_1_device::in_r, from the JVS player 1 bits that the
+    // program reports: Panic Park's 0 Start 1, 1 Enter, 4 Down, 5 Up, 15
+    // Start 2; Downhill Bikers' 1 Enter (the confirm button), 4 and 5 the
+    // same, 8 Start, 9 the left brake, 10 the right brake. The coin counters
+    // are connected.
+    const uint32_t p1 = (uint32_t(m_in.start1) << 0) | (uint32_t(m_in.enter) << 1) | (uint32_t(m_in.down) << 4) | (uint32_t(m_in.up) << 5)
+      | (uint32_t(m_in.start) << 8) | (uint32_t(m_in.brakeL) << 9) | (uint32_t(m_in.brakeR) << 10) | (uint32_t(m_in.start2) << 15);
+    auto bit = [p1](int n) { return int((p1 >> n) & 1); };
     switch (addr)
     {
     case 0x6000:
-      return uint8_t(~((m_in.start2 << 5) | (m_in.start1 << 4) | (m_in.enter << 3) | (m_in.down << 2) | (m_in.up << 1) | (m_in.test << 0)));
+      return uint8_t(~((bit(13) << 7) | (bit(14) << 6) | (bit(15) << 5) | (bit(0) << 4) | (bit(1) << 3) | (bit(4) << 2) | (bit(5) << 1) | (m_in.test << 0)));
     case 0x6001:
-      return 0xFF;
+      return uint8_t(~((bit(21) << 4) | (bit(22) << 3) | (bit(23) << 2) | (bit(8) << 1) | (bit(9) << 0)));
     case 0x6002:
-      return uint8_t(~(m_in.coin << 3));
+      return uint8_t(~((m_in.coin << 3) | (bit(10) << 2) | (bit(11) << 1) | (bit(12) << 0)));
     case 0x6003:
       return uint8_t(~((m_in.coin2 << 3) | 0x03));
     case 0x6006: case 0x6007:
-      return 0;   // the rotary encoders: not turned
+    {
+      // the rotary encoders: the count since the last read (MAME's
+      // namco_asca_3_device::rotary_diff_r)
+      const int n = addr - 0x6006;
+      const uint8_t d = uint8_t(m_in.rotary[n] - m_rotaryPrev[n]);
+      m_rotaryPrev[n] = uint8_t(m_rotaryPrev[n] + d);
+      return d;
+    }
     default:
       return 0xFF;
     }
@@ -119,7 +132,7 @@ void CNamcoTSSIO::Write8(uint16_t addr, uint8_t data)
 {
   if (addr >= 0xC000 && addr < 0xFB80)
     m_ram[addr - 0xC000] = data;
-  else if (m_board == Board::ASCA3A)
+  else if (m_board != Board::TSSIO)
   {
     if (addr == 0x6004 || addr == 0x6005)
     {
@@ -168,8 +181,10 @@ void CNamcoTSSIO::SaveState(CBlockFile *file)
   file->Write(&m_rts, sizeof(m_rts));
   file->Write(&m_senseInit, sizeof(m_senseInit));
   file->Write(&m_output, sizeof(m_output));
-  if (m_board == Board::ASCA3A)   // (the TSS-I/O's block as before)
+  if (m_board != Board::TSSIO)   // (the TSS-I/O's block as before)
     file->Write(&m_ascaOutput, sizeof(m_ascaOutput));
+  if (m_board == Board::ASCA3)   // (the ASCA-3A's as before)
+    file->Write(m_rotaryPrev, sizeof(m_rotaryPrev));
 }
 
 void CNamcoTSSIO::LoadState(CBlockFile *file)
@@ -181,6 +196,8 @@ void CNamcoTSSIO::LoadState(CBlockFile *file)
   file->Read(&m_rts, sizeof(m_rts));
   file->Read(&m_senseInit, sizeof(m_senseInit));
   file->Read(&m_output, sizeof(m_output));
-  if (m_board == Board::ASCA3A)
+  if (m_board != Board::TSSIO)
     file->Read(&m_ascaOutput, sizeof(m_ascaOutput));
+  if (m_board == Board::ASCA3)
+    file->Read(m_rotaryPrev, sizeof(m_rotaryPrev));
 }

@@ -970,7 +970,23 @@ void CNamcoS23::UpdateInputs()
   in.enter = sw(m_inputs->start[0]);
   in.up = sw(m_inputs->service[1]);
   in.down = sw(m_inputs->test[1]);
-  if (!(m_game.inputs & Game::INPUT_GUN1))
+  if (m_asca3)
+  {
+    // Downhill Bikers (MAME's downhill ports): the confirm button (Enter) on
+    // Start 1, Start on Start 2; the handlebar (MAME's PADDLE, 0x8000 in the
+    // middle) on ADC channel 6; the brake levers, both from the brake; the
+    // pedal turns rotary encoder 1, its speed from the accelerator
+    in.enter = sw(m_inputs->start[0]);
+    in.start = sw(m_inputs->start[1]);
+    const unsigned steer = m_inputs->steering ? std::min(unsigned(m_inputs->steering->value), 255u) : 0x80;
+    in.analog[6] = uint16_t((steer << 2) | (steer >> 6));
+    const unsigned brake = m_inputs->brake ? std::min(unsigned(m_inputs->brake->value), 255u) : 0;
+    in.brakeL = in.brakeR = brake >= 0x40;
+    const unsigned pedal = m_inputs->accelerator ? std::min(unsigned(m_inputs->accelerator->value), 255u) : 0;
+    m_pedalCount += kPedalCountsPerFrame * pedal / 255.0;
+    in.rotary[0] = uint8_t(int64_t(m_pedalCount));
+  }
+  else if (!(m_game.inputs & Game::INPUT_GUN1))
   {
     // Panic Park: Start 1 and 2, Enter on the first lever's button; the two
     // levers (MAME's AD_STICK_X, 0x8000 in the middle) on ADC channels 0, 1
@@ -1035,6 +1051,10 @@ void CNamcoS23::UpdateInputs()
       else if (name == "start1") in.start1 = true;
       else if (name == "start2") in.start2 = true;
       else if (name == "coin2") in.coin2 = true;
+      else if (name == "start") in.start = true;
+      else if (name == "brake") in.brakeL = in.brakeR = true;
+      else if (sscanf(name.c_str(), "steer=%u", &gx) == 1) in.analog[6] = uint16_t(std::min(gx, 255u) << 2);
+      else if (sscanf(name.c_str(), "pedal=%u", &gx) == 1) { m_pedalCount += kPedalCountsPerFrame * std::min(gx, 255u) / 255.0; in.rotary[0] = uint8_t(int64_t(m_pedalCount)); }
       else if (name.rfind("gun=", 0) == 0) { in.gunX = uint16_t(gx); in.gunY = uint16_t(gy); }
     }
   }
@@ -1586,13 +1606,15 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   // (the texture tilemap's size sets the tile ids' mask, as in MAME)
   if (const size_t n = rom_set.GetROM("textilemapl").size; n && n < m_tilemapLROM.size())
     m_tilemapLROM.resize(n);
-  // The JVS I/O board: the gun games' TSS-I/O, the driving games' FCA-1
+  // The JVS I/O board: the gun games' TSS-I/O, Downhill Bikers' ASCA-3 (MAME's
+  // namco_asca3: the bike's handlebar and pedal), the driving games' FCA-1
   // (500 GP's; at the packet level, needing no ROM), else an ASCA-3A (MAME's
   // namco_asca3a, Panic Park's)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
-  m_fcaPresent = !tssio && (m_game.inputs & Game::INPUT_VEHICLE) != 0;
+  m_asca3 = m_game.name == "downhill" || m_game.parent == "downhill";
+  m_fcaPresent = !tssio && !m_asca3 && (m_game.inputs & Game::INPUT_VEHICLE) != 0;
   // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
-  const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : "asca3a";
+  const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : "asca3a";
   m_jvsLog = getenv("SUPERMODEL_NAMCOS23_JVSLOG") != nullptr;
   if (m_fcaPresent)
     m_fca.Init(&m_ioHost);
@@ -1605,6 +1627,8 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
         ErrorLog("Namco System 23: the CSZ1 I/O board's program (csz1prg0a.8f in namco_csz1.zip) is missing. There will be no controls.");
       else if (tssio)
         ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
+      else if (m_asca3)
+        ErrorLog("Namco System 23: the ASCA-3 I/O board's program (asc3_io-c.ic14 in namco_asca3.zip) is missing. There will be no controls.");
       else
         ErrorLog("Namco System 23: the ASCA-3A I/O board's program (asca-3a.ic14 in namco_asca3a.zip) is missing. There will be no controls.");
     }
@@ -1613,7 +1637,7 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
       m_ioPresent = true;
       if (const char *n = getenv("SUPERMODEL_NAMCOS23_IOREGS"))
         m_io.Chip().m_logRegs = atoi(n);
-      m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
+      m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
     }
   }
   // A default NVRAM (MAME's "nvram" region: its memory as is, 32-bit

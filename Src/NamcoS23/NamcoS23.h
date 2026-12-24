@@ -167,6 +167,11 @@ private:
   bool m_jvsLog = false;      // TEMP: SUPERMODEL_NAMCOS23_JVSLOG
   double m_ioOwed = 0;
   bool m_testSwitch = false, m_testKeyWas = false;
+  bool m_asca3 = false;       // the I/O board is an ASCA-3 (Downhill Bikers)
+  double m_pedalCount = 0;    // (the ASCA-3) the pedal's rotary encoder
+  // (the encoder's counts a frame with the accelerator full down: MAME's key
+  // speed for it, not a measured pedalling rate)
+  static constexpr double kPedalCountsPerFrame = 8.0;
 
   bool LoadROMs(const ROMSet &rom_set);
   void RunLine(int line);

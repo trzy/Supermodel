@@ -25,7 +25,8 @@
  * program, with switches, lamps and analog inputs. Two of them:
  *   - the TSS-I/O (Time Crisis II; tssioprog.ic3): a light gun's position
  *     counters, the pedal;
- *   - the ASCA-3A (Panic Park; asca-3a.ic14): switches, the analog inputs
+ *   - the ASCA-3A (Panic Park; asca-3a.ic14) and the ASCA-3 (Downhill Bikers;
+ *     asc3_io-c.ic14): switches, the analog inputs
  *     (the H8's ADC), the outputs, two rotary encoders.
  * After MAME's bus/jvs/namcoio.cpp (namco_c78_jvs_io, namco_tss_io,
  * namco_asca_1 and namco_asca_3; BSD-3-Clause).
@@ -55,13 +56,15 @@ class CNamcoTSSIO
 public:
   static constexpr int CLOCK = 14745600;
 
-  enum class Board { TSSIO, ASCA3A };
+  enum class Board { TSSIO, ASCA3A, ASCA3 };
 
   struct SInputs
   {
     bool coin = false, coin2 = false, test = false, service = false;
     bool enter = false, up = false, down = false;
-    bool start1 = false, start2 = false;              // (ASCA-3A)
+    bool start1 = false, start2 = false;              // (the ASCAs)
+    bool start = false, brakeL = false, brakeR = false;   // (the ASCA-3: Downhill Bikers)
+    uint8_t rotary[2] = { 0, 0 };   // (the ASCAs) the rotary encoders' counts
     bool trigger = false, pedal = false;              // (TSS-I/O)
     bool linkRight = false;
     bool offscreen = true;
@@ -95,7 +98,7 @@ private:
     void PortWrite(int port, uint8_t data, uint8_t ddr) override { b.PortWrite(port, data, ddr); }
     void SCITransmit(int ch, uint8_t data) override { if (ch == 0 && b.m_rts) b.m_host->JVSFromIO(data); }
     uint8_t SCISync(int, int) override { return 0xFF; }
-    uint16_t ADCInput(int ch) override { return (b.m_board == Board::ASCA3A && ch >= 0 && ch < 8) ? b.m_in.analog[ch] : 0; }
+    uint16_t ADCInput(int ch) override { return (b.m_board != Board::TSSIO && ch >= 0 && ch < 8) ? b.m_in.analog[ch] : 0; }
   private:
     CNamcoTSSIO &b;
   };
@@ -116,6 +119,7 @@ private:
   bool m_rts = false, m_senseInit = false;
   uint8_t m_output = 0;
   uint16_t m_ascaOutput = 0;
+  uint8_t m_rotaryPrev[2] = { 0, 0 };   // (the ASCAs) the counts at the last read
 };
 
 #endif  // INCLUDED_NAMCOTSSIO_H
