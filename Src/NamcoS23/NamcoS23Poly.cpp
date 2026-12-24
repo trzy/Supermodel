@@ -991,11 +991,23 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
       if (type & 0x00010000) break;
       continue;
     }
-    if ((h >> 5) & 1)   // back face culling (MAME's, on the first 4 vertices)
+    // Back face culling (MAME's): a quad is culled when both of its halves,
+    // corners 0-1-2 and 2-3-0, face away; a triangle when it does. (MAME
+    // tests corner 3 of a triangle too, which it doesn't have: what was left
+    // there could keep a triangle facing away. Time Crisis II's starfield dome
+    // in the "64 satellites" scene has a cap of four triangles facing away from
+    // the camera; with that, they were drawn, a grey slab at the bottom left,
+    // where the board shows only stars.)
+    if ((h >> 5) & 1)
     {
-      const float z0 = pv[0].p[0], z1 = pv[1].p[0], z2 = pv[2].p[0], z3 = pv[3].p[0];
+      const float z0 = pv[0].p[0], z1 = pv[1].p[0], z2 = pv[2].p[0];
       const float c1 = (pv[2].x * (z0 * pv[1].y - pv[0].y * z1)) + (pv[2].y * (pv[0].x * z1 - z0 * pv[1].x)) + (z2 * (pv[0].y * pv[1].x - pv[0].x * pv[1].y));
-      const float c2 = (pv[0].x * (z2 * pv[3].y - pv[2].y * z3)) + (pv[0].y * (pv[2].x * z3 - z2 * pv[3].x)) + (z0 * (pv[2].y * pv[3].x - pv[2].x * pv[3].y));
+      float c2 = c1;
+      if (ne >= 4)
+      {
+        const float z3 = pv[3].p[0];
+        c2 = (pv[0].x * (z2 * pv[3].y - pv[2].y * z3)) + (pv[0].y * (pv[2].x * z3 - z2 * pv[3].x)) + (z0 * (pv[2].y * pv[3].x - pv[2].x * pv[3].y));
+      }
       if (c1 >= 0.f && c2 >= 0.f)
       {
         if (type & 0x00010000) break;
