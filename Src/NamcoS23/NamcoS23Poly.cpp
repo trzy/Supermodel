@@ -794,24 +794,6 @@ namespace
     return m;
   }
 
-  // The depth a model polygon sorts by, chosen by bits 8-9 of its header:
-  // its nearest point, its farthest, or between them (windowDepth, from
-  // SortDepth, when there is one).
-  int ModelDepth(float nearZ, float farZ, uint32_t header, float windowDepth)
-  {
-    switch (header & 0x300)
-    {
-    case 0x000:
-      return int(nearZ + 0.5f);
-    case 0x100:
-      return int(farZ + 0.5f);
-    default:
-      if (windowDepth >= 0.f)
-        return int(std::min(windowDepth, float(kMaxDepth)) + 0.5f);
-      return int(0.5f * (nearZ + farZ) + 0.5f);
-    }
-  }
-
   // The key from a depth, the polygon's depth word, its entry's priority and
   // the depth offset in force (state entry 0009). Model and direct polygons
   // keep the depth to 0..0x1FFFFF after the bias; immediate polygons don't.
@@ -833,31 +815,40 @@ namespace
   }
 }
 
-// The depth that a polygon of sort mode 0x200 sorts by: the midpoint, in 1/z,
-// of the nearest and farthest points of the part of it inside the clip
-// window. That is 2 n f / (n + f) in view space; 1/z is what's linear on the
-// screen, so this is the midpoint after projection. pv: the corners after the
-// near-plane clip, before projection. -1 if none of it is inside.
+// The depth that a model or immediate polygon sorts by. Bits 8-9 of its header
+// choose the nearest point (0), the farthest (0x100) or the middle (0x200) of
+// the part of it inside the clip window; of the whole polygon if none of it is
+// inside. pv: the corners after the near-plane clip, before projection.
 //
 // The window's edges are lines on the screen, a sx + b sy + c <= 0, with
 // sx = fov x / z and sy = fov y / z. Times z, each is a plane through the eye,
 // a fov x + b fov y + c z <= 0, so the polygon is clipped in view space, with
 // no divide.
 //
-// Board footage agrees, where MAME's midpoint of the corners' z doesn't:
-// Time Crisis II (a 1080p capture, the attract and Area 1) shows 126 places
-// where this is right and the midpoint wrong and none the other way (within
-// the 3D's 2-3 frames of lag behind the 2D); Crisis Zone 278 to 23; 500 GP's
-// pit wall goes behind the rider in the pits; Panic Park is unchanged. Without
-// the window, a long scenery quad of Time Crisis II's mostly off the left of
-// the screen comes in front of the soldier it is behind; with the plain
-// midpoint, long polygons go behind what is in front of them.
-float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, const ClipWindow &w, float fov)
+// MAME takes the corners' z with no window, and the plain average of the two
+// for the middle. Board footage agrees with the window in every mode:
+// - Nearest: in Crisis Zone's attract a grey door slab, mostly off the right
+//   of the screen, goes behind the doorway for 82 frames, and 83 here. By its
+//   nearest corner, off the screen, it never would. A girder in Time Crisis
+//   II's attract, partly off the left, goes behind the rocket's rim.
+// - Middle: Time Crisis II (a 1080p capture, the attract and Area 1) shows 126
+//   places where this is right and MAME's midpoint wrong and none the other
+//   way (within the 3D's 2-3 frames of lag behind the 2D); Crisis Zone 278 to
+//   23; 500 GP's pit wall goes behind the rider in the pits. Without the
+//   window, a long scenery quad of Time Crisis II's mostly off the left of the
+//   screen comes in front of the soldier it is behind; with the plain
+//   average, long polygons go behind what is in front of them.
+float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, uint32_t header, const ClipWindow &w, float fov)
 {
   Point3 buf[2][32];
   n = std::min(n, 16);
+  float nearZ = FLT_MAX, farZ = 0.f;
   for (int i = 0; i < n; i++)
+  {
     buf[0][i] = { pv[i].x, pv[i].y, pv[i].p[0] };
+    nearZ = std::min(nearZ, buf[0][i].z);
+    farZ = std::max(farZ, buf[0][i].z);
+  }
 
   int cur = 0;
   for (int edge = 0; edge < 4 && n >= 3; edge++)
@@ -866,21 +857,31 @@ float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, const ClipWindow &w, flo
     n = ClipToPlane(buf[cur], n, buf[cur ^ 1], 30, a, b, c);
     cur ^= 1;
   }
-  if (n < 3)
-    return -1.f;
-
-  float nearZ = FLT_MAX, farZ = 0.f;
-  for (int i = 0; i < n; i++)
+  if (n >= 3)
   {
-    nearZ = std::min(nearZ, buf[cur][i].z * kDepthScale);
-    farZ = std::max(farZ, buf[cur][i].z * kDepthScale);
+    nearZ = FLT_MAX;
+    farZ = 0.f;
+    for (int i = 0; i < n; i++)
+    {
+      nearZ = std::min(nearZ, buf[cur][i].z);
+      farZ = std::max(farZ, buf[cur][i].z);
+    }
   }
-  // The middle depth as the screen sees it. On the screen 1/z, not z, changes
-  // evenly across a polygon (the far part is squeezed into fewer pixels), so
-  // this is the depth whose 1/z is halfway between 1/nearZ and 1/farZ:
-  // 1/mid = (1/near + 1/far) / 2, which gives mid = 2 near far / (near + far).
-  // A road polygon from 100 to 1000 sorts at about 182, not 550.
-  return 2.f * nearZ * farZ / (nearZ + farZ);
+  nearZ *= kDepthScale;
+  farZ *= kDepthScale;
+
+  switch (header & 0x300)
+  {
+  case 0x000: return nearZ;
+  case 0x100: return farZ;
+  default:
+    // The middle depth as the screen sees it. On the screen 1/z, not z, changes
+    // evenly across a polygon (the far part is squeezed into fewer pixels), so
+    // this is the depth whose 1/z is halfway between 1/nearZ and 1/farZ:
+    // 1/mid = (1/near + 1/far) / 2, which gives mid = 2 near far / (near + far).
+    // A road polygon from 100 to 1000 sorts at about 182, not 550.
+    return 2.f * nearZ * farZ / (nearZ + farZ);
+  }
 }
 
 void CNamcoS23Poly::RenderModel(const RenderEntry &re)
@@ -1027,31 +1028,22 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
     p.vertexCount = ZClip(ne, pv, p.pv, 0.0001f);
     if (p.vertexCount >= 3)
     {
-      const float windowDepth = ((h & 0x300) >= 0x200) ? SortDepth(p.pv, p.vertexCount, m_curWindow, re.vpFov) : -1.f;
-      float minz = FLT_MAX, maxz = -FLT_MAX;
+      const float depth = SortDepth(p.pv, p.vertexCount, h, m_curWindow, re.vpFov);
       p.rd.intensityBase = p.pv[0].p[3];
       p.rd.uBase = p.pv[0].p[1];
       p.rd.vBase = p.pv[0].p[2];
       for (int i = 0; i < p.vertexCount; i++)
       {
-        float z = (p.pv[i].p[0] != 0) ? p.pv[i].p[0] : 1.f;
+        const float z = (p.pv[i].p[0] != 0) ? p.pv[i].p[0] : 1.f;
         p.pv[i].x /= z;
         p.pv[i].y /= z;
-        z *= 16384.f;
-        maxz = std::max(maxz, z);
-        minz = std::min(minz, z);
         Project(p.pv[i], re);
         const float w = p.pv[i].p[0];
         p.pv[i].p[1] = (p.pv[i].p[1] - p.rd.uBase) * w;
         p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
         p.pv[i].p[3] = (p.pv[i].p[3] - p.rd.intensityBase) * w;
       }
-      if (maxz < 0)
-      {
-        if (type & 0x00010000) break;
-        continue;
-      }
-      p.zkey = SortKey(ModelDepth(minz, maxz, h, windowDepth), polyshift, re.absolutePriority, m_curDepthOffset, true);
+      p.zkey = SortKey(int(std::min(depth, float(kMaxDepth)) + 0.5f), polyshift, re.absolutePriority, m_curDepthOffset, true);
       p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
@@ -1095,25 +1087,24 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
   p.vertexCount = ZClip(ne, pv, p.pv, 0.0001f);
   if (p.vertexCount < 3)
     return;
-  float minz = FLT_MAX, maxz = -FLT_MAX;
+  // The corners come in view space, where a model's are after its matrix; from
+  // here on the two are the same, the sort mode in the header included
+  const float depth = SortDepth(p.pv, p.vertexCount, h, m_curWindow, re.vpFov);
   p.rd.intensityBase = p.pv[0].p[3];
   p.rd.uBase = p.pv[0].p[1];
   p.rd.vBase = p.pv[0].p[2];
   for (int i = 0; i < p.vertexCount; i++)
   {
-    float z = (p.pv[i].p[0] != 0) ? p.pv[i].p[0] : 1.f;
+    const float z = (p.pv[i].p[0] != 0) ? p.pv[i].p[0] : 1.f;
     p.pv[i].x /= z;
     p.pv[i].y /= z;
-    z *= 16384.f;
-    maxz = std::max(maxz, z);
-    minz = std::min(minz, z);
     Project(p.pv[i], re);
     const float w = p.pv[i].p[0];
     p.pv[i].p[1] = (p.pv[i].p[1] - p.rd.uBase) * w;
     p.pv[i].p[2] = (p.pv[i].p[2] - p.rd.vBase) * w;
     p.pv[i].p[3] = (p.pv[i].p[3] - p.rd.intensityBase) * w;
   }
-  p.zkey = SortKey(int(0.5f * (minz + maxz) + 0.5f), polyshift, re.absolutePriority, m_curDepthOffset, false);
+  p.zkey = SortKey(int(std::min(depth, float(kMaxDepth)) + 0.5f), polyshift, re.absolutePriority, m_curDepthOffset, false);
   p.layer = re.layer;
   p.index = m_polyCount;
   FillCommon(p.rd, re);
