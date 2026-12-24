@@ -149,6 +149,10 @@ private:
     int16_t vpOffsetX, vpOffsetY;
   };
 
+  // A polygon's 15 corners at most (4 bits in its header) and one more from each
+  // of the window's four edges, with room to spare
+  static constexpr int MAX_CORNERS = 24;
+
   struct Poly
   {
     RenderData rd;
@@ -156,7 +160,8 @@ private:
     int layer;        // within one priority, drawn by layer (7 first), then by zkey
     int zkey;
     int index;
-    Vertex pv[16];
+    bool windowClipped;   // pv is clipped to the window already
+    Vertex pv[MAX_CORNERS];
   };
 
   // C435
@@ -165,7 +170,8 @@ private:
   static float F24ToF32(uint32_t v);
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
-  static float SortDepth(const Vertex *pv, int n, uint32_t header, const ClipWindow &w, float fov);
+  static float SortDepth(const Vertex *pv, int n, uint32_t header);
+  bool ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth);
   void MatrixMatrixMul();
   void MatrixVectorMul();
   void MatrixMatrixImmedMul();
@@ -184,6 +190,7 @@ private:
   static void ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z);
   static void Project(Vertex &v, const RenderEntry &re);
   static int ZClip(int n, const Vertex *in, Vertex *out, float minZ);
+  static int WindowClip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
   void FillCommon(RenderData &rd, const RenderEntry &re);
   void RenderModel(const RenderEntry &re);
   void RenderImmediate(const RenderEntry &re);
