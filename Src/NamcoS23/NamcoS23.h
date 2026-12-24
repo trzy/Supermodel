@@ -38,6 +38,7 @@
 #include "NamcoS23/NamcoS23Poly.h"
 #include "NamcoS23/NamcoTSSIO.h"
 #include "NamcoS23/NamcoFCA1.h"
+#include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
 #include <cstdint>
@@ -195,8 +196,8 @@ private:
   // RAM (native 32-bit words)
   std::vector<uint32_t> m_mainRAM, m_sharedRAM, m_nvram, m_textRAM, m_paletteRAM;
   uint16_t m_c404[0x400] = {};            // the C404's registers and gamma RAM (0x800 bytes)
-  uint16_t m_c422[8] = {};
-  std::vector<uint16_t> m_c422RAM;
+  bool m_linkRight = false;   // the cabinet's side: Left/Red (false) or Right/Blue (the NamcoS23LinkRight option)
+  NamcoSystem22::CLink m_link;     // the C422, the link (System 22's C139; its buffer is here)
   std::vector<uint16_t> m_c417RAM, m_c412SDRAMA, m_c412SDRAMB, m_c412SRAM, m_c412PCZ, m_c421DRAMA, m_c421DRAMB, m_c421SRAM;
   uint32_t m_c412Addr = 0, m_c421Addr = 0;
   uint16_t m_c417Addr = 0;

@@ -14870,6 +14870,7 @@
         <input type="gun1" />
         <input type="gun_pedal" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="2" chunk_size="1">
@@ -14926,6 +14927,7 @@
         <input type="gun1" />
         <input type="gun_pedal" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="2" chunk_size="1">
@@ -14948,6 +14950,7 @@
         <input type="gun1" />
         <input type="gun_pedal" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="2" chunk_size="1">
@@ -15003,6 +15006,7 @@
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="2" chunk_size="1">
@@ -15059,6 +15063,7 @@
         <input type="shiftupdown" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="2" chunk_size="1">
@@ -15115,6 +15120,7 @@
         <input type="common" />
         <input type="vehicle" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <patches>
@@ -15178,6 +15184,7 @@
         <input type="gun1" />
         <input type="gun_pedal" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="1" chunk_size="1">

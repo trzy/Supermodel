@@ -245,9 +245,9 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
   }
   // C422
   if (addr >= 0x06200000 && addr < 0x06204000)
-    return m_c422RAM[(addr & 0x3FFF) >> 1];
+    return m_link.ReadRAM((addr & 0x3FFF) >> 1);
   if ((addr & ~0xFu) == 0x06400000)
-    return m_c422[(addr & 0xF) >> 1];
+    return m_link.ReadRegister((addr & 0xF) >> 1);
   // C361
   if ((addr & ~0xFu) == 0x06820000)
   {
@@ -320,7 +320,13 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
   {
     switch (addr & 0xF)
     {
-    case 0x2: return uint16_t(0x00FF | ((m_irqCause & IRQ_C361) ? 0x400 : 0));   // the DIP switches (all off)
+    case 0x2:
+      // the DIP switches (all off); bit 10 the C361's interrupt; bits 13 and
+      // 14 the two sources of the C422's interrupt line, low while one asks:
+      // 13 the C422, 14 a device at 0E008000 (not emulated: never). 500 GP's
+      // handler (8009A48C) calls each one's routine while its bit is low;
+      // with 14 low it waits on that device for good
+      return uint16_t(0x00FF | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
     case 0x4: case 0x6: return 1;         // developer pads: none
     default: return 0;
     }
@@ -384,20 +390,13 @@ void CNamcoS23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
   // C422
   if (addr >= 0x06200000 && addr < 0x06204000)
   {
-    combine(m_c422RAM[(addr & 0x3FFF) >> 1]);
+    m_link.WriteRAM((addr & 0x3FFF) >> 1, data, mask);
     return;
   }
   if ((addr & ~0xFu) == 0x06400000)
   {
     const unsigned reg = (addr & 0xF) >> 1;
-    if (reg == 1)
-    {
-      if (data == 0xFFFB)
-        SetCause(IRQ_C422, true);
-      else if (data == 0x000F)
-        SetCause(IRQ_C422, false);
-    }
-    combine(m_c422[reg]);
+    m_link.WriteRegister(reg, data, mask);
     return;
   }
   // C361
@@ -470,6 +469,7 @@ void CNamcoS23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
     {
     case 0x0: m_ctlLED = uint8_t(data); return;
     case 0x4: case 0x6: return;   // developer pads: the latch strobe
+    case 0x8: SetCause(IRQ_C422, false); return;   // the C422's interrupt ack (the games' handlers write it first)
     case 0xA:     // vblank ack
       if (m_vblankActive)
       {
@@ -874,8 +874,16 @@ void CNamcoS23::UpdateIRQs()
 void CNamcoS23::RunLine(int line)
 {
   m_line = line;
+  // the C422: its interrupt held on the board until the game acknowledges it
+  // (CTL +8)
+  m_link.Tick([this]()
+  {
+    SetCause(IRQ_C422, true);
+    return true;
+  });
   if (line == VISIBLE_LINES)
   {
+    m_link.FrameSync();   // (the frames sent this frame, to and from the other machines)
     m_vblankActive = true;
     SetCause(IRQ_VBLANK, true);
     m_subPortB |= 0x80;
@@ -1003,6 +1011,10 @@ void CNamcoS23::UpdateInputs()
   }
   in.trigger = m_inputs->trigger[0] && m_inputs->trigger[0]->value;
   in.pedal = sw(m_inputs->gunPedal);
+  // The cabinet's side, wired in its harness (MAME's "Link ID"): a twin
+  // cabinet's two boards need different ones, or the game shows LINK
+  // MALFUNCTION 2
+  in.linkRight = m_linkRight;
   // the gun: Supermodel's range ([150,651] x [80,465]) scaled to MAME's (91-824
   // x 38-285, tuned for a CRT); at an edge of it, or with the off-screen
   // input, it's off screen
@@ -1383,6 +1395,7 @@ void CNamcoS23::Reset(void)
   m_c417Addr = 0;
   m_c417PointAddr = 0;
   m_c412Addr = m_c421Addr = 0;
+  m_link.Reset();
   m_subRunning = false;
   m_sub.Reset();
   if (m_ioPresent)
@@ -1414,8 +1427,8 @@ void CNamcoS23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_textRAM.data(), uint32_t(m_textRAM.size() * 4));
   SaveState->Write(m_paletteRAM.data(), uint32_t(m_paletteRAM.size() * 4));
   SaveState->Write(m_c404, sizeof(m_c404));
-  SaveState->Write(m_c422, sizeof(m_c422));
-  SaveState->Write(m_c422RAM.data(), uint32_t(m_c422RAM.size() * 2));
+  SaveState->Write(m_link.Registers(), 16);
+  SaveState->Write(m_link.RAM(), 0x4000);
   SaveState->Write(&m_irqCause, sizeof(m_irqCause));
   SaveState->Write(&m_vblankActive, sizeof(m_vblankActive));
   SaveState->Write(&m_c361Line, sizeof(m_c361Line));
@@ -1443,6 +1456,7 @@ void CNamcoS23::SaveState(CBlockFile *SaveState)
     m_fca.SaveState(SaveState);
   m_c352.SaveState(SaveState, "Namco System 23 C352");
   m_poly.SaveState(SaveState);
+  m_link.SaveState(SaveState);
 
   // The memories the games fill once, at the start of a race: without the
   // C412's SRAM (the stencil) 500 GP's marshal on the pit wall is all holes
@@ -1476,8 +1490,8 @@ void CNamcoS23::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_textRAM.data(), uint32_t(m_textRAM.size() * 4));
   SaveState->Read(m_paletteRAM.data(), uint32_t(m_paletteRAM.size() * 4));
   SaveState->Read(m_c404, sizeof(m_c404));
-  SaveState->Read(m_c422, sizeof(m_c422));
-  SaveState->Read(m_c422RAM.data(), uint32_t(m_c422RAM.size() * 2));
+  SaveState->Read(m_link.Registers(), 16);
+  SaveState->Read(m_link.RAM(), 0x4000);
   SaveState->Read(&m_irqCause, sizeof(m_irqCause));
   SaveState->Read(&m_vblankActive, sizeof(m_vblankActive));
   SaveState->Read(&m_c361Line, sizeof(m_c361Line));
@@ -1506,6 +1520,7 @@ void CNamcoS23::LoadState(CBlockFile *SaveState)
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
+  m_link.LoadState(SaveState);   // (not in older save states: the registers and buffer above)
 
   // (not in older save states)
   if (SaveState->FindBlock("Namco System 23 C412 C417 C421") == Result::OKAY)
@@ -1640,6 +1655,14 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
       m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
     }
   }
+  // The link: the C422, System 22's C139 (the same buffer and registers; the
+  // games drive it as System 22's do). To the next machine with the network
+  // on (the Network options, as System 22's); without it nothing is received,
+  // as a cabinet with no link cable.
+  m_linkRight = m_config["NamcoS23LinkRight"].ValueAsDefault<bool>(false);
+  if (m_server)
+    m_link.Init(m_server, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
+                m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   // A default NVRAM (MAME's "nvram" region: its memory as is, 32-bit
   // little-endian words)
   m_defaultNVRAM.clear();
@@ -1680,7 +1703,6 @@ Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
   m_nvram.assign(0x10000 / 4, 0);
   m_textRAM.assign(0x20000 / 4, 0);
   m_paletteRAM.assign(0x30000 / 4, 0);
-  m_c422RAM.assign(0x2000, 0);
   m_c417RAM.assign(0x10000, 0);
   m_c412SDRAMA.assign(0x100000, 0);
   m_c412SDRAMB.assign(0x100000, 0);
