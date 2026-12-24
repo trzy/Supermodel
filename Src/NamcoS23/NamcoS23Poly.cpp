@@ -310,9 +310,18 @@ void CNamcoS23Poly::MatrixMatrixImmedMul()   // 0.2
     memcpy(m2, GetMatrix(m_buffer[2]), sizeof(m2));
   if (transpose)
     Transpose(m2);
+  // The immediate matrix acts on the model first, then matrix m2: t = m2 *
+  // m1 transposed, the same row-by-row product as command 0.0. Gunmen Wars,
+  // the only game seen to send this command, builds its shadows with it:
+  // matrix 2 (the camera) times (1 0 0 / -1.5 0 0 / 0 0 1), which flattens
+  // the robot onto the floor (y = 0) and slants it along the light. Taken as
+  // m1 * m2 (MAME's order), the flatten happens in view space instead, onto
+  // the plane y = -1.5x, and each shadow becomes a few streaks. The game also
+  // chains its camera's roll, pitch and yaw this way: in m1 * m2 order the
+  // attract's cameras come out rolled, where the board's horizons are level.
   for (int r = 0; r < 3; r++)
     for (int c = 0; c < 3; c++)
-      t[3 * r + c] = int16_t((m1[3 * r] * m2[c] + m1[3 * r + 1] * m2[3 + c] + m1[3 * r + 2] * m2[6 + c]) >> 14);
+      t[3 * r + c] = int16_t((m2[3 * r] * m1[3 * c] + m2[3 * r + 1] * m1[3 * c + 1] + m2[3 * r + 2] * m1[3 * c + 2]) >> 14);
 }
 
 void CNamcoS23Poly::MatrixVectorImmedMul()   // 0.3
