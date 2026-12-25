@@ -228,11 +228,17 @@ bool CNamcoSystem21Render::InitGPU()
     ErrorLog("Namco System 21 renderer: unable to compile the polygon shaders.");
     return false;
   }
+  m_polyShader.GetUniformLocationMap("screenSize");
   if (!m_mixShader.LoadShaders(s_imageVertexShader, s_mixFragmentShader))
   {
     ErrorLog("Namco System 21 renderer: unable to compile the mixer shaders.");
     return false;
   }
+  m_mixShader.GetUniformLocationMap("polyOrigin");
+  m_mixShader.GetUniformLocationMap("mixLayer0");
+  m_mixShader.GetUniformLocationMap("enabled");
+  m_mixShader.GetUniformLocationMap("winRun");
+  m_mixShader.GetUniformLocationMap("driverEyes");
   m_mixShader.EnableShader();
   glUniform1i(m_mixShader.GetUniformLocation("polys"), UNIT_POLYS);
   glUniform1i(m_mixShader.GetUniformLocation("sprites"), UNIT_SPRITES);
@@ -307,7 +313,7 @@ void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     m_polyShader.EnableShader();
-    glUniform2f(m_polyShader.GetUniformLocation("screenSize"), float(NamcoSystem21::SCREEN_WIDTH), float(NamcoSystem21::SCREEN_HEIGHT));
+    glUniform2f(m_polyShader.uniformLocMap["screenSize"], float(NamcoSystem21::SCREEN_WIDTH), float(NamcoSystem21::SCREEN_HEIGHT));
     glBindVertexArray(m_polyVAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
     glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(m_vertices.size() * sizeof(Vertex)), m_vertices.data(), GL_STREAM_DRAW);
@@ -344,11 +350,11 @@ void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
   // the mixing, into the viewport
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
   m_mixShader.EnableShader();
-  glUniform2i(m_mixShader.GetUniformLocation("polyOrigin"), GLint(m_xOffset), GLint(m_yOffset));
-  glUniform1i(m_mixShader.GetUniformLocation("mixLayer0"), (frame.pri1 == 0 || frame.pri1 == 2) ? 0 : 1);
-  glUniform1i(m_mixShader.GetUniformLocation("enabled"), frame.enabled ? 1 : 0);
-  glUniform1i(m_mixShader.GetUniformLocation("winRun"), frame.winRun ? 1 : 0);
-  glUniform1i(m_mixShader.GetUniformLocation("driverEyes"), frame.driverEyes ? 1 : 0);
+  glUniform2i(m_mixShader.uniformLocMap["polyOrigin"], GLint(m_xOffset), GLint(m_yOffset));
+  glUniform1i(m_mixShader.uniformLocMap["mixLayer0"], (frame.pri1 == 0 || frame.pri1 == 2) ? 0 : 1);
+  glUniform1i(m_mixShader.uniformLocMap["enabled"], frame.enabled ? 1 : 0);
+  glUniform1i(m_mixShader.uniformLocMap["winRun"], frame.winRun ? 1 : 0);
+  glUniform1i(m_mixShader.uniformLocMap["driverEyes"], frame.driverEyes ? 1 : 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -372,7 +378,7 @@ void CNamcoSystem21Render::DrawSoftwareImage(const VideoFrame &frame)
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, frame.softwareImage->data());
   m_imageShader.EnableShader();
-  glUniform1i(m_imageShader.GetUniformLocation("tex"), 0);
+  glUniform1i(m_imageShader.uniformLocMap["tex"], 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -446,6 +452,7 @@ Result CNamcoSystem21Render::Init(unsigned xOffset, unsigned yOffset, unsigned x
     ErrorLog("Namco System 21 renderer: unable to compile the image shaders.");
     return Result::FAIL;
   }
+  m_imageShader.GetUniformLocationMap("tex");
   m_softwareTexture = CreateTexture(GL_RGBA8, NamcoSystem21::SCREEN_WIDTH, NamcoSystem21::SCREEN_HEIGHT, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
   m_gpuReady = InitGPU();   // (without it the software renderer still works)
   if (!m_gpuReady)

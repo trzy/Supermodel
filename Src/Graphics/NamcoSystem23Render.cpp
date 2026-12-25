@@ -332,8 +332,8 @@ void CNamcoSystem23Render::DrawImage(const uint32_t *image, bool blend)
   else
     glDisable(GL_BLEND);
   m_imageShader.EnableShader();
-  glUniform1i(m_imageShader.GetUniformLocation("tex"), 0);
-  glUniform1i(m_imageShader.GetUniformLocation("useAlpha"), blend ? 1 : 0);
+  glUniform1i(m_imageShader.uniformLocMap["tex"], 0);
+  glUniform1i(m_imageShader.uniformLocMap["useAlpha"], blend ? 1 : 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -425,21 +425,21 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     m_polyShader.EnableShader();
-    glUniform1i(m_polyShader.GetUniformLocation("textile"), UNIT_TEXTILE);
-    glUniform1i(m_polyShader.GetUniformLocation("tilemap"), UNIT_TILEMAP);
-    glUniform1i(m_polyShader.GetUniformLocation("pens"), UNIT_PENS);
-    glUniform1i(m_polyShader.GetUniformLocation("stencil"), UNIT_STENCIL);
-    glUniform1i(m_polyShader.GetUniformLocation("corners"), UNIT_CORNERS);
-    glUniform1ui(m_polyShader.GetUniformLocation("textileSize"), GLuint(frame.textileSize));
-    glUniform1ui(m_polyShader.GetUniformLocation("tileIdMask"), GLuint(frame.tileIdMask));
-    glUniform4f(m_polyShader.GetUniformLocation("area"), float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
+    glUniform1i(m_polyShader.uniformLocMap["textile"], UNIT_TEXTILE);
+    glUniform1i(m_polyShader.uniformLocMap["tilemap"], UNIT_TILEMAP);
+    glUniform1i(m_polyShader.uniformLocMap["pens"], UNIT_PENS);
+    glUniform1i(m_polyShader.uniformLocMap["stencil"], UNIT_STENCIL);
+    glUniform1i(m_polyShader.uniformLocMap["corners"], UNIT_CORNERS);
+    glUniform1ui(m_polyShader.uniformLocMap["textileSize"], GLuint(frame.textileSize));
+    glUniform1ui(m_polyShader.uniformLocMap["tileIdMask"], GLuint(frame.tileIdMask));
+    glUniform4f(m_polyShader.uniformLocMap["area"], float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
     const uint32_t fogColor = frame.polygons->fogColor;
-    glUniform3i(m_polyShader.GetUniformLocation("fogColor"), GLint((fogColor >> 16) & 0xFF), GLint((fogColor >> 8) & 0xFF), GLint(fogColor & 0xFF));
-    glUniform1i(m_polyShader.GetUniformLocation("nativeChecker"), m_nativeChecker ? 1 : 0);
+    glUniform3i(m_polyShader.uniformLocMap["fogColor"], GLint((fogColor >> 16) & 0xFF), GLint((fogColor >> 8) & 0xFF), GLint(fogColor & 0xFF));
+    glUniform1i(m_polyShader.uniformLocMap["nativeChecker"], m_nativeChecker ? 1 : 0);
     // with wide screen the viewport is the whole width, and the 4:3 area is
     // m_xOffset - m_wideX into it, m_xPixels wide
     const float x43 = float(int(m_xOffset) - m_wideX);
-    glUniform2f(m_polyShader.GetUniformLocation("xMap"), float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
+    glUniform2f(m_polyShader.uniformLocMap["xMap"], float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
     glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
     glBindVertexArray(m_polyVAO);
     glDrawArrays(GL_TRIANGLES, 0, GLsizei(vertices.size()));
@@ -477,6 +477,9 @@ void CNamcoSystem23Render::ApplyGamma(const uint16_t *gamma)
       ErrorLog("Namco System 23 renderer: unable to compile the gamma shaders.");
       return;
     }
+    m_gammaShader.GetUniformLocationMap("picture");
+    m_gammaShader.GetUniformLocationMap("table");
+    m_gammaShader.GetUniformLocationMap("origin");
     glGenTextures(1, &m_gammaTable);
     glBindTexture(GL_TEXTURE_2D, m_gammaTable);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
@@ -513,9 +516,9 @@ void CNamcoSystem23Render::ApplyGamma(const uint16_t *gamma)
   glDisable(GL_BLEND);
   glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
   m_gammaShader.EnableShader();
-  glUniform1i(m_gammaShader.GetUniformLocation("picture"), 0);
-  glUniform1i(m_gammaShader.GetUniformLocation("table"), 1);
-  glUniform2i(m_gammaShader.GetUniformLocation("origin"), m_wideX, int(m_yOffset));
+  glUniform1i(m_gammaShader.uniformLocMap["picture"], 0);
+  glUniform1i(m_gammaShader.uniformLocMap["table"], 1);
+  glUniform2i(m_gammaShader.uniformLocMap["origin"], m_wideX, int(m_yOffset));
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -534,6 +537,17 @@ bool CNamcoSystem23Render::InitGPU()
     ErrorLog("Namco System 23 renderer: unable to compile the polygon shaders.");
     return false;
   }
+  m_polyShader.GetUniformLocationMap("textile");
+  m_polyShader.GetUniformLocationMap("tilemap");
+  m_polyShader.GetUniformLocationMap("pens");
+  m_polyShader.GetUniformLocationMap("stencil");
+  m_polyShader.GetUniformLocationMap("corners");
+  m_polyShader.GetUniformLocationMap("textileSize");
+  m_polyShader.GetUniformLocationMap("tileIdMask");
+  m_polyShader.GetUniformLocationMap("area");
+  m_polyShader.GetUniformLocationMap("fogColor");
+  m_polyShader.GetUniformLocationMap("nativeChecker");
+  m_polyShader.GetUniformLocationMap("xMap");
   auto makeTexture = [](GLuint &tex)
   {
     glGenTextures(1, &tex);
@@ -589,6 +603,8 @@ Result CNamcoSystem23Render::Init(unsigned xOffset, unsigned yOffset, unsigned x
     ErrorLog("Namco System 23 renderer: unable to compile the image shaders.");
     return Result::FAIL;
   }
+  m_imageShader.GetUniformLocationMap("tex");
+  m_imageShader.GetUniformLocationMap("useAlpha");
   glGenTextures(1, &m_texture);
   glBindTexture(GL_TEXTURE_2D, m_texture);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, WIDTH, HEIGHT, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
