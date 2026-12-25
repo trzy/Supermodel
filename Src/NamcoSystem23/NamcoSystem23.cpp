@@ -133,8 +133,8 @@ uint32_t CNamcoSystem23::Read32Slow(uint32_t addr)
   }
   switch (addr)
   {
-  case 0x01000028:      // C435 busy: never
-    return 1;
+  case 0x01000028:      // C435: 1 when it's not busy
+    return m_c435DMAEnd ? 0 : 1;
   default:
     break;
   }
@@ -167,8 +167,14 @@ void CNamcoSystem23::Write32Slow(uint32_t addr, uint32_t data)
   case 0x01000020: m_c435DMASize = data; return;
   case 0x01000024:      // C435 DMA start: the words go to its PIO port
     if (data & 1)
-      for (uint32_t pos = 0; pos < m_c435DMASize; pos += 2)
-        m_poly.PIOWrite(DMARead16((m_c435DMAAddr + pos) & 0x1FFFFFFF));
+    {
+      // (one still waiting for the CPU goes to its end first)
+      while (m_c435DMAEnd)
+        RunC435DMA();
+      m_c435DMAPos = m_c435DMAAddr;
+      m_c435DMAEnd = m_c435DMAAddr + m_c435DMASize;
+      RunC435DMA();
+    }
     return;
   case 0x01000060: m_poly.ClearBufferPos(); return;
   case 0x0100005C:      // Super System 23: the C361's interrupt ack (MAME's c435_c361_ack_w)
@@ -183,6 +189,28 @@ void CNamcoSystem23::Write32Slow(uint32_t addr, uint32_t data)
   }
   Write16(addr, uint16_t(data >> 16), 0xFFFF);
   Write16(addr + 2, uint16_t(data), 0xFFFF);
+}
+
+/*
+ * The C435's DMA, up to its end or to where the list raises the C435's
+ * interrupt. The C435 waits there until the CPU acknowledges it (0200000E).
+ *
+ * Gunmen Wars changes the view this way: its list has an interrupt where a new
+ * view starts, and the handler sends the viewport and clip window. Without the
+ * wait they come after all of the list's models, and its attract is drawn in
+ * the default view of 90 degrees where the board's is 60 or less.
+ */
+void CNamcoSystem23::RunC435DMA()
+{
+  m_c435Interrupted = false;
+  while (m_c435DMAPos < m_c435DMAEnd && !m_c435Interrupted)
+  {
+    m_poly.PIOWrite(DMARead16(m_c435DMAPos & 0x1FFFFFFF));
+    m_c435DMAPos += 2;
+  }
+
+  if (m_c435DMAPos >= m_c435DMAEnd)
+    m_c435DMAEnd = 0;
 }
 
 // The C435's DMA reads (main RAM, mostly)
@@ -373,7 +401,14 @@ void CNamcoSystem23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
     case 0x4: m_c417PointAddr = (m_c417PointAddr << 16) | data; return;
     case 0x6: m_c417PointAddr = 0; m_c417TestMode = true; return;
     case 0x8: combine(m_c417RAM[m_c417Addr]); return;
-    case 0xE: SetCause(IRQ_C435, false); return;
+    case 0xE:   // the C435's interrupt: 1 acknowledges it (the games write 1, then 0)
+      if (data & 1)
+      {
+        SetCause(IRQ_C435, false);
+        if (m_c435DMAEnd)
+          RunC435DMA();
+      }
+      return;
     default: break;
     }
   }
@@ -1433,6 +1468,10 @@ void CNamcoSystem23::Reset(void)
   m_c412Addr = m_c421Addr = 0;
   m_c412Control = 0;
   m_c412Flags = 0;
+  m_c435DMAAddr = 0;
+  m_c435DMASize = 0;
+  m_c435DMAPos = 0;
+  m_c435DMAEnd = 0;
   m_link.Reset();
   m_subRunning = false;
   m_sub.Reset();
@@ -1505,6 +1544,10 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_c412Control);
   SaveState->Write(m_c412Flags);
   SaveState->Write(m_reelCount);
+  SaveState->Write(m_c435DMAAddr);
+  SaveState->Write(m_c435DMASize);
+  SaveState->Write(m_c435DMAPos);
+  SaveState->Write(m_c435DMAEnd);
 
   m_main.SaveState(SaveState, "Namco System 23 R4650");
   m_sub.SaveState(SaveState, "Namco System 23 H8/3002");
@@ -1567,6 +1610,10 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_c412Control);
   SaveState->Read(m_c412Flags);
   SaveState->Read(m_reelCount);
+  SaveState->Read(m_c435DMAAddr);
+  SaveState->Read(m_c435DMASize);
+  SaveState->Read(m_c435DMAPos);
+  SaveState->Read(m_c435DMAEnd);
 
   m_main.LoadState(SaveState, "Namco System 23 R4650");
   m_sub.LoadState(SaveState, "Namco System 23 H8/3002");

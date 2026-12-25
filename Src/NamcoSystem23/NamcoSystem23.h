@@ -102,6 +102,7 @@ private:
   bool Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask);
   uint32_t Read32Slow(uint32_t addr);
   uint16_t DMARead16(uint32_t addr);
+  void RunC435DMA();
   void Write32Slow(uint32_t addr, uint32_t data);
   void LogUnmapped(const char *what, uint32_t addr, uint32_t data);
 
@@ -208,7 +209,11 @@ private:
   uint16_t m_c412Status = 0;
   uint16_t m_c412Control = 0;             // bit 2: the fog table in use
   uint16_t m_c412Flags = 0;               // bit 0: fog on
-  uint32_t m_c435DMAAddr = 0, m_c435DMASize = 0;
+  uint32_t m_c435DMAAddr = 0;
+  uint32_t m_c435DMASize = 0;
+  uint32_t m_c435DMAPos = 0;              // the DMA running: how far it is, in bytes
+  uint32_t m_c435DMAEnd = 0;              // and where it ends (0: none running)
+  bool m_c435Interrupted = false;         // the C435 has raised its interrupt
   bool m_evo2 = false;                    // Super System 23 Evolution 2
   bool m_gmen = false;                    // Gunmen Wars: its GMEN (camera) board, not emulated
   int m_mainClock = MAIN_CLOCK;
@@ -230,7 +235,13 @@ private:
   {
   public:
     CPolyHost(CNamcoSystem23 &board): b(board) {}
-    void C435IRQ(bool on) override { if (!b.m_evo2) b.SetCause(IRQ_C435, on); }
+    void C435IRQ(bool on) override
+    {
+      if (b.m_evo2)
+        return;
+      b.SetCause(IRQ_C435, on);
+      b.m_c435Interrupted = on;
+    }
     void FlushIRQ(bool on) override { if (b.m_evo2) b.SetCause(IRQ_C451, on); }
   private:
     CNamcoSystem23 &b;
