@@ -263,7 +263,7 @@ private:
   uint64_t m_frameNumber = 0;
   std::vector<uint32_t> m_image;          // the software picture (640 x 480, 0x00RRGGBB)
   // The GPU renderer's frame (made at vblank, drawn at the end of the frame)
-  bool m_softwareRender = false;          // NamcoS23SoftwareRender: drawn in software (the reference)
+  bool m_softwareRender = false;          // SoftwareRendering: drawn in software (the reference)
   NamcoS23GPUList m_gpuList;
   std::vector<uint32_t> m_textLayer;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
   std::vector<uint16_t> m_gpuStencil;     // the C412's SRAM at vblank

@@ -1528,7 +1528,7 @@ Result CNamcoS21WinRun::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
   s_board = this;
-  m_softwareRender = m_config["NamcoS21SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_NAMCOS21_SOFTWARE") != nullptr;
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   if (!LoadROMs(rom_set))
     return Result::FAIL;
   const std::string &name = game.parent.empty() ? game.name : game.parent;

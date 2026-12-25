@@ -61,6 +61,7 @@
 #define INCLUDED_NAMCOSYSTEM22LINK_H
 
 #include "Network/NetServer.h"
+#include "Model3/NetBoardLink.h"
 #include <atomic>
 #include <cstdint>
 #include <deque>
@@ -71,7 +72,6 @@
 #include <vector>
 
 class CBlockFile;
-class CNetBoardLink;
 
 namespace NamcoSystem22
 {
@@ -112,13 +112,13 @@ namespace NamcoSystem22
     void LoadState(CBlockFile *file);
 
     /*
-     * Init(server, address, port, frameSync):
+     * Init(server, type, address, port, frameSync):
      *
      * With a server, frames go to the next machine at address:port; without
      * one nothing is received. frameSync: the machines wait for each other at
      * each frame (lock step).
      */
-    void Init(std::shared_ptr<CNetServer> server, const std::string &address, uint16_t port, bool frameSync);
+    void Init(std::shared_ptr<CNetServer> server, const CNetBoardLink::LinkType &type, const std::string &address, uint16_t port, bool frameSync);
 
     /*
      * The machine's place on the cable. Ring (System 22): each machine's
@@ -157,6 +157,7 @@ namespace NamcoSystem22
     std::atomic_bool m_quit = false;
     bool m_frameSync = true;
     bool m_lost = false;
+    const char *m_name = "";   // the type of link, for the log
     Role m_role = Role::Ring;
     bool m_request = false;
   };

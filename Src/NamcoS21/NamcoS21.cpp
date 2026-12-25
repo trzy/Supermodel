@@ -2035,7 +2035,7 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
   s_board = this;
-  m_softwareRender = m_config["NamcoS21SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_NAMCOS21_SOFTWARE") != nullptr;
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
   const std::string &name = game.parent.empty() ? game.name : game.parent;
   m_gameType = name == "solvalou" ? SOLVALOU : name == "cybsled" ? CYBERSLED : name == "aircomb" ? AIRCOMBAT
     : name == "driveyes" ? DRIVEYES : STARBLADE;
@@ -2092,7 +2092,7 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
     // it on round the ring of instances (the Network options: -net, PortIn,
     // PortOut and AddressOut, the next instance's)
     m_link.SetRole(m_screen == SCREEN_CENTRE ? NamcoSystem22::CLink::Role::Sender : NamcoSystem22::CLink::Role::Relay);
-    m_link.Init(m_server, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()), true);
+    m_link.Init(m_server, LinkTypes::System21Link, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()), true);
     InfoLog("Driver's Eyes: the %s screen's board%s.", m_screen == SCREEN_LEFT ? "left" : m_screen == SCREEN_RIGHT ? "right" : "centre",
             m_server ? ", linked" : " (no link: the network is off)");
   }

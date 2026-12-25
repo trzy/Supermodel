@@ -1507,9 +1507,9 @@ All settings are case sensitive.
     Description:    If true, each frame is drawn in software instead of with
                     OpenGL.  This is slow, and is intended for debugging: the
                     software renderer is the reference for the OpenGL renderer.
-                    Applies to Model 1, Model 2, System 32, and System 22
-                    only.  The default is false.  There is no command line
-                    option for this setting, and the GUI does not show it.
+                    Applies to all systems except Model 3 and PRO-1000.
+                    The default is false.  There is no command line option for
+                    this setting, and the GUI does not show it.
 
     ----------------
 

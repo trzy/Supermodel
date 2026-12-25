@@ -31,7 +31,7 @@
  * (rounded, not truncated), so a translucent pixel can be 1 off the software
  * renderer's.
  *
- * With NamcoS23SoftwareRender, the frame is drawn in software and shown as an
+ * With SoftwareRendering, the frame is drawn in software and shown as an
  * image (the reference).
  *
  * It implements IRender2D so that the OSD layer can create it like the other

@@ -48,7 +48,7 @@ void main(void)
 }
 )glsl";
 
-// NamcoS21SoftwareRender: the image, unfiltered
+// SoftwareRendering: the image, unfiltered
 static const char s_imageFragmentShader[] = R"glsl(
 #version 410 core
 
@@ -449,7 +449,7 @@ Result CNamcoS21Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
   m_softwareTexture = CreateTexture(GL_RGBA8, NamcoS21::SCREEN_WIDTH, NamcoS21::SCREEN_HEIGHT, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
   m_gpuReady = InitGPU();   // (without it the software renderer still works)
   if (!m_gpuReady)
-    ErrorLog("Namco System 21 renderer: the GPU renderer is unavailable; set NamcoS21SoftwareRender.");
+    ErrorLog("Namco System 21 renderer: the GPU renderer is unavailable; set SoftwareRendering.");
   m_ready = true;
   return Result::OKAY;
 }

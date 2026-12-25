@@ -1777,7 +1777,7 @@ Util::Config::Node DefaultConfig()
   // Linked machines wait for each other at each frame. Model 3's net board
   // always waits.
   config.Set("NetFrameSync", true, "Network");
-  config["NetFrameSync"].GetValue()->GetValueRange()->SetNote("Model 1, Model 2, System 32 and System 22 only");
+  config["NetFrameSync"].GetValue()->GetValueRange()->SetNote("Model 1, Model 2, System 32, System 22 and System 23 only");
 
 #ifdef SUPERMODEL_WIN32
   config.Set<std::string>("Outputs", "none", "Misc", "", "", { "none","win","net" });
@@ -2145,7 +2145,8 @@ static void Help(void)
   puts("Net Options:");
   puts("  -no-net                 Do not link machines [Default]");
   puts("  -net                    Link machines (Model 3 net board, Model 1, Model 2");
-  puts("                          and System 32 communication boards, System 22 link)");
+  puts("                          and System 32 communication boards, System 21, 22");
+  puts("                          and 23 links)");
   puts("  -simulate-netboard      Simulate the net board (Model 3 only) [Default]");
   puts("  -emulate-netboard       Emulate the net board (Model 3 only; requires");
   puts("                          -no-threads)");

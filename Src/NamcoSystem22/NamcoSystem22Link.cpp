@@ -36,7 +36,7 @@ namespace NamcoSystem22
 {
   /*
    * The block of data that one machine sends to the next once a video frame
-   * (LinkTypes::System22Link). Little endian, as all network messages
+   * (System 21, 22 and 23: each has its LinkTypes entry). Little endian, as all network messages
    * (NetProtocol.h). If the format changes, change the IDs.
    *
    *    BlockHeader
@@ -77,12 +77,13 @@ namespace NamcoSystem22
       m_connectThread.join();
   }
 
-  void CLink::Init(std::shared_ptr<CNetServer> server, const std::string &address, uint16_t port, bool frameSync)
+  void CLink::Init(std::shared_ptr<CNetServer> server, const CNetBoardLink::LinkType &type, const std::string &address, uint16_t port, bool frameSync)
   {
     m_frameSync = frameSync;
+    m_name = type.name;
     if (server)
     {
-      m_link = std::make_unique<CNetBoardLink>(server, LinkTypes::System22Link, address, port);
+      m_link = std::make_unique<CNetBoardLink>(server, type, address, port);
       m_connectThread = std::thread(&CLink::ConnectProc, this);
     }
   }
@@ -103,7 +104,7 @@ namespace NamcoSystem22
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
       m_link->Connect();
     }
-    InfoLog("Namco System 22 link: connected.");
+    InfoLog("%s: connected.", m_name);
     m_connected = true;
   }
 
@@ -285,7 +286,7 @@ namespace NamcoSystem22
     if (in.empty())
     {
       if (!m_lost)
-        ErrorLog("Namco System 22 link: connection lost.");
+        ErrorLog("%s: connection lost.", m_name);
       m_lost = true;
       m_connected = false;
       return false;

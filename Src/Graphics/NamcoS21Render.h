@@ -30,7 +30,7 @@
  * CSprites) as MAME's screen_update does, and looks the pens up in the
  * palette.
  *
- * With NamcoS21SoftwareRender, the frame is drawn in software (MAME's
+ * With SoftwareRendering, the frame is drawn in software (MAME's
  * renderer) and shown as an image.
  *
  * It implements IRender2D so that the OSD layer can create it like the other
@@ -92,7 +92,7 @@ private:
   std::string m_dumpFile;
   GLuint m_imageVAO = 0;                  // (no attributes: the shaders make a quad covering the viewport)
 
-  // NamcoS21SoftwareRender: the image
+  // SoftwareRendering: the image
   GLSLShader m_imageShader;
   GLuint m_softwareTexture = 0;
 

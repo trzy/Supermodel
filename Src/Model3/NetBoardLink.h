@@ -157,6 +157,8 @@ namespace LinkTypes
   constexpr CNetBoardLink::LinkType Model2Comm        = { "Model 2 communication board",   ID("M2J1"), ID("M2D1") };
   constexpr CNetBoardLink::LinkType System32Comm      = { "System 32 communication board", ID("32J1"), ID("32D1") };
   constexpr CNetBoardLink::LinkType System22Link      = { "Namco System 22 link",          ID("22J1"), ID("22D1") };
+  constexpr CNetBoardLink::LinkType System21Link      = { "Namco System 21 link",          ID("21J1"), ID("21D1") };
+  constexpr CNetBoardLink::LinkType System23Link      = { "Namco System 23 link",          ID("23J1"), ID("23D1") };
 }
 
 #endif  // INCLUDED_NETBOARDLINK_H

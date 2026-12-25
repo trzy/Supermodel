@@ -1667,7 +1667,7 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   // as a cabinet with no link cable.
   m_linkRight = m_config["NamcoS23LinkRight"].ValueAsDefault<bool>(false);
   if (m_server)
-    m_link.Init(m_server, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
+    m_link.Init(m_server, LinkTypes::System23Link, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
                 m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   // A default NVRAM (MAME's "nvram" region: its memory as is, 32-bit
   // little-endian words)
@@ -1720,7 +1720,7 @@ Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
   m_c421SRAM.assign(0x8000, 0);
   m_image.assign(size_t(CNamcoS23Render::WIDTH) * CNamcoS23Render::HEIGHT, 0);
   m_textLayer.assign(size_t(CNamcoS23Render::WIDTH) * CNamcoS23Render::HEIGHT, 0);
-  m_softwareRender = m_config["NamcoS23SoftwareRender"].ValueAsDefault<bool>(false) || getenv("SUPERMODEL_NAMCOS23_SOFTWARE") != nullptr;
+  m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
 
   m_main.Init(&m_mainBus);
   // (Evolution 2: 29-bit addresses, all but the main RAM 0x10000000 up, the
