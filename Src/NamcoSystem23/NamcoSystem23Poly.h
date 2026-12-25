@@ -120,6 +120,14 @@ private:
     float p[4];   // 1/z, u/z, v/z, intensity/z (before projection: z, u, v, i)
   };
 
+  // The clip window (state packet 00C8): its four side planes as lines on the
+  // screen, a, b, c: in where a sx + b sy + c <= 0, in pixels from the
+  // projection centre (sx right, sy up). The default is the 640x480 screen.
+  struct ClipWindow
+  {
+    float line[4][3] = { { 1, 0, -320 }, { -1, 0, -320 }, { 0, 1, -240 }, { 0, -1, -240 } };
+  };
+
   struct RenderEntry
   {
     int type;
@@ -128,20 +136,14 @@ private:
     bool scroll;      // the model command's bit 9: tx and ty are in use
     uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
     uint8_t screenFadeR, screenFadeG, screenFadeB, screenFadeFactor, fadeFlags;
-    int16_t vpSizeX, vpSizeY, vpOffsetX, vpOffsetY;
+    int16_t vpOffsetX, vpOffsetY;
+    ClipWindow window;
+    int32_t depthOffset;   // added to the sort keys (state packet 0009)
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
     float vpFov;
     struct { uint16_t model, model2; int16_t m[9]; int32_t v[3]; float scaling; bool transpose; int32_t lightVector[3]; } model;
     uint16_t direct[28];
     struct { uint32_t type, h, pal, zbias, i[4], u[4], v[4], x[4], y[4], z[4]; } immediate;
-  };
-
-  // The clip window (state packet 00C8): its four side planes as lines on the
-  // screen, a, b, c: in where a sx + b sy + c <= 0, in pixels from the
-  // projection centre (sx right, sy up). The default is the 640x480 screen.
-  struct ClipWindow
-  {
-    float line[4][3] = { { 1, 0, -320 }, { -1, 0, -320 }, { 0, 1, -240 }, { 0, -1, -240 } };
   };
 
   struct RenderData
@@ -235,16 +237,13 @@ private:
   int32_t m_spv[3] = {};
   int32_t m_lightVector[3] = {};
   uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_lightPower = 0, m_lightAmbient = 0;
-  int16_t m_vpSizeX = 320, m_vpSizeY = 240;   // (only for the save state's layout: m_window is the window)
   int16_t m_vpOffsetX = 0, m_vpOffsetY = 0;
-  uint8_t m_vpLayer = 0;   // (not saved: the games set it again before each group of models)
+  uint8_t m_vpLayer = 0;
   int m_wideExtension = 0;     // see SetWideExtension()
   int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
-  int32_t m_curDepthOffset = 0;   // the entry being drawn's
   float m_clipData[24] = {};
   int m_clipDataLine = 0;
   ClipWindow m_window;      // from m_clipData
-  ClipWindow m_curWindow;   // the entry being drawn's
   bool m_warnedPlaneDistance = false;
   uint16_t m_directBuf[28] = {};
   int m_directBufPos = 0;
@@ -255,8 +254,6 @@ private:
   std::vector<RenderEntry> m_entries;   // the list being built
   int m_entryCount = 0;
   std::vector<RenderEntry> m_shown;     // the list built in the frame before
-  std::vector<int32_t> m_entryDepthOffset, m_shownDepthOffset;   // each entry's m_depthOffset
-  std::vector<ClipWindow> m_entryWindow, m_shownWindow;           // and m_window
   int m_shownCount = 0;
   std::vector<Poly> m_polys;
   std::vector<const Poly *> m_order;

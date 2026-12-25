@@ -97,10 +97,6 @@ void CNamcoSystem23Poly::Init(INamcoSystem23PolyHost *host, const uint32_t *poin
 
   m_entries.resize(MAX_ENTRIES);
   m_shown.resize(MAX_ENTRIES);
-  m_entryDepthOffset.resize(MAX_ENTRIES);
-  m_shownDepthOffset.resize(MAX_ENTRIES);
-  m_entryWindow.resize(MAX_ENTRIES);
-  m_shownWindow.resize(MAX_ENTRIES);
   m_polys.resize(MAX_POLYS);
   m_order.resize(MAX_POLYS);
 }
@@ -113,7 +109,7 @@ void CNamcoSystem23Poly::Reset()
   memset(m_lightVector, 0, sizeof(m_lightVector));
   m_scaling = 0x4000;
   m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_lightPower = m_lightAmbient = 0;
-  m_vpSizeX = 320; m_vpSizeY = 240; m_vpOffsetX = m_vpOffsetY = 0;
+  m_vpOffsetX = m_vpOffsetY = 0;
   m_vpLayer = 0;
   m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
@@ -381,13 +377,11 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->absolutePriority = m_absolutePriority;
   re->lightPower = m_lightPower;
   re->lightAmbient = m_lightAmbient;
-  re->vpSizeX = m_vpSizeX;
-  re->vpSizeY = m_vpSizeY;
   re->vpOffsetX = m_vpOffsetX;
   re->vpOffsetY = m_vpOffsetY;
   re->layer = m_vpLayer;
-  m_entryDepthOffset[m_entryCount] = m_depthOffset;
-  m_entryWindow[m_entryCount] = m_window;
+  re->depthOffset = m_depthOffset;
+  re->window = m_window;
   re->vpFov = m_clipData[23];
   return re;
 }
@@ -587,12 +581,10 @@ void CNamcoSystem23Poly::AddDirect(bool viewportDefaults)
   RenderEntry *re = NewEntry(DIRECT);
   if (!re)
     return;
-  re->vpSizeX = 320;
-  re->vpSizeY = 240;
   re->vpOffsetX = 0;
   re->vpOffsetY = 0;
   re->vpFov = 320.f;
-  m_entryWindow[m_entryCount] = ClipWindow();
+  re->window = ClipWindow();
   memcpy(re->direct, m_directBuf, sizeof(m_directBuf));
   m_entryCount++;
 }
@@ -915,14 +907,14 @@ void CNamcoSystem23Poly::MakeFogTable()
 
 bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
 {
-  p.vertexCount = Clip(n, pv, p.pv, m_curWindow, re.vpFov);
+  p.vertexCount = Clip(n, pv, p.pv, re.window, re.vpFov);
   float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header) : -1.f;
   float farZ = FarthestDepth(p.pv, p.vertexCount);
   if (m_gpu && m_wideExtension > 0)
   {
     // the picture goes on past the window; the sort goes by the board's, unless
     // the polygon is all outside it
-    p.vertexCount = Clip(n, pv, p.pv, WideWindow(m_curWindow, re.vpOffsetX), re.vpFov);
+    p.vertexCount = Clip(n, pv, p.pv, WideWindow(re.window, re.vpOffsetX), re.vpFov);
     if (z < 0.f && p.vertexCount)
     {
       z = SortDepth(p.pv, p.vertexCount, header);
@@ -1096,7 +1088,7 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
     int depth;
     if (ClipAndProject(p, ne, pv, h, re, depth))
     {
-      p.zkey = SortKey(depth, polyshift, re.absolutePriority, m_curDepthOffset, true);
+      p.zkey = SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, true);
       p.layer = re.layer;
       p.index = m_polyCount;
       FillCommon(p.rd, re);
@@ -1146,7 +1138,7 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
   int depth;
   if (!ClipAndProject(p, ne, pv, h, re, depth))
     return;
-  p.zkey = SortKey(depth, polyshift, re.absolutePriority, m_curDepthOffset, false);
+  p.zkey = SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, false);
   p.layer = re.layer;
   p.index = m_polyCount;
   FillCommon(p.rd, re);
@@ -1478,8 +1470,6 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
     for (int i = 0; i < m_shownCount; i++)
     {
       const RenderEntry &re = m_shown[i];
-      m_curDepthOffset = m_shownDepthOffset[i];
-      m_curWindow = m_shownWindow[i];
       switch (re.type)
       {
       case MODEL: RenderModel(re); break;
@@ -1521,8 +1511,6 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   // buffers swap at vblank: a list built during one frame shows in the next
   // (MAME's two render lists do the same).
   std::swap(m_shown, m_entries);
-  std::swap(m_shownDepthOffset, m_entryDepthOffset);
-  std::swap(m_shownWindow, m_entryWindow);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
 }
@@ -1547,10 +1535,11 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_modelBlendFactor);
   file->Write(m_lightPower);
   file->Write(m_lightAmbient);
-  file->Write(m_vpSizeX);
-  file->Write(m_vpSizeY);
   file->Write(m_vpOffsetX);
   file->Write(m_vpOffsetY);
+  file->Write(m_vpLayer);
+  file->Write(m_depthOffset);
+  file->Write(m_window);
   file->Write(m_clipData);
   file->Write(m_clipDataLine);
   file->Write(m_directBuf);
@@ -1563,21 +1552,6 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_shownCount);
   if (m_shownCount)
     file->Write(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
-
-  // Kept out of RenderEntry so that older save states still load
-  file->NewBlock("Namco System 23 C435 depth offsets", __FILE__);
-  file->Write(m_depthOffset);
-  if (m_entryCount)
-    file->Write(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
-  if (m_shownCount)
-    file->Write(m_shownDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_shownCount)));
-
-  file->NewBlock("Namco System 23 C435 clip windows", __FILE__);
-  file->Write(m_window);
-  if (m_entryCount)
-    file->Write(m_entryWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_entryCount)));
-  if (m_shownCount)
-    file->Write(m_shownWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_shownCount)));
 }
 
 void CNamcoSystem23Poly::LoadState(CBlockFile *file)
@@ -1596,10 +1570,11 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_modelBlendFactor);
   file->Read(m_lightPower);
   file->Read(m_lightAmbient);
-  file->Read(m_vpSizeX);
-  file->Read(m_vpSizeY);
   file->Read(m_vpOffsetX);
   file->Read(m_vpOffsetY);
+  file->Read(m_vpLayer);
+  file->Read(m_depthOffset);
+  file->Read(m_window);
   file->Read(m_clipData);
   file->Read(m_clipDataLine);
   file->Read(m_directBuf);
@@ -1614,37 +1589,4 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   m_shownCount = std::clamp(m_shownCount, 0, int(MAX_ENTRIES));
   if (m_shownCount)
     file->Read(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
-
-  // (a state from before the clip windows: the rectangles the entries had)
-  auto rect = [](int16_t sizeX, int16_t sizeY)
-  {
-    ClipWindow w;
-    w.line[0][2] = w.line[1][2] = -float(sizeX);
-    w.line[2][2] = w.line[3][2] = -float(sizeY);
-    return w;
-  };
-  for (int i = 0; i < m_entryCount; i++)
-    m_entryWindow[i] = rect(m_entries[i].vpSizeX, m_entries[i].vpSizeY);
-  for (int i = 0; i < m_shownCount; i++)
-    m_shownWindow[i] = rect(m_shown[i].vpSizeX, m_shown[i].vpSizeY);
-  m_window = rect(m_vpSizeX, m_vpSizeY);
-  if (file->FindBlock("Namco System 23 C435 clip windows") == Result::OKAY)
-  {
-    file->Read(m_window);
-    if (m_entryCount)
-      file->Read(m_entryWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_entryCount)));
-    if (m_shownCount)
-      file->Read(m_shownWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_shownCount)));
-  }
-
-  std::fill(m_entryDepthOffset.begin(), m_entryDepthOffset.end(), 0);
-  std::fill(m_shownDepthOffset.begin(), m_shownDepthOffset.end(), 0);
-  m_depthOffset = 0;
-  if (file->FindBlock("Namco System 23 C435 depth offsets") != Result::OKAY)
-    return;
-  file->Read(m_depthOffset);
-  if (m_entryCount)
-    file->Read(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
-  if (m_shownCount)
-    file->Read(m_shownDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_shownCount)));
 }

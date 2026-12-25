@@ -82,7 +82,6 @@ namespace NamcoSystem22
     uint16_t ReadRAM(unsigned index) const { return m_ram[index & 0x1FFF]; }
     void     WriteRAM(unsigned index, uint16_t data, uint16_t mask);
     uint16_t *RAM() { return m_ram; }      // (0x4000 bytes: saved with the board's state)
-    uint16_t *Registers() { return m_reg; }   // (as stored: for a board's older save states)
 
     // the registers (0-7)
     uint16_t ReadRegister(unsigned reg) const;
