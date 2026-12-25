@@ -401,6 +401,12 @@
     <ClCompile Include="..\Src\CPU\H8\H83334.cpp">
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
+    <ClCompile Include="..\Src\CPU\F2MC16\F2MC16.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Src\CPU\F2MC16\MB90611A.cpp">
+      <Filter>Source Files\CPU</Filter>
+    </ClCompile>
     <ClCompile Include="..\Src\Graphics\NamcoSystem23Render.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
@@ -956,6 +962,12 @@
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\H8\H83334.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\F2MC16\F2MC16.h">
+      <Filter>Header Files\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Src\CPU\F2MC16\MB90611A.h">
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Graphics\NamcoSystem23Render.h">

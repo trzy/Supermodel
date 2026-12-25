@@ -158,6 +158,8 @@ SRC_FILES = \
 	Src/CPU/H8/H8Periph.cpp \
 	Src/CPU/H8/H83002.cpp \
 	Src/CPU/H8/H83334.cpp \
+	Src/CPU/F2MC16/F2MC16.cpp \
+	Src/CPU/F2MC16/MB90611A.cpp \
 	Src/CPU/M6809/M6809.cpp \
 	Src/CPU/V25/V25.cpp \
 	Src/CPU/MB86233/MB86233.cpp \

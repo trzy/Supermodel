@@ -405,6 +405,8 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClCompile Include="..\Src\CPU\H8\H8Periph.cpp" />
     <ClCompile Include="..\Src\CPU\H8\H83002.cpp" />
     <ClCompile Include="..\Src\CPU\H8\H83334.cpp" />
+    <ClCompile Include="..\Src\CPU\F2MC16\F2MC16.cpp" />
+    <ClCompile Include="..\Src\CPU\F2MC16\MB90611A.cpp" />
     <ClCompile Include="..\Src\CPU\M6809\M6809.cpp" />
     <ClCompile Include="..\Src\CPU\TMS32025\TMS32025Disasm.cpp" />
     <ClCompile Include="..\Src\CPU\V25\V25.cpp" />
@@ -649,6 +651,8 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\CPU\H8\H8Periph.h" />
     <ClInclude Include="..\Src\CPU\H8\H83002.h" />
     <ClInclude Include="..\Src\CPU\H8\H83334.h" />
+    <ClInclude Include="..\Src\CPU\F2MC16\F2MC16.h" />
+    <ClInclude Include="..\Src\CPU\F2MC16\MB90611A.h" />
     <ClInclude Include="..\Src\CPU\M6809\M6809.h" />
     <ClInclude Include="..\Src\CPU\TMS32025\TMS32025Disasm.h" />
     <ClInclude Include="..\Src\CPU\V25\V25.h" />
