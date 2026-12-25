@@ -35,7 +35,7 @@
 #ifndef INCLUDED_NAMCOFCA1_H
 #define INCLUDED_NAMCOFCA1_H
 
-#include "NamcoS23/NamcoTSSIO.h"   // INamcoTSSIOHost
+#include "NamcoSystem23/NamcoTSSIO.h"   // INamcoTSSIOHost
 #include <cstdint>
 
 class CBlockFile;

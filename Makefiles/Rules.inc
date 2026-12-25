@@ -137,13 +137,13 @@ SRC_FILES = \
 	Src/NamcoSystem22/NamcoSystem22Video.cpp \
 	Src/NamcoSystem22/NamcoSystem22Link.cpp \
 	Src/NamcoSystem22/NamcoSystem22Poly.cpp \
-	Src/NamcoS21/NamcoS21.cpp \
-	Src/NamcoS21/NamcoS21Video.cpp \
-	Src/NamcoS21/NamcoS21WinRun.cpp \
-	Src/NamcoS23/NamcoS23.cpp \
-	Src/NamcoS23/NamcoS23Poly.cpp \
-	Src/NamcoS23/NamcoFCA1.cpp \
-	Src/NamcoS23/NamcoTSSIO.cpp \
+	Src/NamcoSystem21/NamcoSystem21.cpp \
+	Src/NamcoSystem21/NamcoSystem21Video.cpp \
+	Src/NamcoSystem21/NamcoSystem21WinRun.cpp \
+	Src/NamcoSystem23/NamcoSystem23.cpp \
+	Src/NamcoSystem23/NamcoSystem23Poly.cpp \
+	Src/NamcoSystem23/NamcoFCA1.cpp \
+	Src/NamcoSystem23/NamcoTSSIO.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \
 	Src/CPU/M37710/M37710.cpp \
@@ -168,8 +168,8 @@ SRC_FILES = \
 	Src/Graphics/Model1Render.cpp \
 	Src/Graphics/System32Render.cpp \
 	Src/Graphics/NamcoSystem22Render.cpp \
-	Src/Graphics/NamcoS21Render.cpp \
-	Src/Graphics/NamcoS23Render.cpp \
+	Src/Graphics/NamcoSystem21Render.cpp \
+	Src/Graphics/NamcoSystem23Render.cpp \
 	Src/Pkgs/ymfm/ymfm_opn.cpp \
 	Src/Pkgs/ymfm/ymfm_opm.cpp \
 	Src/Pkgs/ymfm/ymfm_adpcm.cpp \

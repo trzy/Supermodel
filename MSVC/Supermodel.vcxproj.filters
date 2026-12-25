@@ -41,16 +41,16 @@
     <Filter Include="Header Files\NamcoSystem22">
       <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a51}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\NamcoS21">
+    <Filter Include="Source Files\NamcoSystem21">
       <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a52}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\NamcoS21">
+    <Filter Include="Header Files\NamcoSystem21">
       <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a53}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\NamcoS23">
+    <Filter Include="Source Files\NamcoSystem23">
       <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a54}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\NamcoS23">
+    <Filter Include="Header Files\NamcoSystem23">
       <UniqueIdentifier>{6a1f2e3b-4c5d-4e6f-8a9b-0c1d2e3f4a55}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\System32">
@@ -356,11 +356,11 @@
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opn.cpp">
       <Filter>Source Files\Pkgs</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS21\NamcoS21.cpp">
-      <Filter>Source Files\NamcoS21</Filter>
+    <ClCompile Include="..\Src\NamcoSystem21\NamcoSystem21.cpp">
+      <Filter>Source Files\NamcoSystem21</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS21\NamcoS21Video.cpp">
-      <Filter>Source Files\NamcoS21</Filter>
+    <ClCompile Include="..\Src\NamcoSystem21\NamcoSystem21Video.cpp">
+      <Filter>Source Files\NamcoSystem21</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\M740\M740.cpp">
       <Filter>Source Files\CPU</Filter>
@@ -368,20 +368,20 @@
     <ClCompile Include="..\Src\CPU\HD63705\HD63705.cpp">
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS21\NamcoS21WinRun.cpp">
-      <Filter>Source Files\NamcoS21</Filter>
+    <ClCompile Include="..\Src\NamcoSystem21\NamcoSystem21WinRun.cpp">
+      <Filter>Source Files\NamcoSystem21</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS23\NamcoS23.cpp">
-      <Filter>Source Files\NamcoS23</Filter>
+    <ClCompile Include="..\Src\NamcoSystem23\NamcoSystem23.cpp">
+      <Filter>Source Files\NamcoSystem23</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS23\NamcoS23Poly.cpp">
-      <Filter>Source Files\NamcoS23</Filter>
+    <ClCompile Include="..\Src\NamcoSystem23\NamcoSystem23Poly.cpp">
+      <Filter>Source Files\NamcoSystem23</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS23\NamcoFCA1.cpp">
-      <Filter>Source Files\NamcoS23</Filter>
+    <ClCompile Include="..\Src\NamcoSystem23\NamcoFCA1.cpp">
+      <Filter>Source Files\NamcoSystem23</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\NamcoS23\NamcoTSSIO.cpp">
-      <Filter>Source Files\NamcoS23</Filter>
+    <ClCompile Include="..\Src\NamcoSystem23\NamcoTSSIO.cpp">
+      <Filter>Source Files\NamcoSystem23</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\MIPS3\R4650.cpp">
       <Filter>Source Files\CPU</Filter>
@@ -398,7 +398,7 @@
     <ClCompile Include="..\Src\CPU\H8\H83334.cpp">
       <Filter>Source Files\CPU</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\Graphics\NamcoS23Render.cpp">
+    <ClCompile Include="..\Src\Graphics\NamcoSystem23Render.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\CPU\M6809\M6809.cpp">
@@ -410,7 +410,7 @@
     <ClCompile Include="..\Src\Sound\YM2151.cpp">
       <Filter>Source Files\Sound</Filter>
     </ClCompile>
-    <ClCompile Include="..\Src\Graphics\NamcoS21Render.cpp">
+    <ClCompile Include="..\Src\Graphics\NamcoSystem21Render.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="..\Src\Pkgs\ymfm\ymfm_opm.cpp">
@@ -910,11 +910,11 @@
     <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22.h">
       <Filter>Header Files\NamcoSystem22</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS21\NamcoS21.h">
-      <Filter>Header Files\NamcoS21</Filter>
+    <ClInclude Include="..\Src\NamcoSystem21\NamcoSystem21.h">
+      <Filter>Header Files\NamcoSystem21</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS21\NamcoS21Video.h">
-      <Filter>Header Files\NamcoS21</Filter>
+    <ClInclude Include="..\Src\NamcoSystem21\NamcoSystem21Video.h">
+      <Filter>Header Files\NamcoSystem21</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\M740\M740.h">
       <Filter>Header Files\CPU</Filter>
@@ -922,20 +922,20 @@
     <ClInclude Include="..\Src\CPU\HD63705\HD63705.h">
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS21\NamcoS21WinRun.h">
-      <Filter>Header Files\NamcoS21</Filter>
+    <ClInclude Include="..\Src\NamcoSystem21\NamcoSystem21WinRun.h">
+      <Filter>Header Files\NamcoSystem21</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS23\NamcoS23.h">
-      <Filter>Header Files\NamcoS23</Filter>
+    <ClInclude Include="..\Src\NamcoSystem23\NamcoSystem23.h">
+      <Filter>Header Files\NamcoSystem23</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS23\NamcoS23Poly.h">
-      <Filter>Header Files\NamcoS23</Filter>
+    <ClInclude Include="..\Src\NamcoSystem23\NamcoSystem23Poly.h">
+      <Filter>Header Files\NamcoSystem23</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS23\NamcoFCA1.h">
-      <Filter>Header Files\NamcoS23</Filter>
+    <ClInclude Include="..\Src\NamcoSystem23\NamcoFCA1.h">
+      <Filter>Header Files\NamcoSystem23</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\NamcoS23\NamcoTSSIO.h">
-      <Filter>Header Files\NamcoS23</Filter>
+    <ClInclude Include="..\Src\NamcoSystem23\NamcoTSSIO.h">
+      <Filter>Header Files\NamcoSystem23</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\MIPS3\R4650.h">
       <Filter>Header Files\CPU</Filter>
@@ -952,7 +952,7 @@
     <ClInclude Include="..\Src\CPU\H8\H83334.h">
       <Filter>Header Files\CPU</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\Graphics\NamcoS23Render.h">
+    <ClInclude Include="..\Src\Graphics\NamcoSystem23Render.h">
       <Filter>Header Files\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\CPU\M6809\M6809.h">
@@ -964,7 +964,7 @@
     <ClInclude Include="..\Src\Sound\YM2151.h">
       <Filter>Header Files\Sound</Filter>
     </ClInclude>
-    <ClInclude Include="..\Src\Graphics\NamcoS21Render.h">
+    <ClInclude Include="..\Src\Graphics\NamcoSystem21Render.h">
       <Filter>Header Files\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="..\Src\Pkgs\ymfm\ymfm_opm.h">

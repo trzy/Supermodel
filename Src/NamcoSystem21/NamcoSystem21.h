@@ -19,18 +19,18 @@
  **/
 
 /*
- * NamcoS21.h
+ * NamcoSystem21.h
  *
  * Namco System 21, the later DSP board (Starblade, Solvalou, Air Combat, Cyber
  * Sled): two 68000s (master and slave), five TMS320C25 DSPs (Namco C67: one
  * master, four slaves) turning the display list into flat shaded quads, a C68
  * I/O MCU (M37450), a 6809 running the sound (C140, YM2151), and the C355
- * sprites. See NamcoS21.cpp; the port follows MAME's namcos21_c67.cpp. Also
+ * sprites. See NamcoSystem21.cpp; the port follows MAME's namcos21_c67.cpp. Also
  * Driver's Eyes (MAME's namcos21_de.cpp): this board with one DSP.
  */
 
-#ifndef INCLUDED_NAMCOS21_H
-#define INCLUDED_NAMCOS21_H
+#ifndef INCLUDED_NAMCOSYSTEM21_H
+#define INCLUDED_NAMCOSYSTEM21_H
 
 #include "Supermodel.h"
 #include "Model3/IEmulator.h"
@@ -40,7 +40,7 @@
 #include "CPU/M740/M740.h"
 #include "CPU/M6809/M6809.h"
 #include "Sound/C140.h"
-#include "NamcoS21/NamcoS21Video.h"
+#include "NamcoSystem21/NamcoSystem21Video.h"
 #include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Network/NetServer.h"
 #include "Game.h"
@@ -51,10 +51,10 @@
 
 class CInputs;
 class COutputs;
-class CNamcoS21Render;
+class CNamcoSystem21Render;
 class CYM2151;   // (its header, through ymfm, can't follow windows.h's min and max)
 
-class CNamcoS21: public IEmulator
+class CNamcoSystem21: public IEmulator
 {
 public:
   // IEmulator
@@ -74,8 +74,8 @@ public:
   bool PauseThreads(void) override { return true; }
   bool ResumeThreads(void) override { return true; }
 
-  CNamcoS21(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
-  ~CNamcoS21(void);
+  CNamcoSystem21(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
+  ~CNamcoSystem21(void);
 
 private:
   enum { MASTER = 0, SLAVE = 1 };
@@ -84,7 +84,7 @@ private:
   class C68KBus: public IBus
   {
   public:
-    C68KBus(CNamcoS21 &board, int cpu): b(board), m_cpu(cpu) {}
+    C68KBus(CNamcoSystem21 &board, int cpu): b(board), m_cpu(cpu) {}
     UINT8 Read8(UINT32 addr) override;
     UINT16 Read16(UINT32 addr) override { return b.ReadWord(m_cpu, addr & 0xFFFFFE); }
     UINT32 Read32(UINT32 addr) override { return UINT32(Read16(addr)) << 16 | Read16(addr + 2); }
@@ -92,7 +92,7 @@ private:
     void Write16(UINT32 addr, UINT16 data) override { b.WriteWord(m_cpu, addr & 0xFFFFFE, data, 0xFFFF); }
     void Write32(UINT32 addr, UINT32 data) override { Write16(addr, UINT16(data >> 16)); Write16(addr + 2, UINT16(data)); }
   private:
-    CNamcoS21 &b;
+    CNamcoSystem21 &b;
     int m_cpu;
   };
   uint16_t ReadWord(int cpu, uint32_t addr);
@@ -118,7 +118,7 @@ private:
   class CMasterDSPBus: public ITMS32025Bus
   {
   public:
-    CMasterDSPBus(CNamcoS21 &board): b(board) {}
+    CMasterDSPBus(CNamcoSystem21 &board): b(board) {}
     uint16_t ProgramRead(uint16_t addr) override;
     void     ProgramWrite(uint16_t addr, uint16_t data) override;
     uint16_t DataRead(uint16_t addr) override;
@@ -127,12 +127,12 @@ private:
     void     IOWrite(unsigned port, uint16_t data) override;
     int      HOLD() override { return 0; }
   private:
-    CNamcoS21 &b;
+    CNamcoSystem21 &b;
   };
   class CSlaveDSPBus: public ITMS32025Bus
   {
   public:
-    CSlaveDSPBus(CNamcoS21 &board): b(board) {}
+    CSlaveDSPBus(CNamcoSystem21 &board): b(board) {}
     uint16_t ProgramRead(uint16_t addr) override;
     void     ProgramWrite(uint16_t addr, uint16_t data) override;
     uint16_t DataRead(uint16_t addr) override { (void) addr; return 0; }
@@ -141,14 +141,14 @@ private:
     void     IOWrite(unsigned port, uint16_t data) override;
     int      HOLD() override { return 0; }
   private:
-    CNamcoS21 &b;
+    CNamcoSystem21 &b;
   };
   // Driver's Eyes' DSP: one TMS320C25 with an uploaded program (MAME's
   // namcos21_dsp, Winning Run's)
   class CDEDSPBus: public ITMS32025Bus
   {
   public:
-    CDEDSPBus(CNamcoS21 &board): b(board) {}
+    CDEDSPBus(CNamcoSystem21 &board): b(board) {}
     uint16_t ProgramRead(uint16_t addr) override;
     void     ProgramWrite(uint16_t addr, uint16_t data) override;
     uint16_t DataRead(uint16_t addr) override;
@@ -158,7 +158,7 @@ private:
     int      BIO() override { return 0; }
     int      HOLD() override { return 0; }
   private:
-    CNamcoS21 &b;
+    CNamcoSystem21 &b;
   };
   uint16_t DECuskeyRead();
   void DERenderWrite(uint16_t data);
@@ -183,14 +183,14 @@ private:
   class CC68Bus: public IM740Bus
   {
   public:
-    CC68Bus(CNamcoS21 &board): b(board) {}
+    CC68Bus(CNamcoSystem21 &board): b(board) {}
     uint8_t Read(uint16_t addr) override;
     void    Write(uint16_t addr, uint8_t data) override;
     uint8_t PortRead(int port) override;
     void    PortWrite(int port, uint8_t data) override;
     uint8_t ADRead(int channel) override;
   private:
-    CNamcoS21 &b;
+    CNamcoSystem21 &b;
   };
   void UpdateInputs();
 
@@ -198,11 +198,11 @@ private:
   class CSoundBus: public IM6809Bus
   {
   public:
-    CSoundBus(CNamcoS21 &board): b(board) {}
+    CSoundBus(CNamcoSystem21 &board): b(board) {}
     uint8_t Read(uint16_t addr) override;
     void    Write(uint16_t addr, uint8_t data) override;
   private:
-    CNamcoS21 &b;
+    CNamcoSystem21 &b;
   };
   void UpdateSound();
   void MixAudio();
@@ -220,7 +220,7 @@ private:
   COutputs *m_outputs;
   std::shared_ptr<CNetServer> m_server;
   Game m_game;
-  CNamcoS21Render *m_render = nullptr;
+  CNamcoSystem21Render *m_render = nullptr;
   SuperAA *m_superAA = nullptr;
   bool m_softwareRender = false;
 
@@ -328,8 +328,8 @@ private:
   double m_outRate = 0.0, m_sampleRemainder = 0.0;
 
   // Video
-  NamcoS21::CPolygons m_polygons;
-  NamcoS21::CSprites m_sprites;
+  NamcoSystem21::CPolygons m_polygons;
+  NamcoSystem21::CSprites m_sprites;
   std::vector<uint16_t> m_spriteLayer;    // (native resolution)
   std::vector<uint16_t> m_pens;           // (software: the final pens)
   std::vector<uint32_t> m_image;          // (software: the image, 0xAARRGGBB)
@@ -342,4 +342,4 @@ private:
   bool m_testSwitch = false, m_testKeyWas = false;
 };
 
-#endif  // INCLUDED_NAMCOS21_H
+#endif  // INCLUDED_NAMCOSYSTEM21_H

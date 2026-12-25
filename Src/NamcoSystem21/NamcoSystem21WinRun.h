@@ -19,19 +19,19 @@
  **/
 
 /*
- * NamcoS21WinRun.h
+ * NamcoSystem21WinRun.h
  *
  * Namco System 21, the original board (Winning Run, Winning Run Suzuka GP,
  * Winning Run '91): three 68000s (master, slave, and the GPU drawing a bitmap
  * layer), one TMS320C25 DSP (its program uploaded by the master) turning the
  * display list into flat shaded quads, a C65 I/O MCU (HD63705), a 6809 running
  * the sound (C140, YM2151, two MB87077 volume controls). See
- * NamcoS21WinRun.cpp; the port follows MAME's namcos21.cpp and
+ * NamcoSystem21WinRun.cpp; the port follows MAME's namcos21.cpp and
  * namcos21_dsp.cpp.
  */
 
-#ifndef INCLUDED_NAMCOS21WINRUN_H
-#define INCLUDED_NAMCOS21WINRUN_H
+#ifndef INCLUDED_NAMCOSYSTEM21WINRUN_H
+#define INCLUDED_NAMCOSYSTEM21WINRUN_H
 
 #include "Supermodel.h"
 #include "Model3/IEmulator.h"
@@ -41,7 +41,7 @@
 #include "CPU/HD63705/HD63705.h"
 #include "CPU/M6809/M6809.h"
 #include "Sound/C140.h"
-#include "NamcoS21/NamcoS21Video.h"
+#include "NamcoSystem21/NamcoSystem21Video.h"
 #include "Network/NetServer.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
@@ -51,10 +51,10 @@
 
 class CInputs;
 class COutputs;
-class CNamcoS21Render;
+class CNamcoSystem21Render;
 class CYM2151;
 
-class CNamcoS21WinRun: public IEmulator
+class CNamcoSystem21WinRun: public IEmulator
 {
 public:
   // IEmulator
@@ -74,8 +74,8 @@ public:
   bool PauseThreads(void) override { return true; }
   bool ResumeThreads(void) override { return true; }
 
-  CNamcoS21WinRun(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
-  ~CNamcoS21WinRun(void);
+  CNamcoSystem21WinRun(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
+  ~CNamcoSystem21WinRun(void);
 
 private:
   enum { MASTER = 0, SLAVE = 1, GPU = 2, NUM_68K = 3 };
@@ -83,7 +83,7 @@ private:
   class C68KBus: public IBus
   {
   public:
-    C68KBus(CNamcoS21WinRun &board, int cpu): b(board), m_cpu(cpu) {}
+    C68KBus(CNamcoSystem21WinRun &board, int cpu): b(board), m_cpu(cpu) {}
     UINT8 Read8(UINT32 addr) override;
     UINT16 Read16(UINT32 addr) override { return b.ReadWord(m_cpu, addr & 0xFFFFFE); }
     UINT32 Read32(UINT32 addr) override { return UINT32(Read16(addr)) << 16 | Read16(addr + 2); }
@@ -91,7 +91,7 @@ private:
     void Write16(UINT32 addr, UINT16 data) override { b.WriteWord(m_cpu, addr & 0xFFFFFE, data, 0xFFFF); }
     void Write32(UINT32 addr, UINT32 data) override { Write16(addr, UINT16(data >> 16)); Write16(addr + 2, UINT16(data)); }
   private:
-    CNamcoS21WinRun &b;
+    CNamcoSystem21WinRun &b;
     int m_cpu;
   };
   uint16_t ReadWord(int cpu, uint32_t addr);
@@ -118,7 +118,7 @@ private:
   class CDSPBus: public ITMS32025Bus
   {
   public:
-    CDSPBus(CNamcoS21WinRun &board): b(board) {}
+    CDSPBus(CNamcoSystem21WinRun &board): b(board) {}
     uint16_t ProgramRead(uint16_t addr) override;
     void     ProgramWrite(uint16_t addr, uint16_t data) override;
     uint16_t DataRead(uint16_t addr) override;
@@ -128,7 +128,7 @@ private:
     int      BIO() override { return 0; }
     int      HOLD() override { return 0; }
   private:
-    CNamcoS21WinRun &b;
+    CNamcoSystem21WinRun &b;
   };
   uint16_t CuskeyRead();
   void RenderWrite(uint16_t data);
@@ -138,11 +138,11 @@ private:
   class CC65Bus: public IHD63705Bus
   {
   public:
-    CC65Bus(CNamcoS21WinRun &board): b(board) {}
+    CC65Bus(CNamcoSystem21WinRun &board): b(board) {}
     uint8_t Read(uint16_t addr) override;
     void    Write(uint16_t addr, uint8_t data) override;
   private:
-    CNamcoS21WinRun &b;
+    CNamcoSystem21WinRun &b;
   };
   void UpdateInputs();
 
@@ -150,11 +150,11 @@ private:
   class CSoundBus: public IM6809Bus
   {
   public:
-    CSoundBus(CNamcoS21WinRun &board): b(board) {}
+    CSoundBus(CNamcoSystem21WinRun &board): b(board) {}
     uint8_t Read(uint16_t addr) override;
     void    Write(uint16_t addr, uint8_t data) override;
   private:
-    CNamcoS21WinRun &b;
+    CNamcoSystem21WinRun &b;
   };
   void MB87077Write(int chip, int offset, uint8_t data);
   void UpdateSound();
@@ -176,7 +176,7 @@ private:
   COutputs *m_outputs;
   std::shared_ptr<CNetServer> m_server;
   Game m_game;
-  CNamcoS21Render *m_render = nullptr;
+  CNamcoSystem21Render *m_render = nullptr;
   SuperAA *m_superAA = nullptr;
   bool m_softwareRender = false;
 
@@ -257,7 +257,7 @@ private:
   double m_outRate = 0.0, m_sampleRemainder = 0.0;
 
   // Video
-  NamcoS21::CPolygons m_polygons;
+  NamcoSystem21::CPolygons m_polygons;
   std::vector<uint16_t> m_bitmapLayer;    // (native: base | pen, 0xFFFF where transparent)
   std::vector<uint16_t> m_lineInfo;       // (per line: the background pen, pri | enable << 8)
   int m_linesDrawn = 0;                   // the bitmap layer's lines drawn this frame
@@ -273,4 +273,4 @@ private:
   bool m_testSwitch = false, m_testKeyWas = false;
 };
 
-#endif  // INCLUDED_NAMCOS21WINRUN_H
+#endif  // INCLUDED_NAMCOSYSTEM21WINRUN_H

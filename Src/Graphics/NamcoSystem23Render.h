@@ -19,14 +19,14 @@
  **/
 
 /*
- * NamcoS23Render.h
+ * NamcoSystem23Render.h
  *
  * The Namco System 23 renderer. The GPU draws the polygons at the output
- * resolution, over the background colour: CNamcoS23Poly sorts them (back to
+ * resolution, over the background colour: CNamcoSystem23Poly sorts them (back to
  * front, no depth buffer) and clips them, and the fragment shader does what
  * its software rasterizer does per pixel (the span along the scan line, texture
  * tiles, stencil, colour modes, shading, the poly fade, the fade, alpha).
- * Then the text layer, drawn by CNamcoS23 at the native resolution (its
+ * Then the text layer, drawn by CNamcoSystem23 at the native resolution (its
  * fade and alpha done), goes over them. Alpha blends in the GPU's arithmetic
  * (rounded, not truncated), so a translucent pixel can be 1 off the software
  * renderer's.
@@ -35,21 +35,21 @@
  * image (the reference).
  *
  * It implements IRender2D so that the OSD layer can create it like the other
- * 2D renderers; CNamcoS23 calls DrawFrame() for the drawing.
+ * 2D renderers; CNamcoSystem23 calls DrawFrame() for the drawing.
  */
 
-#ifndef INCLUDED_NAMCOS23RENDER_H
-#define INCLUDED_NAMCOS23RENDER_H
+#ifndef INCLUDED_NAMCOSYSTEM23RENDER_H
+#define INCLUDED_NAMCOSYSTEM23RENDER_H
 
 #include "IRender2D.h"
 #include "New3D/GLSLShader.h"
-#include "NamcoS23/NamcoS23Poly.h"
+#include "NamcoSystem23/NamcoSystem23Poly.h"
 #include <GL/glew.h>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-class CNamcoS23Render: public IRender2D
+class CNamcoSystem23Render: public IRender2D
 {
 public:
   static constexpr unsigned WIDTH = 640, HEIGHT = 480;
@@ -57,14 +57,14 @@ public:
   // A frame for the GPU
   struct GPUFrame
   {
-    const NamcoS23GPUList *polygons = nullptr;
+    const NamcoSystem23GPUList *polygons = nullptr;
     uint32_t bgColor = 0;                     // 0xRRGGBB
     const uint32_t *textLayer = nullptr;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
     const uint32_t *pens = nullptr;           // 0x8000: 0xRRGGBB (the palette)
     const uint16_t *stencil = nullptr;        // 0x20000: the C412's SRAM
     const uint8_t *textile = nullptr;         // the texture tiles (don't change)
     size_t textileSize = 0;
-    const std::vector<uint32_t> *tilemap = nullptr;   // CNamcoS23Poly::GPUTilemap (doesn't change)
+    const std::vector<uint32_t> *tilemap = nullptr;   // CNamcoSystem23Poly::GPUTilemap (doesn't change)
     uint32_t tileIdMask = 0;
     const uint16_t *gamma = nullptr;          // the C404's gamma RAM: red, green, blue, 0x100 each (the low byte)
   };
@@ -82,7 +82,7 @@ public:
   // whole width of the window instead of the 4:3 area (the GPU renderer
   // only); the text layer stays 4:3. The emulation widens the viewports at
   // the screen's left and right edges by WideExtension() native pixels
-  // (CNamcoS23Poly::SetWideExtension), so polygons there aren't clipped away.
+  // (CNamcoSystem23Poly::SetWideExtension), so polygons there aren't clipped away.
   void SetWideScreen(bool wideScreen) { m_wideScreen = wideScreen; }
   float WideExtension() const { return (m_wideScreen && m_xPixels) ? float(m_xOffset) * float(WIDTH) / float(m_xPixels) : 0.0f; }
 
@@ -101,7 +101,7 @@ public:
   void RenderFrameTop(void) override {}
   void EndFrame(void) override {}
 
-  ~CNamcoS23Render();
+  ~CNamcoSystem23Render();
 
 private:
   bool InitGPU();
@@ -147,4 +147,4 @@ private:
   int m_gammaCopyW = 0, m_gammaCopyH = 0;
 };
 
-#endif  // INCLUDED_NAMCOS23RENDER_H
+#endif  // INCLUDED_NAMCOSYSTEM23RENDER_H

@@ -19,25 +19,25 @@
  **/
 
 /*
- * NamcoS23.h
+ * NamcoSystem23.h
  *
  * Namco System 23 (Time Crisis II): an R4650 main CPU, an H8/3002 sub CPU
  * (sound, the C352, and the JVS I/O), the C361 text layer, the C404 mixer and
  * the 3D chips (C417, C412, C421, C435). The port follows MAME's
- * namco/namcos23.cpp. See NamcoS23.cpp.
+ * namco/namcos23.cpp. See NamcoSystem23.cpp.
  */
 
-#ifndef INCLUDED_NAMCOS23_H
-#define INCLUDED_NAMCOS23_H
+#ifndef INCLUDED_NAMCOSYSTEM23_H
+#define INCLUDED_NAMCOSYSTEM23_H
 
 #include "Supermodel.h"
 #include "Model3/IEmulator.h"
 #include "CPU/MIPS3/R4650.h"
 #include "CPU/H8/H83002.h"
 #include "Sound/C352.h"
-#include "NamcoS23/NamcoS23Poly.h"
-#include "NamcoS23/NamcoTSSIO.h"
-#include "NamcoS23/NamcoFCA1.h"
+#include "NamcoSystem23/NamcoSystem23Poly.h"
+#include "NamcoSystem23/NamcoTSSIO.h"
+#include "NamcoSystem23/NamcoFCA1.h"
 #include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
@@ -47,10 +47,10 @@
 
 class CInputs;
 class COutputs;
-class CNamcoS23Render;
+class CNamcoSystem23Render;
 class CNetServer;
 
-class CNamcoS23: public IEmulator
+class CNamcoSystem23: public IEmulator
 {
 public:
   // IEmulator
@@ -70,8 +70,8 @@ public:
   bool PauseThreads(void) override { return true; }
   bool ResumeThreads(void) override { return true; }
 
-  CNamcoS23(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
-  ~CNamcoS23(void);
+  CNamcoSystem23(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
+  ~CNamcoSystem23(void);
 
   // The screen: 25.6 MHz pixel clock, 814 x 525 (MAME's)
   static constexpr int TOTAL_LINES = 525, VISIBLE_LINES = 480;
@@ -84,7 +84,7 @@ private:
   class CMainBus: public IR4650Bus
   {
   public:
-    CMainBus(CNamcoS23 &board): b(board) {}
+    CMainBus(CNamcoSystem23 &board): b(board) {}
     uint8_t Read8(uint32_t addr) override;
     uint16_t Read16(uint32_t addr) override { return b.Read16(addr); }
     uint32_t Read32(uint32_t addr) override;
@@ -92,7 +92,7 @@ private:
     void Write16(uint32_t addr, uint16_t data) override { b.Write16(addr, data, 0xFFFF); }
     void Write32(uint32_t addr, uint32_t data) override;
   private:
-    CNamcoS23 &b;
+    CNamcoSystem23 &b;
   };
   uint16_t Read16(uint32_t addr);
   void Write16(uint32_t addr, uint16_t data, uint16_t mask);
@@ -115,7 +115,7 @@ private:
   class CSubHost: public IH83002Host
   {
   public:
-    CSubHost(CNamcoS23 &board): b(board) {}
+    CSubHost(CNamcoSystem23 &board): b(board) {}
     uint8_t ExtRead8(uint32_t addr) override { return b.SubRead8(addr); }
     uint16_t ExtRead16(uint32_t addr) override { return b.SubRead16(addr); }
     void ExtWrite8(uint32_t addr, uint8_t data) override { b.SubWrite16(addr & ~1u, uint16_t(data << ((addr & 1) ? 0 : 8)), (addr & 1) ? 0x00FF : 0xFF00); }
@@ -126,7 +126,7 @@ private:
     uint8_t SCISync(int ch, int tx) override { return b.SubSCISync(ch, tx); }
     uint16_t ADCInput(int ch) override { (void) ch; return 0; }
   private:
-    CNamcoS23 &b;
+    CNamcoSystem23 &b;
   };
   uint8_t SubRead8(uint32_t addr);
   uint16_t SubRead16(uint32_t addr);
@@ -150,14 +150,14 @@ private:
   class CIOHost: public INamcoTSSIOHost
   {
   public:
-    CIOHost(CNamcoS23 &board): b(board) {}
+    CIOHost(CNamcoSystem23 &board): b(board) {}
     void JVSFromIO(uint8_t data) override
     {
       if (b.m_jvsLog) fprintf(stderr, "JVS io->host %02X%s\n", data, (b.m_subPortB & 1) ? " (host driving: lost)" : "");
       if (!(b.m_subPortB & 1)) b.m_sub.SCIReceive(0, data);
     }
   private:
-    CNamcoS23 &b;
+    CNamcoSystem23 &b;
   };
   CIOHost m_ioHost{ *this };
   CNamcoTSSIO m_io;
@@ -165,7 +165,7 @@ private:
   CNamcoFCA1 m_fca;           // (in place of m_io)
   bool m_fcaPresent = false;
   void UpdateFCA1Inputs();
-  bool m_jvsLog = false;      // TEMP: SUPERMODEL_NAMCOS23_JVSLOG
+  bool m_jvsLog = false;      // TEMP: SUPERMODEL_NAMCOSYSTEM23_JVSLOG
   double m_ioOwed = 0;
   bool m_testSwitch = false, m_testKeyWas = false;
   bool m_asca3 = false;       // the I/O board is an ASCA-3 (Downhill Bikers)
@@ -184,7 +184,7 @@ private:
   COutputs *m_outputs;
   std::shared_ptr<CNetServer> m_server;
   Game m_game;
-  CNamcoS23Render *m_render = nullptr;
+  CNamcoSystem23Render *m_render = nullptr;
   SuperAA *m_superAA = nullptr;
 
   // ROMs (as native 32-bit words of the big-endian space; see R4650.h)
@@ -196,7 +196,7 @@ private:
   // RAM (native 32-bit words)
   std::vector<uint32_t> m_mainRAM, m_sharedRAM, m_nvram, m_textRAM, m_paletteRAM;
   uint16_t m_c404[0x400] = {};            // the C404's registers and gamma RAM (0x800 bytes)
-  bool m_linkRight = false;   // the cabinet's side: Left/Red (false) or Right/Blue (the NamcoS23LinkRight option)
+  bool m_linkRight = false;   // the cabinet's side: Left/Red (false) or Right/Blue (the NamcoSystem23LinkRight option)
   NamcoSystem22::CLink m_link;     // the C422, the link (System 22's C139; its buffer is here)
   std::vector<uint16_t> m_c417RAM, m_c412SDRAMA, m_c412SDRAMB, m_c412SRAM, m_c412PCZ, m_c421DRAMA, m_c421DRAMB, m_c421SRAM;
   uint32_t m_c412Addr = 0, m_c421Addr = 0;
@@ -222,17 +222,17 @@ private:
   bool m_subRunning = false;
 
   // The 3D
-  class CPolyHost: public INamcoS23PolyHost
+  class CPolyHost: public INamcoSystem23PolyHost
   {
   public:
-    CPolyHost(CNamcoS23 &board): b(board) {}
+    CPolyHost(CNamcoSystem23 &board): b(board) {}
     void C435IRQ(bool on) override { if (!b.m_evo2) b.SetCause(IRQ_C435, on); }
     void FlushIRQ(bool on) override { if (b.m_evo2) b.SetCause(IRQ_C451, on); }
   private:
-    CNamcoS23 &b;
+    CNamcoSystem23 &b;
   };
   CPolyHost m_polyHost{ *this };
-  CNamcoS23Poly m_poly;
+  CNamcoSystem23Poly m_poly;
   std::vector<uint32_t> m_pens;           // the palette's colours (0x8000)
 
   // The sub CPU
@@ -264,11 +264,11 @@ private:
   std::vector<uint32_t> m_image;          // the software picture (640 x 480, 0x00RRGGBB)
   // The GPU renderer's frame (made at vblank, drawn at the end of the frame)
   bool m_softwareRender = false;          // SoftwareRendering: drawn in software (the reference)
-  NamcoS23GPUList m_gpuList;
+  NamcoSystem23GPUList m_gpuList;
   std::vector<uint32_t> m_textLayer;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
   std::vector<uint16_t> m_gpuStencil;     // the C412's SRAM at vblank
   uint32_t m_bgColor = 0;
   unsigned m_unmappedLogs = 0;
 };
 
-#endif  // INCLUDED_NAMCOS23_H
+#endif  // INCLUDED_NAMCOSYSTEM23_H

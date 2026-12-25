@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS21Video.h
+ * NamcoSystem21Video.h
  *
  * Namco System 21's video (C67 DSP board): the polygon frame buffers (flat
  * shaded quads, a z-buffer, double buffered), the C355 sprites and the mixing
@@ -33,8 +33,8 @@
  * palette at the end.
  */
 
-#ifndef INCLUDED_NAMCOS21VIDEO_H
-#define INCLUDED_NAMCOS21VIDEO_H
+#ifndef INCLUDED_NAMCOSYSTEM21VIDEO_H
+#define INCLUDED_NAMCOSYSTEM21VIDEO_H
 
 #include <cstdint>
 #include <cstddef>
@@ -42,7 +42,7 @@
 
 class CBlockFile;
 
-namespace NamcoS21
+namespace NamcoSystem21
 {
   constexpr int SCREEN_WIDTH = 496;
   constexpr int SCREEN_HEIGHT = 480;
@@ -132,4 +132,4 @@ namespace NamcoS21
   void SpritePriorityTable(uint16_t table[16]);
 }
 
-#endif  // INCLUDED_NAMCOS21VIDEO_H
+#endif  // INCLUDED_NAMCOSYSTEM21VIDEO_H

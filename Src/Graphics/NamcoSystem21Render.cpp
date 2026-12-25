@@ -19,14 +19,14 @@
  **/
 
 /*
- * NamcoS21Render.cpp
+ * NamcoSystem21Render.cpp
  *
- * The Namco System 21 renderer. See NamcoS21Render.h. The per pixel work
+ * The Namco System 21 renderer. See NamcoSystem21Render.h. The per pixel work
  * follows MAME's (src/mame/namco/namcos21_3d.cpp, namcos21_c67.cpp), as
- * NamcoS21Video's software renderer does.
+ * NamcoSystem21Video's software renderer does.
  */
 
-#include "NamcoS21Render.h"
+#include "NamcoSystem21Render.h"
 #include "OSD/Logger.h"
 #include "Util/BMPFile.h"
 #include <algorithm>
@@ -221,7 +221,7 @@ static GLuint CreateTexture(GLint internalFormat, int w, int h, GLenum format, G
   return t;
 }
 
-bool CNamcoS21Render::InitGPU()
+bool CNamcoSystem21Render::InitGPU()
 {
   if (!m_polyShader.LoadShaders(s_polyVertexShader, s_polyFragmentShader))
   {
@@ -239,7 +239,7 @@ bool CNamcoS21Render::InitGPU()
   glUniform1i(m_mixShader.GetUniformLocation("palette"), UNIT_PALETTE);
   glUniform1i(m_mixShader.GetUniformLocation("lines"), UNIT_LINES);
   uint16_t table[16];
-  NamcoS21::SpritePriorityTable(table);
+  NamcoSystem21::SpritePriorityTable(table);
   GLuint utable[16];
   for (int i = 0; i < 16; i++)
     utable[i] = table[i];
@@ -275,20 +275,20 @@ bool CNamcoS21Render::InitGPU()
     return false;
   }
 
-  m_spriteTexture = CreateTexture(GL_R16UI, NamcoS21::SCREEN_WIDTH, NamcoS21::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT);
-  m_paletteTexture = CreateTexture(GL_RGBA8, 256, NamcoS21::NUM_PENS / 256, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
-  m_lineTexture = CreateTexture(GL_RG16UI, 1, NamcoS21::SCREEN_HEIGHT, GL_RG_INTEGER, GL_UNSIGNED_SHORT);
+  m_spriteTexture = CreateTexture(GL_R16UI, NamcoSystem21::SCREEN_WIDTH, NamcoSystem21::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT);
+  m_paletteTexture = CreateTexture(GL_RGBA8, 256, NamcoSystem21::NUM_PENS / 256, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
+  m_lineTexture = CreateTexture(GL_RG16UI, 1, NamcoSystem21::SCREEN_HEIGHT, GL_RG_INTEGER, GL_UNSIGNED_SHORT);
   return true;
 }
 
-void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
+void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
 {
   // the polygons
   m_vertices.clear();
   if (frame.quads)
   {
     m_vertices.reserve(frame.quads->size() * 6);
-    for (const NamcoS21::Quad &q: *frame.quads)
+    for (const NamcoSystem21::Quad &q: *frame.quads)
     {
       static const int order[6] = { 0, 1, 2, 2, 3, 0 };   // (MAME: the triangles 0 1 2 and 2 3 0)
       for (int i: order)
@@ -297,17 +297,17 @@ void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
   }
   glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO);
   glViewport(0, 0, GLsizei(m_xPixels), GLsizei(m_yPixels));
-  const GLuint clearData[4] = { 0, NamcoS21::Z_CLEAR, 0, 0 };
+  const GLuint clearData[4] = { 0, NamcoSystem21::Z_CLEAR, 0, 0 };
   glClearBufferuiv(GL_COLOR, 0, clearData);
   glDepthMask(GL_TRUE);
-  glClearDepth(double(NamcoS21::Z_CLEAR) / 65536.0);   // (MAME's clear value: a quad that far isn't drawn)
+  glClearDepth(double(NamcoSystem21::Z_CLEAR) / 65536.0);   // (MAME's clear value: a quad that far isn't drawn)
   glClear(GL_DEPTH_BUFFER_BIT);
   if (!m_vertices.empty())
   {
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     m_polyShader.EnableShader();
-    glUniform2f(m_polyShader.GetUniformLocation("screenSize"), float(NamcoS21::SCREEN_WIDTH), float(NamcoS21::SCREEN_HEIGHT));
+    glUniform2f(m_polyShader.GetUniformLocation("screenSize"), float(NamcoSystem21::SCREEN_WIDTH), float(NamcoSystem21::SCREEN_HEIGHT));
     glBindVertexArray(m_polyVAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
     glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(m_vertices.size() * sizeof(Vertex)), m_vertices.data(), GL_STREAM_DRAW);
@@ -326,18 +326,18 @@ void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
   glActiveTexture(GL_TEXTURE0 + UNIT_SPRITES);
   glBindTexture(GL_TEXTURE_2D, m_spriteTexture);
   if (frame.spriteLayer)
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, NamcoS21::SCREEN_WIDTH, NamcoS21::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT, frame.spriteLayer);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, NamcoSystem21::SCREEN_WIDTH, NamcoSystem21::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT, frame.spriteLayer);
   if (frame.winRun && frame.lineInfo)
   {
     glActiveTexture(GL_TEXTURE0 + UNIT_LINES);
     glBindTexture(GL_TEXTURE_2D, m_lineTexture);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, NamcoS21::SCREEN_HEIGHT, GL_RG_INTEGER, GL_UNSIGNED_SHORT, frame.lineInfo);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, NamcoSystem21::SCREEN_HEIGHT, GL_RG_INTEGER, GL_UNSIGNED_SHORT, frame.lineInfo);
   }
   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
   glActiveTexture(GL_TEXTURE0 + UNIT_PALETTE);
   glBindTexture(GL_TEXTURE_2D, m_paletteTexture);
   if (frame.palette)
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, NamcoS21::NUM_PENS / 256, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, frame.palette);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, NamcoSystem21::NUM_PENS / 256, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, frame.palette);
   glActiveTexture(GL_TEXTURE0 + UNIT_POLYS);
   glBindTexture(GL_TEXTURE_2D, m_polyTarget);
 
@@ -361,9 +361,9 @@ void CNamcoS21Render::DrawGPUFrame(const VideoFrame &frame)
   glActiveTexture(GL_TEXTURE0);
 }
 
-void CNamcoS21Render::DrawSoftwareImage(const VideoFrame &frame)
+void CNamcoSystem21Render::DrawSoftwareImage(const VideoFrame &frame)
 {
-  const unsigned w = NamcoS21::SCREEN_WIDTH, h = NamcoS21::SCREEN_HEIGHT;
+  const unsigned w = NamcoSystem21::SCREEN_WIDTH, h = NamcoSystem21::SCREEN_HEIGHT;
   if (!frame.softwareImage || frame.softwareImage->size() < size_t(w) * h)
     return;
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
@@ -380,7 +380,7 @@ void CNamcoS21Render::DrawSoftwareImage(const VideoFrame &frame)
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void CNamcoS21Render::DrawFrame(const VideoFrame &frame)
+void CNamcoSystem21Render::DrawFrame(const VideoFrame &frame)
 {
   if (!m_ready)
     return;
@@ -429,7 +429,7 @@ void CNamcoS21Render::DrawFrame(const VideoFrame &frame)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-Result CNamcoS21Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
+Result CNamcoSystem21Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
 {
   (void) upscaleMode;
   m_xPixels = xRes;
@@ -446,7 +446,7 @@ Result CNamcoS21Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
     ErrorLog("Namco System 21 renderer: unable to compile the image shaders.");
     return Result::FAIL;
   }
-  m_softwareTexture = CreateTexture(GL_RGBA8, NamcoS21::SCREEN_WIDTH, NamcoS21::SCREEN_HEIGHT, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
+  m_softwareTexture = CreateTexture(GL_RGBA8, NamcoSystem21::SCREEN_WIDTH, NamcoSystem21::SCREEN_HEIGHT, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV);
   m_gpuReady = InitGPU();   // (without it the software renderer still works)
   if (!m_gpuReady)
     ErrorLog("Namco System 21 renderer: the GPU renderer is unavailable; set SoftwareRendering.");
@@ -454,7 +454,7 @@ Result CNamcoS21Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
   return Result::OKAY;
 }
 
-CNamcoS21Render::~CNamcoS21Render()
+CNamcoSystem21Render::~CNamcoSystem21Render()
 {
   for (GLuint t: { m_softwareTexture, m_polyTarget, m_spriteTexture, m_paletteTexture, m_lineTexture })
     if (t)

@@ -19,9 +19,9 @@
  **/
 
 /*
- * NamcoS23Poly.cpp
+ * NamcoSystem23Poly.cpp
  *
- * Namco System 23's 3D. See NamcoS23Poly.h. The functions follow MAME's of
+ * Namco System 23's 3D. See NamcoSystem23Poly.h. The functions follow MAME's of
  * the same purpose (c435_*, render_*, namcos23_renderer::*).
  *
  * The C435 takes commands of 16-bit words. The first word gives the kind and
@@ -33,7 +33,7 @@
  * absolute priority over 21 of depth) and drawn.
  */
 
-#include "NamcoS23Poly.h"
+#include "NamcoSystem23Poly.h"
 #include "BlockFile.h"
 #include "OSD/Logger.h"
 #include <algorithm>
@@ -66,7 +66,7 @@ namespace
   }
 }
 
-void CNamcoS23Poly::Init(INamcoS23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
+void CNamcoSystem23Poly::Init(INamcoSystem23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
                          const uint8_t *tilemapL, size_t tilemapLSize, const uint8_t *tilemapH, size_t tilemapHSize,
                          const uint16_t *c412SRAM, const uint16_t *c404)
 {
@@ -105,7 +105,7 @@ void CNamcoS23Poly::Init(INamcoS23PolyHost *host, const uint32_t *pointROM, size
   m_order.resize(MAX_POLYS);
 }
 
-void CNamcoS23Poly::Reset()
+void CNamcoSystem23Poly::Reset()
 {
   m_bufferPos = 0;
   memset(m_matrices, 0, sizeof(m_matrices));
@@ -131,7 +131,7 @@ void CNamcoS23Poly::Reset()
  C435
 ******************************************************************************/
 
-float CNamcoS23Poly::F24ToF32(uint32_t v)
+float CNamcoSystem23Poly::F24ToF32(uint32_t v)
 {
   // 8 bits of exponent, a 16-bit signed mantissa: m * 2^(e - 46)
   if (!(v & 0xFFFF))
@@ -150,7 +150,7 @@ float CNamcoS23Poly::F24ToF32(uint32_t v)
   return f;
 }
 
-int16_t *CNamcoS23Poly::GetMatrix(uint16_t id)
+int16_t *CNamcoSystem23Poly::GetMatrix(uint16_t id)
 {
   if (id >= 0x100)
   {
@@ -160,7 +160,7 @@ int16_t *CNamcoS23Poly::GetMatrix(uint16_t id)
   return m_matrices[id];
 }
 
-int32_t *CNamcoS23Poly::GetVector(uint16_t id)
+int32_t *CNamcoSystem23Poly::GetVector(uint16_t id)
 {
   if (id == 0x8000)
     return m_lightVector;
@@ -172,7 +172,7 @@ int32_t *CNamcoS23Poly::GetVector(uint16_t id)
   return m_vectors[id];
 }
 
-int CNamcoS23Poly::StateEntrySize(uint16_t type)
+int CNamcoSystem23Poly::StateEntrySize(uint16_t type)
 {
   switch (type & 0xFF)
   {
@@ -191,7 +191,7 @@ int CNamcoS23Poly::StateEntrySize(uint16_t type)
   }
 }
 
-void CNamcoS23Poly::PIOWrite(uint16_t data)
+void CNamcoSystem23Poly::PIOWrite(uint16_t data)
 {
   m_buffer[m_bufferPos++ & 0xFF] = data;
   const uint16_t h = m_buffer[0];
@@ -238,7 +238,7 @@ void CNamcoS23Poly::PIOWrite(uint16_t data)
   m_bufferPos = 0;
 }
 
-void CNamcoS23Poly::MatrixMatrixMul()   // 0.0
+void CNamcoSystem23Poly::MatrixMatrixMul()   // 0.0
 {
   if ((m_buffer[0] & 0xF) != 4)
     return;
@@ -275,7 +275,7 @@ static void MulVector(int32_t *t, const int16_t *m, const int32_t *v, const int3
     t[i] = vt ? (subtract ? r[i] - vt[i] : r[i] + vt[i]) : r[i];
 }
 
-void CNamcoS23Poly::MatrixVectorMul()   // 0.1
+void CNamcoSystem23Poly::MatrixVectorMul()   // 0.1
 {
   if ((m_buffer[0] & 0xF) != 4)
     return;
@@ -292,7 +292,7 @@ void CNamcoS23Poly::MatrixVectorMul()   // 0.1
   MulVector(t, m, v, hasT ? vt : nullptr, (m_buffer[0] >> 12) & 1);
 }
 
-void CNamcoS23Poly::MatrixMatrixImmedMul()   // 0.2
+void CNamcoSystem23Poly::MatrixMatrixImmedMul()   // 0.2
 {
   if ((m_buffer[0] & 0xF) != 12)
     return;
@@ -324,7 +324,7 @@ void CNamcoS23Poly::MatrixMatrixImmedMul()   // 0.2
       t[3 * r + c] = int16_t((m2[3 * r] * m1[3 * c] + m2[3 * r + 1] * m1[3 * c + 1] + m2[3 * r + 2] * m1[3 * c + 2]) >> 14);
 }
 
-void CNamcoS23Poly::MatrixVectorImmedMul()   // 0.3
+void CNamcoSystem23Poly::MatrixVectorImmedMul()   // 0.3
 {
   if ((m_buffer[0] & 0xF) != 9)
     return;
@@ -342,7 +342,7 @@ void CNamcoS23Poly::MatrixVectorImmedMul()   // 0.3
   MulVector(t, m, v, hasT ? vt : nullptr, (m_buffer[0] >> 12) & 1);
 }
 
-void CNamcoS23Poly::MatrixSet()   // 0.4
+void CNamcoSystem23Poly::MatrixSet()   // 0.4
 {
   if ((m_buffer[0] & 0xF) != 10)
     return;
@@ -351,7 +351,7 @@ void CNamcoS23Poly::MatrixSet()   // 0.4
     t[i] = int16_t(m_buffer[i + 2]);
 }
 
-void CNamcoS23Poly::VectorSet()   // 0.5
+void CNamcoSystem23Poly::VectorSet()   // 0.5
 {
   if ((m_buffer[0] & 0xF) != 7)
     return;
@@ -360,7 +360,7 @@ void CNamcoS23Poly::VectorSet()   // 0.5
     t[i] = S24((uint32_t(m_buffer[2 * i + 2]) << 16) | m_buffer[2 * i + 3]);
 }
 
-CNamcoS23Poly::RenderEntry *CNamcoS23Poly::NewEntry(int type)
+CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
 {
   if (m_entryCount >= MAX_ENTRIES)
     return nullptr;
@@ -392,7 +392,7 @@ CNamcoS23Poly::RenderEntry *CNamcoS23Poly::NewEntry(int type)
   return re;
 }
 
-void CNamcoS23Poly::SetClipDataLine(const uint16_t *param)
+void CNamcoSystem23Poly::SetClipDataLine(const uint16_t *param)
 {
   for (int i = 0; i < 8; i++)
     m_clipData[m_clipDataLine * 8 + i] = F24ToF32((uint32_t(param[2 * i + 1]) << 16) | param[2 * i + 2]);
@@ -414,7 +414,7 @@ void CNamcoS23Poly::SetClipDataLine(const uint16_t *param)
 // window turns with it, (106, 258, -94.8) and so on. Between scenes Panic
 // Park sends a window with nothing in it, (0, -45, 0), (0, 478, 0)..., and
 // nothing is drawn in it.
-void CNamcoS23Poly::SetClipWindow()
+void CNamcoSystem23Poly::SetClipWindow()
 {
   const float f = m_clipData[23];
   for (int k = 0; k < 4; k++)
@@ -431,7 +431,7 @@ void CNamcoS23Poly::SetClipWindow()
   }
 }
 
-void CNamcoS23Poly::StateSet(uint16_t type, const uint16_t *param)
+void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
 {
   auto u32At = [param](int i) { return (uint32_t(param[i]) << 16) | param[i + 1]; };
   // A 0x38-word packet is an immediate polygon whatever its type's bit 0 (a
@@ -521,7 +521,7 @@ void CNamcoS23Poly::StateSet(uint16_t type, const uint16_t *param)
   }
 }
 
-void CNamcoS23Poly::StateSet()   // 4.f
+void CNamcoSystem23Poly::StateSet()   // 4.f
 {
   if ((m_buffer[0] & 0xFF) == 0)
     return;
@@ -531,7 +531,7 @@ void CNamcoS23Poly::StateSet()   // 4.f
   StateSet(m_buffer[1], m_buffer + 2);
 }
 
-void CNamcoS23Poly::StatePIOWrite(uint16_t data)
+void CNamcoSystem23Poly::StatePIOWrite(uint16_t data)
 {
   m_buffer[m_bufferPos++ & 0xFF] = data;
   const int psize = StateEntrySize(m_buffer[0]);
@@ -541,7 +541,7 @@ void CNamcoS23Poly::StatePIOWrite(uint16_t data)
   m_bufferPos = 0;
 }
 
-void CNamcoS23Poly::RenderCommand()   // 8
+void CNamcoSystem23Poly::RenderCommand()   // 8
 {
   const int size = m_buffer[0] & 0xF;
   if (m_buffer[1] == 0)
@@ -581,7 +581,7 @@ void CNamcoS23Poly::RenderCommand()   // 8
   m_entryCount++;
 }
 
-void CNamcoS23Poly::AddDirect(bool viewportDefaults)
+void CNamcoSystem23Poly::AddDirect(bool viewportDefaults)
 {
   (void) viewportDefaults;
   RenderEntry *re = NewEntry(DIRECT);
@@ -597,13 +597,13 @@ void CNamcoS23Poly::AddDirect(bool viewportDefaults)
   m_entryCount++;
 }
 
-void CNamcoS23Poly::DirectBufStart(uint16_t data)
+void CNamcoSystem23Poly::DirectBufStart(uint16_t data)
 {
   m_directBufOpen = data != 0;
   m_directBufPos = 0;
 }
 
-void CNamcoS23Poly::DirectBufWrite(uint16_t data)
+void CNamcoSystem23Poly::DirectBufWrite(uint16_t data)
 {
   if (!m_directBufOpen)
     return;
@@ -623,7 +623,7 @@ void CNamcoS23Poly::DirectBufWrite(uint16_t data)
   }
 }
 
-void CNamcoS23Poly::CtlDirectPolyWrite(uint16_t data)
+void CNamcoSystem23Poly::CtlDirectPolyWrite(uint16_t data)
 {
   m_directBuf[m_directBufPos++ % 28] = data;
   if (data)
@@ -642,7 +642,7 @@ void CNamcoS23Poly::CtlDirectPolyWrite(uint16_t data)
  Polygons
 ******************************************************************************/
 
-void CNamcoS23Poly::ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z) const
+void CNamcoSystem23Poly::ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z) const
 {
   int16_t m[9];
   memcpy(m, re.model.m, sizeof(m));
@@ -653,7 +653,7 @@ void CNamcoS23Poly::ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const Ren
   z = (float((m[6] * int64_t(xi) + m[7] * int64_t(yi) + m[8] * int64_t(zi)) >> 14) * re.model.scaling + float(re.model.v[2])) / 16384.f;
 }
 
-void CNamcoS23Poly::ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z)
+void CNamcoSystem23Poly::ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z)
 {
   const int16_t *m = re.model.m;
   x = float(m[0] * xi + m[1] * yi + m[2] * zi) / 4194304.f;
@@ -663,7 +663,7 @@ void CNamcoS23Poly::ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const Render
 
 // On the screen, from the projection centre (the screen's, moved by the
 // viewport's offset)
-void CNamcoS23Poly::Project(Vertex &v, const RenderEntry &re)
+void CNamcoSystem23Poly::Project(Vertex &v, const RenderEntry &re)
 {
   v.x = float(320 + re.vpOffsetX) + re.vpFov * v.x;
   v.y = float(240 - re.vpOffsetY) - re.vpFov * v.y;
@@ -679,7 +679,7 @@ void CNamcoS23Poly::Project(Vertex &v, const RenderEntry &re)
 // sx = fov x / z and sy = fov y / z. Times z, each is a plane through the eye,
 // a fov x + b fov y + c z <= 0, so there's no divide, and the texture
 // coordinates and shade are linear along the edges.
-int CNamcoS23Poly::Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov)
+int CNamcoSystem23Poly::Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov)
 {
   constexpr float kNearZ = 0.0001f;
   float plane[5][4] = { { 0, 0, -1, kNearZ } };   // a x + b y + c z + d <= 0
@@ -727,7 +727,7 @@ int CNamcoS23Poly::Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &
 
 // The clip window with wide screen: a side that reaches the edge of the screen
 // goes on past it
-CNamcoS23Poly::ClipWindow CNamcoS23Poly::WideWindow(const ClipWindow &w, int vpOffsetX) const
+CNamcoSystem23Poly::ClipWindow CNamcoSystem23Poly::WideWindow(const ClipWindow &w, int vpOffsetX) const
 {
   ClipWindow wide = w;
   for (auto &line : wide.line)
@@ -739,7 +739,7 @@ CNamcoS23Poly::ClipWindow CNamcoS23Poly::WideWindow(const ClipWindow &w, int vpO
   return wide;
 }
 
-void CNamcoS23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
+void CNamcoSystem23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
 {
   rd.fadeFactor = 0xFF;
   rd.fadeFactorInv = 1;
@@ -843,7 +843,7 @@ namespace
 //   window, a long scenery quad of Time Crisis II's mostly off the left of the
 //   screen comes in front of the soldier it is behind; with the plain
 //   average, long polygons go behind what is in front of them.
-float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
+float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 {
   float nearZ = FLT_MAX, farZ = 0.f;
   for (int i = 0; i < n; i++)
@@ -867,7 +867,7 @@ float CNamcoS23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 
 // Clips a model's or immediate polygon's n corners (in view space), takes the
 // sort depth of what's left and projects it into p. False if nothing is.
-bool CNamcoS23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
+bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
 {
   p.vertexCount = Clip(n, pv, p.pv, m_curWindow, re.vpFov);
   float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header) : -1.f;
@@ -901,7 +901,7 @@ bool CNamcoS23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t he
   return true;
 }
 
-void CNamcoS23Poly::RenderModel(const RenderEntry &re)
+void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
 {
   const bool blend = re.model.model2 != 0;
   if (re.model.model >= m_pointWords || re.model.model2 >= m_pointWords)
@@ -1069,7 +1069,7 @@ void CNamcoS23Poly::RenderModel(const RenderEntry &re)
   }
 }
 
-void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
+void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
 {
   if (m_polyCount >= MAX_POLYS)
     return;
@@ -1105,7 +1105,7 @@ void CNamcoS23Poly::RenderImmediate(const RenderEntry &re)
   m_polyCount++;
 }
 
-void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
+void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
 {
   const uint16_t *d = re.direct;
   const uint32_t polyshift = (uint32_t(d[1] & 0x1FF) << 12) | (d[0] & 0xFFF);
@@ -1165,7 +1165,7 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
  Drawing
 ******************************************************************************/
 
-bool CNamcoS23Poly::StencilLookup(uint32_t x, uint32_t y) const
+bool CNamcoSystem23Poly::StencilLookup(uint32_t x, uint32_t y) const
 {
   const uint32_t bit = (x & 15) ^ 15;
   const uint32_t offs = ((y << 6) | (x >> 4)) & 0x1FFFF;
@@ -1173,7 +1173,7 @@ bool CNamcoS23Poly::StencilLookup(uint32_t x, uint32_t y) const
 }
 
 // MAME's render_scanline. x0..x1 and y are on the screen.
-void CNamcoS23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx)
+void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx)
 {
   const RenderData &rd = p.rd;
   if (y < 0 || y >= HEIGHT)
@@ -1279,7 +1279,7 @@ void CNamcoS23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double 
 // folds the ramp beside the hotel's steps and slants the record shop's shelves;
 // in Time Crisis II it puts a hard diagonal band across Christy's sleeve. None
 // of these are on the board.
-void CNamcoS23Poly::DrawPolygon(const Poly &p)
+void CNamcoSystem23Poly::DrawPolygon(const Poly &p)
 {
   const int n = p.vertexCount;
   double top = p.pv[0].y, bottom = p.pv[0].y;
@@ -1331,10 +1331,10 @@ void CNamcoS23Poly::DrawPolygon(const Poly &p)
 //   [1] poly fade red, green, blue (0-23), alpha pen (24-31)
 //   [2] fade factor (0-7: FF = none), fade red, green, blue (8-31)
 //   [3] alpha (0-7: FF = none)
-void CNamcoS23Poly::EmitGPU(const Poly &p)
+void CNamcoSystem23Poly::EmitGPU(const Poly &p)
 {
   const RenderData &rd = p.rd;
-  NamcoS23GPUVertex g;
+  NamcoSystem23GPUVertex g;
   g.base[0] = rd.uBase;
   g.base[1] = rd.vBase;
   g.base[2] = rd.intensityBase;
@@ -1388,7 +1388,7 @@ void CNamcoS23Poly::EmitGPU(const Poly &p)
   }
 }
 
-void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoS23GPUList *gpu)
+void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSystem23GPUList *gpu)
 {
   m_image = image;
   m_pens = pens;
@@ -1459,7 +1459,7 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoS23GPULis
  Save states
 ******************************************************************************/
 
-void CNamcoS23Poly::SaveState(CBlockFile *file)
+void CNamcoSystem23Poly::SaveState(CBlockFile *file)
 {
   file->NewBlock("Namco System 23 C435", __FILE__);
   file->Write(m_buffer);
@@ -1507,7 +1507,7 @@ void CNamcoS23Poly::SaveState(CBlockFile *file)
     file->Write(m_shownWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_shownCount)));
 }
 
-void CNamcoS23Poly::LoadState(CBlockFile *file)
+void CNamcoSystem23Poly::LoadState(CBlockFile *file)
 {
   if (file->FindBlock("Namco System 23 C435") != Result::OKAY)
     return;

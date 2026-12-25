@@ -24,7 +24,7 @@
  * Namco's FCA-1 JVS I/O board, at the packet level. See NamcoFCA1.h.
  */
 
-#include "NamcoS23/NamcoFCA1.h"
+#include "NamcoSystem23/NamcoFCA1.h"
 #include "BlockFile.h"
 #include <algorithm>
 #include <cstring>

@@ -19,15 +19,15 @@
  **/
 
 /*
- * NamcoS23Render.cpp
+ * NamcoSystem23Render.cpp
  *
- * The Namco System 23 renderer. See NamcoS23Render.h.
+ * The Namco System 23 renderer. See NamcoSystem23Render.h.
  *
- * The fragment shader follows CNamcoS23Poly::DrawSpan (MAME's
+ * The fragment shader follows CNamcoSystem23Poly::DrawSpan (MAME's
  * namcos23_renderer::render_scanline), in the same integer arithmetic.
  */
 
-#include "NamcoS23Render.h"
+#include "NamcoSystem23Render.h"
 #include "OSD/Logger.h"
 #include "Util/BMPFile.h"
 #include <algorithm>
@@ -98,7 +98,7 @@ static const char s_polyVertexShader[] = R"glsl(
 layout(location = 0) in vec2  inPos;      // native x, y (y down)
 layout(location = 1) in vec3  inBase;     // u, v, intensity at the first corner
 layout(location = 2) in vec4  inClip;     // viewport x1, y1, x2, y2 (native; x2, y2 out)
-layout(location = 3) in uvec4 inData;     // colour set up (CNamcoS23Poly::EmitGPU)
+layout(location = 3) in uvec4 inData;     // colour set up (CNamcoSystem23Poly::EmitGPU)
 layout(location = 4) in uvec2 inCorners;  // the polygon's first corner, and how many
 
 uniform vec2 xMap;   // the 4:3 area's x in the viewport drawn: scale, offset (1, 0 without wide screen)
@@ -266,7 +266,7 @@ void main(void)
 }
 )glsl";
 
-void CNamcoS23Render::BeginDraw(bool wide)
+void CNamcoSystem23Render::BeginDraw(bool wide)
 {
   m_wideX = wide ? 0 : int(m_xOffset);
   m_wideW = wide ? int(m_totalXPixels) : int(m_xPixels);
@@ -284,7 +284,7 @@ void CNamcoS23Render::BeginDraw(bool wide)
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
 }
 
-void CNamcoS23Render::EndDraw()
+void CNamcoSystem23Render::EndDraw()
 {
   glDisable(GL_BLEND);
   if (!m_dumpFile.empty())
@@ -311,7 +311,7 @@ void CNamcoS23Render::EndDraw()
 
 // The 640 x 480 image (0xAARRGGBB) over the picture area, unfiltered: opaque,
 // or blended by its alpha
-void CNamcoS23Render::DrawImage(const uint32_t *image, bool blend)
+void CNamcoSystem23Render::DrawImage(const uint32_t *image, bool blend)
 {
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_texture);
@@ -335,7 +335,7 @@ void CNamcoS23Render::DrawImage(const uint32_t *image, bool blend)
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void CNamcoS23Render::DrawFrame(const uint32_t *image)
+void CNamcoSystem23Render::DrawFrame(const uint32_t *image)
 {
   if (!m_ready)
     return;
@@ -345,7 +345,7 @@ void CNamcoS23Render::DrawFrame(const uint32_t *image)
   EndDraw();
 }
 
-void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
+void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
 {
   if (!m_ready)
     return;
@@ -405,7 +405,7 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
   // the polygons, in order (blending keeps the order of the primitives)
   if (frame.polygons && !frame.polygons->vertices.empty())
   {
-    const std::vector<NamcoS23GPUVertex> &vertices = frame.polygons->vertices;
+    const std::vector<NamcoSystem23GPUVertex> &vertices = frame.polygons->vertices;
     // (whole rows: the list grows to the end of its last one)
     m_cornerRows.assign(frame.polygons->corners.begin(), frame.polygons->corners.end());
     const size_t rows = (m_cornerRows.size() + 4095) / 4096;
@@ -414,7 +414,7 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
     glBindTexture(GL_TEXTURE_2D, m_corners);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1024, GLsizei(rows), 0, GL_RGBA, GL_FLOAT, m_cornerRows.data());
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
-    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(vertices.size() * sizeof(NamcoS23GPUVertex)), vertices.data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(vertices.size() * sizeof(NamcoSystem23GPUVertex)), vertices.data(), GL_STREAM_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -460,7 +460,7 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
 // opening scene follows the table from the dark grey up (green within a few
 // steps from 0x20). Another capture, with its black level lower (by about
 // 0x3C, the darkest steps cut to black), looked like no table at all.
-void CNamcoS23Render::ApplyGamma(const uint16_t *gamma)
+void CNamcoSystem23Render::ApplyGamma(const uint16_t *gamma)
 {
   if (!m_gammaTable)
   {
@@ -519,7 +519,7 @@ void CNamcoS23Render::ApplyGamma(const uint16_t *gamma)
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
 }
 
-bool CNamcoS23Render::InitGPU()
+bool CNamcoSystem23Render::InitGPU()
 {
   if (!m_polyShader.LoadShaders(s_polyVertexShader, s_polyFragmentShader))
   {
@@ -548,23 +548,23 @@ bool CNamcoS23Render::InitGPU()
   glGenBuffers(1, &m_polyVBO);
   glBindVertexArray(m_polyVAO);
   glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
-  const GLsizei stride = sizeof(NamcoS23GPUVertex);
+  const GLsizei stride = sizeof(NamcoSystem23GPUVertex);
   glEnableVertexAttribArray(0);
-  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, x)));
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, x)));
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, base)));
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, base)));
   glEnableVertexAttribArray(2);
-  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, clip)));
+  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, clip)));
   glEnableVertexAttribArray(3);
-  glVertexAttribIPointer(3, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, data)));
+  glVertexAttribIPointer(3, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, data)));
   glEnableVertexAttribArray(4);
-  glVertexAttribIPointer(4, 2, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, corners)));
+  glVertexAttribIPointer(4, 2, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, corners)));
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   return true;
 }
 
-Result CNamcoS23Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
+Result CNamcoSystem23Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, unsigned yRes, unsigned totalXRes, unsigned totalYRes, unsigned aaTarget, UpscaleMode upscaleMode)
 {
   (void) upscaleMode;
   m_xPixels = xRes;
@@ -593,7 +593,7 @@ Result CNamcoS23Render::Init(unsigned xOffset, unsigned yOffset, unsigned xRes, 
   return Result::OKAY;
 }
 
-CNamcoS23Render::~CNamcoS23Render()
+CNamcoSystem23Render::~CNamcoSystem23Render()
 {
   if (m_texture)
     glDeleteTextures(1, &m_texture);

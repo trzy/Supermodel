@@ -19,17 +19,17 @@
  **/
 
 /*
- * NamcoS21Video.cpp
+ * NamcoSystem21Video.cpp
  *
- * See NamcoS21Video.h.
+ * See NamcoSystem21Video.h.
  */
 
-#include "NamcoS21/NamcoS21Video.h"
+#include "NamcoSystem21/NamcoSystem21Video.h"
 #include "BlockFile.h"
 #include <algorithm>
 #include <cstring>
 
-namespace NamcoS21
+namespace NamcoSystem21
 {
   namespace
   {

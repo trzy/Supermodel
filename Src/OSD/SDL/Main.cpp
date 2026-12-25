@@ -104,14 +104,14 @@
 #include "Model2/Model2.h"
 #include "System32/System32.h"
 #include "NamcoSystem22/NamcoSystem22.h"
-#include "NamcoS21/NamcoS21.h"
-#include "NamcoS21/NamcoS21WinRun.h"
-#include "NamcoS23/NamcoS23.h"
+#include "NamcoSystem21/NamcoSystem21.h"
+#include "NamcoSystem21/NamcoSystem21WinRun.h"
+#include "NamcoSystem23/NamcoSystem23.h"
 #include "Graphics/Model1Render.h"
 #include "Graphics/System32Render.h"
 #include "Graphics/NamcoSystem22Render.h"
-#include "Graphics/NamcoS21Render.h"
-#include "Graphics/NamcoS23Render.h"
+#include "Graphics/NamcoSystem21Render.h"
+#include "Graphics/NamcoSystem23Render.h"
 #include "Graphics/IRender2D.h"
 #include "OSD/Audio.h"
 #include "OSD/ConsoleInput.h"
@@ -952,10 +952,10 @@ static IRender2D *CreateRender2D(IEmulator *Emu)
     return new CSystem32Render();
   if (dynamic_cast<CNamcoSystem22 *>(Emu))
     return new CNamcoSystem22Render();
-  if (dynamic_cast<CNamcoS21 *>(Emu) || dynamic_cast<CNamcoS21WinRun *>(Emu))
-    return new CNamcoS21Render();
-  if (dynamic_cast<CNamcoS23 *>(Emu))
-    return new CNamcoS23Render();
+  if (dynamic_cast<CNamcoSystem21 *>(Emu) || dynamic_cast<CNamcoSystem21WinRun *>(Emu))
+    return new CNamcoSystem21Render();
+  if (dynamic_cast<CNamcoSystem23 *>(Emu))
+    return new CNamcoSystem23Render();
   return new CRender2D(s_runtime_config);
 }
 
@@ -1675,7 +1675,7 @@ Util::Config::Node DefaultConfig()
   // only 2B has the low level one (2A/2C are always simulated)
   config.Set("HighLevelGeometrizer", true, "Core");
   config["HighLevelGeometrizer"].GetValue()->GetValueRange()->SetNote("Model 1/2 only");
-  // CModel1, CModel2, CNamcoS23: how translucent polygons (Model 1 moire,
+  // CModel1, CModel2, CNamcoSystem23: how translucent polygons (Model 1 moire,
   // Model 2 checkerboard, System 23 half blend) are drawn: every other pixel
   // (1x1), every other pixel of the native grid (scaled with the resolution),
   // or blended 50% (System 23: as Original)
@@ -2827,12 +2827,12 @@ int main(int argc, char **argv)
     Emu = new CSystem32(s_runtime_config, Inputs, Outputs, netServer);
   else if (game.platform == Game::PLATFORM_NAMCOSYSTEM22)
     Emu = new CNamcoSystem22(s_runtime_config, Inputs, Outputs, netServer);
-  else if (game.platform == Game::PLATFORM_NAMCOS21 && game.stepping == Game::Stepping::NAMCOS21_WINRUN)
-    Emu = new CNamcoS21WinRun(s_runtime_config, Inputs, Outputs, netServer);
-  else if (game.platform == Game::PLATFORM_NAMCOS21)
-    Emu = new CNamcoS21(s_runtime_config, Inputs, Outputs, netServer);
-  else if (game.platform == Game::PLATFORM_NAMCOS23)
-    Emu = new CNamcoS23(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_NAMCOSYSTEM21 && game.stepping == Game::Stepping::NAMCOSYSTEM21_WINRUN)
+    Emu = new CNamcoSystem21WinRun(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_NAMCOSYSTEM21)
+    Emu = new CNamcoSystem21(s_runtime_config, Inputs, Outputs, netServer);
+  else if (game.platform == Game::PLATFORM_NAMCOSYSTEM23)
+    Emu = new CNamcoSystem23(s_runtime_config, Inputs, Outputs, netServer);
   else
     Emu = new CModel3(s_runtime_config, Inputs, Outputs, netServer);
 

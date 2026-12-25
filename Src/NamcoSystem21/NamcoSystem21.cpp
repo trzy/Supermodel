@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS21.cpp
+ * NamcoSystem21.cpp
  *
  * Namco System 21 (the C67 DSP board). Ported from MAME's namcos21_c67.cpp,
  * namcos21_dsp_c67.cpp, namco_c148.cpp, namco68.cpp and namco_c139.cpp
@@ -33,7 +33,7 @@
  * ROM), and one slave doing the four slaves' work at 4 times the clock; the
  * transfer of the display list from the master to the slaves (the IDC) is
  * high level, as MAME's (transfer_dsp_data). The slave's output, the quads in
- * screen coordinates, goes to the polygon frame buffers (NamcoS21Video).
+ * screen coordinates, goes to the polygon frame buffers (NamcoSystem21Video).
  *
  * Memory map (both 68000s; the master's and the slave's own below):
  *  200000-20FFFF  DSP RAM (the master DSP's data memory 8000-FFFF)
@@ -57,12 +57,12 @@
  * namcos21_dsp: see its section) and the two MB87077 volume controls, as
  * MAME's namcos21_de.cpp. It has three of these board stacks, one a screen,
  * linked by their C139s: the centre's sends, the sides' receive. Here each is
- * an instance (SUPERMODEL_NAMCOS21_SCREEN=left or right for now), the link
+ * an instance (SUPERMODEL_NAMCOSYSTEM21_SCREEN=left or right for now), the link
  * NamcoSystem22::CLink over the network.
  */
 
-#include "NamcoS21/NamcoS21.h"
-#include "Graphics/NamcoS21Render.h"
+#include "NamcoSystem21/NamcoSystem21.h"
+#include "Graphics/NamcoSystem21Render.h"
 #include "Sound/YM2151.h"
 #include "Graphics/SuperAA.h"
 #include "ROMSet.h"
@@ -97,7 +97,7 @@ namespace
   constexpr int MAX_SAMPLES_PER_FRAME = 2048;
   enum { CPU_MASTER, CPU_SLAVE, CPU_DSP, CPU_C68, CPU_SOUND };
 
-  CNamcoS21 *s_board = nullptr;   // for the 68000s' interrupt acknowledge callback
+  CNamcoSystem21 *s_board = nullptr;   // for the 68000s' interrupt acknowledge callback
 
   inline bool BIT(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
 
@@ -125,13 +125,13 @@ namespace
  The 68000s' buses
 ******************************************************************************/
 
-UINT8 CNamcoS21::C68KBus::Read8(UINT32 addr)
+UINT8 CNamcoSystem21::C68KBus::Read8(UINT32 addr)
 {
   const uint16_t w = b.ReadWord(m_cpu, addr & 0xFFFFFE);
   return (addr & 1) ? uint8_t(w) : uint8_t(w >> 8);
 }
 
-void CNamcoS21::C68KBus::Write8(UINT32 addr, UINT8 data)
+void CNamcoSystem21::C68KBus::Write8(UINT32 addr, UINT8 data)
 {
   if (addr & 1)
     b.WriteWord(m_cpu, addr & 0xFFFFFE, data, 0x00FF);
@@ -139,7 +139,7 @@ void CNamcoS21::C68KBus::Write8(UINT32 addr, UINT8 data)
     b.WriteWord(m_cpu, addr & 0xFFFFFE, uint16_t(data << 8), 0xFF00);
 }
 
-uint16_t CNamcoS21::ReadWord(int cpu, uint32_t addr)
+uint16_t CNamcoSystem21::ReadWord(int cpu, uint32_t addr)
 {
   addr &= 0xFFFFFF;
   if (addr < 0x200000)
@@ -222,7 +222,7 @@ uint16_t CNamcoS21::ReadWord(int cpu, uint32_t addr)
   }
 }
 
-void CNamcoS21::WriteWord(int cpu, uint32_t addr, uint16_t data, uint16_t mask)
+void CNamcoSystem21::WriteWord(int cpu, uint32_t addr, uint16_t data, uint16_t mask)
 {
   addr &= 0xFFFFFF;
   auto put = [&](std::vector<uint8_t> &v, size_t offset)
@@ -340,7 +340,7 @@ void CNamcoS21::WriteWord(int cpu, uint32_t addr, uint16_t data, uint16_t mask)
 // A 68000's interrupt input: the highest level asserted. A change while it
 // runs (from one of its own accesses) is taken after the current instruction;
 // the other 68000's is taken when it next runs.
-void CNamcoS21::UpdateIRQ(int cpu)
+void CNamcoSystem21::UpdateIRQ(int cpu)
 {
   int level = 0;
   for (int i = 7; i > 0; i--)
@@ -356,7 +356,7 @@ void CNamcoS21::UpdateIRQ(int cpu)
     M68KEndTimeslice();
 }
 
-void CNamcoS21::SetLine(int cpu, int level, bool asserted, bool hold)
+void CNamcoSystem21::SetLine(int cpu, int level, bool asserted, bool hold)
 {
   if (level <= 0 || level > 7)
     return;
@@ -378,7 +378,7 @@ void CNamcoS21::SetLine(int cpu, int level, bool asserted, bool hold)
 }
 
 // (a HOLD_LINE level is cleared by its acknowledge)
-int CNamcoS21::IRQAck(int level)
+int CNamcoSystem21::IRQAck(int level)
 {
   if (s_board && s_board->m_activeCPU >= 0 && level > 0 && level <= 7)
   {
@@ -401,7 +401,7 @@ int CNamcoS21::IRQAck(int level)
   return M68K_INT_ACK_AUTOVECTOR;
 }
 
-void CNamcoS21::C148Reset(int cpu)
+void CNamcoSystem21::C148Reset(int cpu)
 {
   C148 &c = m_c148[cpu];
   for (uint8_t *level : { &c.vblank, &c.pos, &c.cpu, &c.ex, &c.sci })
@@ -411,7 +411,7 @@ void CNamcoS21::C148Reset(int cpu)
   }
 }
 
-uint16_t CNamcoS21::C148Read(int cpu, uint32_t offset)
+uint16_t CNamcoSystem21::C148Read(int cpu, uint32_t offset)
 {
   C148 &c = m_c148[cpu];
   switch (offset >> 13)
@@ -432,7 +432,7 @@ uint16_t CNamcoS21::C148Read(int cpu, uint32_t offset)
   }
 }
 
-void CNamcoS21::C148Write(int cpu, uint32_t offset, uint16_t data)
+void CNamcoSystem21::C148Write(int cpu, uint32_t offset, uint16_t data)
 {
   C148 &c = m_c148[cpu];
   auto level = [&](uint8_t &l)
@@ -471,7 +471,7 @@ void CNamcoS21::C148Write(int cpu, uint32_t offset, uint16_t data)
   }
 }
 
-void CNamcoS21::SoundReset(uint8_t data)
+void CNamcoSystem21::SoundReset(uint8_t data)
 {
   const bool reset = !BIT(data, 0);
   if (reset && !m_soundHalted)
@@ -483,7 +483,7 @@ void CNamcoS21::SoundReset(uint8_t data)
     ResetKickstart();
 }
 
-void CNamcoS21::ResetSubCPUs(bool asserted)
+void CNamcoSystem21::ResetSubCPUs(bool asserted)
 {
   // the slave 68000 (its context can't change while the master runs: after
   // it). Only a change of the reset line counts: the master writes the
@@ -516,7 +516,7 @@ void CNamcoS21::ResetSubCPUs(bool asserted)
  The DSPs (namcos21_dsp_c67.cpp)
 ******************************************************************************/
 
-void CNamcoS21::DSPDeviceReset()
+void CNamcoSystem21::DSPDeviceReset()
 {
   m_polygons.Swap();
   m_polygons.Swap();
@@ -536,7 +536,7 @@ void CNamcoS21::DSPDeviceReset()
   m_dsp.needKickstart = 1;
 }
 
-void CNamcoS21::ResetDSPs(bool asserted)
+void CNamcoSystem21::ResetDSPs(bool asserted)
 {
   // (MAME: "starblad/solvalou exiting service mode requires this otherwise 3d
   // becomes non-functional")
@@ -550,7 +550,7 @@ void CNamcoS21::ResetDSPs(bool asserted)
   m_dspsHalted = asserted;
 }
 
-void CNamcoS21::ResetKickstart()
+void CNamcoSystem21::ResetKickstart()
 {
   if (!m_dsp.needKickstart)
     return;
@@ -558,7 +558,7 @@ void CNamcoS21::ResetKickstart()
   Kickstart();
 }
 
-void CNamcoS21::Kickstart()
+void CNamcoSystem21::Kickstart()
 {
   m_polygons.Swap();
   m_dsp.masterSourceAddress = 0;
@@ -579,7 +579,7 @@ void CNamcoS21::Kickstart()
     m_slaveDSP.Reset();
 }
 
-uint16_t CNamcoS21::CuskeyRead()
+uint16_t CNamcoSystem21::CuskeyRead()
 {
   // (MAME's: the protection's answers by the master DSP's PC)
   const uint16_t pc = m_masterDSP.GetPC();
@@ -615,7 +615,7 @@ uint16_t CNamcoS21::CuskeyRead()
   }
 }
 
-void CNamcoS21::TransmitWordToSlave(uint16_t data)
+void CNamcoSystem21::TransmitWordToSlave(uint16_t data)
 {
   const uint32_t offs = uint32_t(m_dsp.slaveInputStart + m_dsp.slaveBytesAvailable++);
   m_slaveInput[offs % DSP_BUF_MAX] = data;
@@ -627,7 +627,7 @@ void CNamcoS21::TransmitWordToSlave(uint16_t data)
   }
 }
 
-void CNamcoS21::TransferDSPData(bool first)
+void CNamcoSystem21::TransferDSPData(bool first)
 {
   uint16_t addr = m_dsp.masterSourceAddress;
   const bool mode = BIT(addr, 15);
@@ -703,7 +703,7 @@ void CNamcoS21::TransferDSPData(bool first)
   }
 }
 
-uint16_t CNamcoS21::ReadWordFromSlaveInput()
+uint16_t CNamcoSystem21::ReadWordFromSlaveInput()
 {
   uint16_t data = 0;
   if (m_dsp.slaveBytesAvailable > 0)
@@ -717,7 +717,7 @@ uint16_t CNamcoS21::ReadWordFromSlaveInput()
   return data;
 }
 
-uint16_t CNamcoS21::InputBytesAdvertisedForSlave()
+uint16_t CNamcoSystem21::InputBytesAdvertisedForSlave()
 {
   if (m_dsp.slaveBytesAdvertised < m_dsp.slaveBytesAvailable)
     m_dsp.slaveBytesAdvertised++;
@@ -726,14 +726,14 @@ uint16_t CNamcoS21::InputBytesAdvertisedForSlave()
   return uint16_t(m_dsp.slaveBytesAdvertised);
 }
 
-void CNamcoS21::DSPRAMWrite(unsigned offset, uint16_t data, uint16_t mask)
+void CNamcoSystem21::DSPRAMWrite(unsigned offset, uint16_t data, uint16_t mask)
 {
   m_dspRAM[offset] = uint16_t((m_dspRAM[offset] & ~mask) | (data & mask));
   if (m_dsp.masterSourceAddress && offset == 1u + (m_dsp.masterSourceAddress & 0x7FFF))
     TransferDSPData(false);   // (the IDC goes on)
 }
 
-void CNamcoS21::RenderSlaveOutput(uint16_t data)
+void CNamcoSystem21::RenderSlaveOutput(uint16_t data)
 {
   if (m_dsp.slaveOutputSize >= 4096)
   {
@@ -757,20 +757,20 @@ void CNamcoS21::RenderSlaveOutput(uint16_t data)
     m_dsp.slaveOutputSize = 0;   // (MAME: a fatal error)
 }
 
-uint16_t CNamcoS21::CMasterDSPBus::ProgramRead(uint16_t addr)
+uint16_t CNamcoSystem21::CMasterDSPBus::ProgramRead(uint16_t addr)
 {
   if (addr >= 0x8000 && addr < 0xC000)
     return b.m_masterDSPProgram[addr - 0x8000];
   return 0;
 }
 
-void CNamcoS21::CMasterDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem21::CMasterDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
 {
   if (addr >= 0x8000 && addr < 0xC000)
     b.m_masterDSPProgram[addr - 0x8000] = data;
 }
 
-uint16_t CNamcoS21::CMasterDSPBus::DataRead(uint16_t addr)
+uint16_t CNamcoSystem21::CMasterDSPBus::DataRead(uint16_t addr)
 {
   if (addr >= 0x8000)
     return b.m_dspRAM[addr - 0x8000];
@@ -779,13 +779,13 @@ uint16_t CNamcoS21::CMasterDSPBus::DataRead(uint16_t addr)
   return 0;
 }
 
-void CNamcoS21::CMasterDSPBus::DataWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem21::CMasterDSPBus::DataWrite(uint16_t addr, uint16_t data)
 {
   if (addr >= 0x8000)
     b.DSPRAMWrite(addr - 0x8000u, data, 0xFFFF);
 }
 
-uint16_t CNamcoS21::CMasterDSPBus::IORead(unsigned port)
+uint16_t CNamcoSystem21::CMasterDSPBus::IORead(unsigned port)
 {
   DSPState &d = b.m_dsp;
   switch (port)
@@ -808,7 +808,7 @@ uint16_t CNamcoS21::CMasterDSPBus::IORead(unsigned port)
   }
 }
 
-void CNamcoS21::CMasterDSPBus::IOWrite(unsigned port, uint16_t data)
+void CNamcoSystem21::CMasterDSPBus::IOWrite(unsigned port, uint16_t data)
 {
   DSPState &d = b.m_dsp;
   switch (port)
@@ -849,20 +849,20 @@ void CNamcoS21::CMasterDSPBus::IOWrite(unsigned port, uint16_t data)
   }
 }
 
-uint16_t CNamcoS21::CSlaveDSPBus::ProgramRead(uint16_t addr)
+uint16_t CNamcoSystem21::CSlaveDSPBus::ProgramRead(uint16_t addr)
 {
   if (addr >= 0x8000 && addr < 0x9000)
     return b.m_slaveDSPProgram[addr - 0x8000];
   return 0;
 }
 
-void CNamcoS21::CSlaveDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem21::CSlaveDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
 {
   if (addr >= 0x8000 && addr < 0x9000)
     b.m_slaveDSPProgram[addr - 0x8000] = data;
 }
 
-uint16_t CNamcoS21::CSlaveDSPBus::IORead(unsigned port)
+uint16_t CNamcoSystem21::CSlaveDSPBus::IORead(unsigned port)
 {
   switch (port)
   {
@@ -874,7 +874,7 @@ uint16_t CNamcoS21::CSlaveDSPBus::IORead(unsigned port)
   }
 }
 
-void CNamcoS21::CSlaveDSPBus::IOWrite(unsigned port, uint16_t data)
+void CNamcoSystem21::CSlaveDSPBus::IOWrite(unsigned port, uint16_t data)
 {
   if (port == 0)
     b.RenderSlaveOutput(data);
@@ -890,7 +890,7 @@ void CNamcoS21::CSlaveDSPBus::IOWrite(unsigned port, uint16_t data)
  68000 sees; word 4: the DSP's busy flag), 3C0000-3C0FFF that bank.
 ******************************************************************************/
 
-bool CNamcoS21::DEReadWord(uint32_t addr, uint16_t &data)
+bool CNamcoSystem21::DEReadWord(uint32_t addr, uint16_t &data)
 {
   switch (addr >> 16)
   {
@@ -917,7 +917,7 @@ bool CNamcoS21::DEReadWord(uint32_t addr, uint16_t &data)
   }
 }
 
-bool CNamcoS21::DEWriteWord(uint32_t addr, uint16_t data, uint16_t mask)
+bool CNamcoSystem21::DEWriteWord(uint32_t addr, uint16_t data, uint16_t mask)
 {
   auto combine = [&](uint16_t &w) { w = uint16_t((w & ~mask) | (data & mask)); };
   switch (addr >> 16)
@@ -957,7 +957,7 @@ bool CNamcoS21::DEWriteWord(uint32_t addr, uint16_t data, uint16_t mask)
   }
 }
 
-uint16_t CNamcoS21::DECuskeyRead()
+uint16_t CNamcoSystem21::DECuskeyRead()
 {
   // (MAME's: the protection's answers by the DSP's PC, as Winning Run '91's)
   switch (m_deDSP.GetPC())
@@ -970,7 +970,7 @@ uint16_t CNamcoS21::DECuskeyRead()
   }
 }
 
-void CNamcoS21::DERenderWrite(uint16_t data)
+void CNamcoSystem21::DERenderWrite(uint16_t data)
 {
   DEDSPState &d = m_deDSPState;
   if (d.polyIndex >= DE_MAX_POLY_PARAM)
@@ -996,7 +996,7 @@ void CNamcoS21::DERenderWrite(uint16_t data)
   }
 }
 
-void CNamcoS21::DECompleteWrite(uint16_t data)
+void CNamcoSystem21::DECompleteWrite(uint16_t data)
 {
   // (a rising edge resets the DSP: from its own access, after the instruction)
   if (~m_deDSPState.complete & data & 1)
@@ -1013,18 +1013,18 @@ void CNamcoS21::DECompleteWrite(uint16_t data)
   m_deDSPState.complete = data;
 }
 
-uint16_t CNamcoS21::CDEDSPBus::ProgramRead(uint16_t addr)
+uint16_t CNamcoSystem21::CDEDSPBus::ProgramRead(uint16_t addr)
 {
   return addr < 0x1000 ? b.m_deDSPProgram[addr] : 0;
 }
 
-void CNamcoS21::CDEDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem21::CDEDSPBus::ProgramWrite(uint16_t addr, uint16_t data)
 {
   if (addr < 0x1000)
     b.m_deDSPProgram[addr] = data;
 }
 
-uint16_t CNamcoS21::CDEDSPBus::DataRead(uint16_t addr)
+uint16_t CNamcoSystem21::CDEDSPBus::DataRead(uint16_t addr)
 {
   if (addr >= 0x8000)
     return b.m_polyData[addr - 0x8000];
@@ -1039,7 +1039,7 @@ uint16_t CNamcoS21::CDEDSPBus::DataRead(uint16_t addr)
   return 0;
 }
 
-void CNamcoS21::CDEDSPBus::DataWrite(uint16_t addr, uint16_t data)
+void CNamcoSystem21::CDEDSPBus::DataWrite(uint16_t addr, uint16_t data)
 {
   if (addr >= 0x4000 && addr < 0x5000)
   {
@@ -1048,7 +1048,7 @@ void CNamcoS21::CDEDSPBus::DataWrite(uint16_t addr, uint16_t data)
   }
 }
 
-uint16_t CNamcoS21::CDEDSPBus::IORead(unsigned port)
+uint16_t CNamcoSystem21::CDEDSPBus::IORead(unsigned port)
 {
   if (port == 0x8 || port == 0x9)
   {
@@ -1061,7 +1061,7 @@ uint16_t CNamcoS21::CDEDSPBus::IORead(unsigned port)
   return 0;
 }
 
-void CNamcoS21::CDEDSPBus::IOWrite(unsigned port, uint16_t data)
+void CNamcoSystem21::CDEDSPBus::IOWrite(unsigned port, uint16_t data)
 {
   DEDSPState &d = b.m_deDSPState;
   switch (port)
@@ -1080,7 +1080,7 @@ void CNamcoS21::CDEDSPBus::IOWrite(unsigned port, uint16_t data)
  The C68 (namco68.cpp)
 ******************************************************************************/
 
-uint8_t CNamcoS21::CC68Bus::Read(uint16_t addr)
+uint8_t CNamcoSystem21::CC68Bus::Read(uint16_t addr)
 {
   if (addr >= 0x8000)
     return b.m_c68ROM[addr - 0x8000];
@@ -1100,13 +1100,13 @@ uint8_t CNamcoS21::CC68Bus::Read(uint16_t addr)
   return 0;
 }
 
-void CNamcoS21::CC68Bus::Write(uint16_t addr, uint8_t data)
+void CNamcoSystem21::CC68Bus::Write(uint16_t addr, uint8_t data)
 {
   if (addr >= 0x5000 && addr < 0x5800)
     b.m_dpram[addr - 0x5000] = data;
 }
 
-uint8_t CNamcoS21::CC68Bus::PortRead(int port)
+uint8_t CNamcoSystem21::CC68Bus::PortRead(int port)
 {
   switch (port)
   {
@@ -1136,18 +1136,18 @@ uint8_t CNamcoS21::CC68Bus::PortRead(int port)
   }
 }
 
-void CNamcoS21::CC68Bus::PortWrite(int port, uint8_t data)
+void CNamcoSystem21::CC68Bus::PortWrite(int port, uint8_t data)
 {
   if (port == 3)
     b.m_playerMux = (data & 0x80) ? 1 : 0;
 }
 
-uint8_t CNamcoS21::CC68Bus::ADRead(int channel)
+uint8_t CNamcoSystem21::CC68Bus::ADRead(int channel)
 {
   return b.m_analog[channel & 7];
 }
 
-void CNamcoS21::UpdateInputs()
+void CNamcoSystem21::UpdateInputs()
 {
   if (!m_inputs)
     return;
@@ -1264,7 +1264,7 @@ void CNamcoS21::UpdateInputs()
 //  7000-7FFF  DPRAM (mirrored)
 //  8000-9FFF  RAM
 //  C000-FFFF  ROM (the first 16 KB)
-uint8_t CNamcoS21::CSoundBus::Read(uint16_t addr)
+uint8_t CNamcoSystem21::CSoundBus::Read(uint16_t addr)
 {
   if (addr < 0x4000)
   {
@@ -1290,7 +1290,7 @@ uint8_t CNamcoS21::CSoundBus::Read(uint16_t addr)
   return 0;
 }
 
-void CNamcoS21::CSoundBus::Write(uint16_t addr, uint8_t data)
+void CNamcoSystem21::CSoundBus::Write(uint16_t addr, uint8_t data)
 {
   if (addr < 0x4000)
     return;
@@ -1317,7 +1317,7 @@ void CNamcoS21::CSoundBus::Write(uint16_t addr, uint8_t data)
 }
 
 // (Driver's Eyes: MB87077 0 the C140's volumes, 1 the YM2151's)
-void CNamcoS21::MB87077Write(int chip, int offset, uint8_t data)
+void CNamcoSystem21::MB87077Write(int chip, int offset, uint8_t data)
 {
   MB87077 &m = m_mb87077[chip];
   if (offset & 1)
@@ -1350,7 +1350,7 @@ namespace
 }
 
 // The sound chips' samples up to the 6809's time
-void CNamcoS21::UpdateSound()
+void CNamcoSystem21::UpdateSound()
 {
   const uint64_t c140Target = m_soundCycles * C140_CLOCK / uint64_t(SOUND_HZ);
   if (c140Target > m_c140Done)
@@ -1385,13 +1385,13 @@ void CNamcoS21::UpdateSound()
   }
 }
 
-void CNamcoS21::ResetAudio()
+void CNamcoSystem21::ResetAudio()
 {
   m_outRate = OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config);
   m_sampleRemainder = 0.0;
 }
 
-void CNamcoS21::MixAudio()
+void CNamcoSystem21::MixAudio()
 {
   if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
     ResetAudio();
@@ -1455,7 +1455,7 @@ void CNamcoS21::MixAudio()
   m_c140R.clear();
   m_ymL.clear();
   m_ymR.clear();
-  if (const char *raw = getenv("SUPERMODEL_NAMCOS21_AUDIO"))
+  if (const char *raw = getenv("SUPERMODEL_NAMCOSYSTEM21_AUDIO"))
   {
     static FILE *fp = fopen(raw, "wb");
     if (fp)
@@ -1474,7 +1474,7 @@ void CNamcoS21::MixAudio()
  Video
 ******************************************************************************/
 
-void CNamcoS21::VBlank()
+void CNamcoSystem21::VBlank()
 {
   // (MAME's vblank_irq)
   SetLine(MASTER, m_c148[MASTER].vblank, true, true);
@@ -1483,10 +1483,10 @@ void CNamcoS21::VBlank()
   MakeFrame();
 }
 
-void CNamcoS21::MakeFrame()
+void CNamcoSystem21::MakeFrame()
 {
   // the colours (xBRG_888: the extension's low byte blue, the palette word red << 8 | green)
-  for (int i = 0; i < NamcoS21::NUM_PENS; i++)
+  for (int i = 0; i < NamcoSystem21::NUM_PENS; i++)
   {
     const uint16_t w = m_paletteRAM[size_t(i)], e = m_paletteExt[size_t(i)];
     m_palette[size_t(i)] = uint32_t(w >> 8) << 16 | uint32_t(w & 0xFF) << 8 | (e & 0xFF);
@@ -1502,20 +1502,20 @@ void CNamcoS21::MakeFrame()
     else
     {
       if (m_gameType == DRIVEYES)
-        NamcoS21::MixDriverEyes(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens());
+        NamcoSystem21::MixDriverEyes(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens());
       else
-        NamcoS21::Mix(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens(), m_polygons.VisibleZ(), pri1);
+        NamcoSystem21::Mix(m_pens.data(), m_spriteLayer.data(), m_polygons.VisiblePens(), m_polygons.VisibleZ(), pri1);
       for (size_t i = 0; i < m_image.size(); i++)
         m_image[i] = 0xFF000000u | m_palette[m_pens[i] & 0x7FFF];
     }
   }
 }
 
-void CNamcoS21::WriteDump()
+void CNamcoSystem21::WriteDump()
 {
   // Debugging aid: "n:prefix" writes every n-th frame to prefix_<frame>.bmp
   // (the software renderer's image, or what the GPU drew)
-  const char *every = getenv("SUPERMODEL_NAMCOS21_DUMP_EVERY");
+  const char *every = getenv("SUPERMODEL_NAMCOSYSTEM21_DUMP_EVERY");
   if (!every || !m_frameValid)
     return;
   unsigned n = 0;
@@ -1532,7 +1532,7 @@ void CNamcoS21::WriteDump()
   }
   if (FILE *fp = fopen(file, "wb"))
   {
-    const int w = NamcoS21::SCREEN_WIDTH, h = NamcoS21::SCREEN_HEIGHT;
+    const int w = NamcoSystem21::SCREEN_WIDTH, h = NamcoSystem21::SCREEN_HEIGHT;
     const uint32_t dataSize = uint32_t(w * h * 3), fileSize = 54 + dataSize;
     uint8_t header[54] = { 'B', 'M' };
     auto put32 = [&header](int at, uint32_t v) { for (int i = 0; i < 4; i++) header[at + i] = uint8_t(v >> (8 * i)); };
@@ -1555,11 +1555,11 @@ void CNamcoS21::WriteDump()
   }
 }
 
-void CNamcoS21::RenderFrame(void)
+void CNamcoSystem21::RenderFrame(void)
 {
   if (BeginFrameVideo() && m_render && m_frameValid)
   {
-    CNamcoS21Render::VideoFrame frame;
+    CNamcoSystem21Render::VideoFrame frame;
     frame.valid = true;
     frame.enabled = BIT(m_videoEnable, 6);
     if (m_softwareRender)
@@ -1584,7 +1584,7 @@ void CNamcoS21::RenderFrame(void)
  Running
 ******************************************************************************/
 
-void CNamcoS21::Run68K(int cpu, int cycles)
+void CNamcoSystem21::Run68K(int cpu, int cycles)
 {
   M68KSetContext(&m_68K[cpu]);   // (each context keeps its bus, attached at Init)
   // (active first: an interrupt can be taken, and acknowledged, in M68KSetIRQ)
@@ -1610,7 +1610,7 @@ void CNamcoS21::Run68K(int cpu, int cycles)
   }
 }
 
-void CNamcoS21::RunSlice()
+void CNamcoSystem21::RunSlice()
 {
   const int masterCycles = TakeCycles(m_frac[CPU_MASTER], M68K_HZ);
   Run68K(MASTER, masterCycles);
@@ -1663,7 +1663,7 @@ void CNamcoS21::RunSlice()
   UpdateSound();
 }
 
-void CNamcoS21::RunFrame(void)
+void CNamcoSystem21::RunFrame(void)
 {
   UpdateInputs();
   // From the start of vblank round to the end of the frame's last visible
@@ -1700,7 +1700,7 @@ void CNamcoS21::RunFrame(void)
   VBlank();
   m_frameNumber++;
   MixAudio();
-  if (const char *log = getenv("SUPERMODEL_NAMCOS21_LOG"))
+  if (const char *log = getenv("SUPERMODEL_NAMCOSYSTEM21_LOG"))
   {
     if ((m_frameNumber % 60) == 0 || (log[0] == '2' && m_frameNumber < 200))
     {
@@ -1718,12 +1718,12 @@ void CNamcoS21::RunFrame(void)
   RenderFrame();
 }
 
-double CNamcoS21::GetNativeRefreshRateHz(void) const
+double CNamcoSystem21::GetNativeRefreshRateHz(void) const
 {
   return FRAME_HZ;
 }
 
-void CNamcoS21::Reset(void)
+void CNamcoSystem21::Reset(void)
 {
   // (MAME's machine_reset: the sound CPU and the sub CPUs held in reset)
   m_audioBank = 0;
@@ -1775,7 +1775,7 @@ void CNamcoS21::Reset(void)
  Save states, NVRAM
 ******************************************************************************/
 
-void CNamcoS21::SaveState(CBlockFile *file)
+void CNamcoSystem21::SaveState(CBlockFile *file)
 {
   file->NewBlock("Namco System 21", __FILE__);
   file->Write(m_masterRAM.data(), uint32_t(m_masterRAM.size()));
@@ -1845,7 +1845,7 @@ void CNamcoS21::SaveState(CBlockFile *file)
   }
 }
 
-void CNamcoS21::LoadState(CBlockFile *file)
+void CNamcoSystem21::LoadState(CBlockFile *file)
 {
   if (file->FindBlock("Namco System 21") != Result::OKAY)
   {
@@ -1923,20 +1923,20 @@ void CNamcoS21::LoadState(CBlockFile *file)
   m_c140L.clear(); m_c140R.clear(); m_ymL.clear(); m_ymR.clear();
 }
 
-void CNamcoS21::SaveNVRAM(CBlockFile *NVRAM)
+void CNamcoSystem21::SaveNVRAM(CBlockFile *NVRAM)
 {
   NVRAM->NewBlock("Namco System 21 NVRAM", __FILE__);
   NVRAM->Write(m_nvram.data(), uint32_t(m_nvram.size()));
 }
 
-void CNamcoS21::LoadNVRAM(CBlockFile *NVRAM)
+void CNamcoSystem21::LoadNVRAM(CBlockFile *NVRAM)
 {
   if (NVRAM->FindBlock("Namco System 21 NVRAM") != Result::OKAY)
     return;
   NVRAM->Read(m_nvram.data(), uint32_t(m_nvram.size()));
 }
 
-void CNamcoS21::ClearNVRAM(void)
+void CNamcoSystem21::ClearNVRAM(void)
 {
   // (the game's defaults, its calibration included, if it has them; else 0)
   if (m_nvramDefault.size() == m_nvram.size())
@@ -1950,16 +1950,16 @@ void CNamcoS21::ClearNVRAM(void)
  Initialization
 ******************************************************************************/
 
-void CNamcoS21::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
+void CNamcoSystem21::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
 {
   (void) Render3DPtr;
-  m_render = dynamic_cast<CNamcoS21Render *>(Render2DPtr);
+  m_render = dynamic_cast<CNamcoSystem21Render *>(Render2DPtr);
   m_superAA = superAA;
   if (!m_render)
     ErrorLog("Namco System 21: no renderer for it. Nothing will be drawn.");
 }
 
-bool CNamcoS21::LoadROMs(const ROMSet &rom_set)
+bool CNamcoSystem21::LoadROMs(const ROMSet &rom_set)
 {
   auto load = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required, uint8_t fill = 0) -> bool
   {
@@ -2031,7 +2031,7 @@ bool CNamcoS21::LoadROMs(const ROMSet &rom_set)
   return true;
 }
 
-Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
+Result CNamcoSystem21::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
   s_board = this;
@@ -2042,7 +2042,7 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
   // (temporary) the Driver's Eyes screen (left, right, else the centre) until
   // there's a setting for the DIP switches
   m_screen = SCREEN_CENTRE;
-  if (const char *screen = getenv("SUPERMODEL_NAMCOS21_SCREEN"); screen && m_gameType == DRIVEYES)
+  if (const char *screen = getenv("SUPERMODEL_NAMCOSYSTEM21_SCREEN"); screen && m_gameType == DRIVEYES)
     m_screen = !strcmp(screen, "left") ? SCREEN_LEFT : !strcmp(screen, "right") ? SCREEN_RIGHT : SCREEN_CENTRE;
   if (!LoadROMs(rom_set))
     return Result::FAIL;
@@ -2070,10 +2070,10 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
   m_pointRAM.assign(PTRAM_SIZE, 0);
   m_slaveInput.assign(DSP_BUF_MAX, 0);
   m_slaveOutput.assign(4096, 0xFFFF);
-  m_spriteLayer.assign(size_t(NamcoS21::SCREEN_WIDTH) * NamcoS21::SCREEN_HEIGHT, 0xFFFF);
+  m_spriteLayer.assign(size_t(NamcoSystem21::SCREEN_WIDTH) * NamcoSystem21::SCREEN_HEIGHT, 0xFFFF);
   m_pens.assign(m_spriteLayer.size(), 0);
   m_image.assign(m_spriteLayer.size(), 0xFF000000u);
-  m_palette.assign(NamcoS21::NUM_PENS, 0);
+  m_palette.assign(NamcoSystem21::NUM_PENS, 0);
   m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_rearL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
@@ -2120,7 +2120,7 @@ Result CNamcoS21::Init(const Game &game, const ROMSet &rom_set)
   return Result::OKAY;
 }
 
-CNamcoS21::CNamcoS21(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
+CNamcoSystem21::CNamcoSystem21(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
   : m_config(config),
     m_inputs(inputs),
     m_outputs(outputs),
@@ -2129,7 +2129,7 @@ CNamcoS21::CNamcoS21(Util::Config::Node &config, CInputs *inputs, COutputs *outp
   memset(&m_68K, 0, sizeof(m_68K));
 }
 
-CNamcoS21::~CNamcoS21(void)
+CNamcoSystem21::~CNamcoSystem21(void)
 {
   if (s_board == this)
     s_board = nullptr;

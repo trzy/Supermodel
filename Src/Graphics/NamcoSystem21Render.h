@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS21Render.h
+ * NamcoSystem21Render.h
  *
  * The Namco System 21 renderer. The GPU draws the polygons (the visible
  * frame buffer's quads, flat shaded) at the output resolution into a frame
@@ -34,21 +34,21 @@
  * renderer) and shown as an image.
  *
  * It implements IRender2D so that the OSD layer can create it like the other
- * 2D renderers; CNamcoS21 calls DrawFrame() for the drawing.
+ * 2D renderers; CNamcoSystem21 calls DrawFrame() for the drawing.
  */
 
-#ifndef INCLUDED_NAMCOS21RENDER_H
-#define INCLUDED_NAMCOS21RENDER_H
+#ifndef INCLUDED_NAMCOSYSTEM21RENDER_H
+#define INCLUDED_NAMCOSYSTEM21RENDER_H
 
 #include "IRender2D.h"
 #include "New3D/GLSLShader.h"
-#include "NamcoS21/NamcoS21Video.h"
+#include "NamcoSystem21/NamcoSystem21Video.h"
 #include <GL/glew.h>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-class CNamcoS21Render: public IRender2D
+class CNamcoSystem21Render: public IRender2D
 {
 public:
   struct VideoFrame
@@ -56,7 +56,7 @@ public:
     bool valid = false;
     bool enabled = false;                         // the video enable (else black)
     const std::vector<uint32_t> *softwareImage = nullptr;   // the complete image (496 x 480, 0xAARRGGBB), or
-    const std::vector<NamcoS21::Quad> *quads = nullptr;     // what the GPU draws
+    const std::vector<NamcoSystem21::Quad> *quads = nullptr;     // what the GPU draws
     const uint16_t *spriteLayer = nullptr;        // (496 x 480; Winning Run: the bitmap layer)
     const uint32_t *palette = nullptr;            // (0x8000 colours, 0x00RRGGBB)
     int pri1 = 0;                                 // the mixing mode (the palette extension's word 0, bits 8-10)
@@ -78,7 +78,7 @@ public:
   void RenderFrameTop(void) override {}
   void EndFrame(void) override {}
 
-  ~CNamcoS21Render();
+  ~CNamcoSystem21Render();
 
 private:
   bool InitGPU();
@@ -114,4 +114,4 @@ private:
   enum { UNIT_POLYS = 1, UNIT_SPRITES = 2, UNIT_PALETTE = 3, UNIT_LINES = 4 };
 };
 
-#endif  // INCLUDED_NAMCOS21RENDER_H
+#endif  // INCLUDED_NAMCOSYSTEM21RENDER_H

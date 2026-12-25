@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS23.cpp
+ * NamcoSystem23.cpp
  *
  * Namco System 23. The port follows MAME's namco/namcos23.cpp (the System 23
  * map, namcos23_state).
@@ -50,8 +50,8 @@
  * CPU IP3, the C435 IP4, the C422 IP5, the sub CPU serial IP7.
  */
 
-#include "NamcoS23/NamcoS23.h"
-#include "Graphics/NamcoS23Render.h"
+#include "NamcoSystem23/NamcoSystem23.h"
+#include "Graphics/NamcoSystem23Render.h"
 #include "Graphics/SuperAA.h"
 #include "BlockFile.h"
 #include "Inputs/Inputs.h"
@@ -76,7 +76,7 @@ static inline uint32_t BE32(const uint8_t *p) { return uint32_t(p[0]) << 24 | ui
  The main CPU's bus
 ******************************************************************************/
 
-void CNamcoS23::LogUnmapped(const char *what, uint32_t addr, uint32_t data)
+void CNamcoSystem23::LogUnmapped(const char *what, uint32_t addr, uint32_t data)
 {
   if (m_unmappedLogs < 200)
   {
@@ -85,13 +85,13 @@ void CNamcoS23::LogUnmapped(const char *what, uint32_t addr, uint32_t data)
   }
 }
 
-uint8_t CNamcoS23::CMainBus::Read8(uint32_t addr)
+uint8_t CNamcoSystem23::CMainBus::Read8(uint32_t addr)
 {
   const uint16_t w = b.Read16(addr & ~1u);
   return (addr & 1) ? uint8_t(w) : uint8_t(w >> 8);
 }
 
-void CNamcoS23::CMainBus::Write8(uint32_t addr, uint8_t data)
+void CNamcoSystem23::CMainBus::Write8(uint32_t addr, uint8_t data)
 {
   if (addr & 1)
     b.Write16(addr & ~1u, data, 0x00FF);
@@ -99,17 +99,17 @@ void CNamcoS23::CMainBus::Write8(uint32_t addr, uint8_t data)
     b.Write16(addr, uint16_t(data << 8), 0xFF00);
 }
 
-uint32_t CNamcoS23::CMainBus::Read32(uint32_t addr)
+uint32_t CNamcoSystem23::CMainBus::Read32(uint32_t addr)
 {
   return b.Read32Slow(addr);
 }
 
-void CNamcoS23::CMainBus::Write32(uint32_t addr, uint32_t data)
+void CNamcoSystem23::CMainBus::Write32(uint32_t addr, uint32_t data)
 {
   b.Write32Slow(addr, data);
 }
 
-uint32_t CNamcoS23::Read32Slow(uint32_t addr)
+uint32_t CNamcoSystem23::Read32Slow(uint32_t addr)
 {
   if (m_evo2)
   {
@@ -141,7 +141,7 @@ uint32_t CNamcoS23::Read32Slow(uint32_t addr)
   return uint32_t(Read16(addr)) << 16 | Read16(addr + 2);
 }
 
-void CNamcoS23::Write32Slow(uint32_t addr, uint32_t data)
+void CNamcoSystem23::Write32Slow(uint32_t addr, uint32_t data)
 {
   if (m_evo2)
   {
@@ -172,7 +172,7 @@ void CNamcoS23::Write32Slow(uint32_t addr, uint32_t data)
     return;
   case 0x01000060: m_poly.ClearBufferPos(); return;
   case 0x0100005C:      // Super System 23: the C361's interrupt ack (MAME's c435_c361_ack_w)
-    if (m_game.stepping == Game::Stepping::NAMCOS23_SUPER)
+    if (m_game.stepping == Game::Stepping::NAMCOSYSTEM23_SUPER)
     {
       SetCause(IRQ_C361, false);
       return;
@@ -186,7 +186,7 @@ void CNamcoS23::Write32Slow(uint32_t addr, uint32_t data)
 }
 
 // The C435's DMA reads (main RAM, mostly)
-uint16_t CNamcoS23::DMARead16(uint32_t addr)
+uint16_t CNamcoSystem23::DMARead16(uint32_t addr)
 {
   if (m_evo2)
   {
@@ -215,7 +215,7 @@ uint16_t CNamcoS23::DMARead16(uint32_t addr)
   return Read16(addr);
 }
 
-uint16_t CNamcoS23::Read16(uint32_t addr)
+uint16_t CNamcoSystem23::Read16(uint32_t addr)
 {
   if (m_evo2)
   {
@@ -349,7 +349,7 @@ uint16_t CNamcoS23::Read16(uint32_t addr)
   return 0;
 }
 
-void CNamcoS23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
+void CNamcoSystem23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
 {
   auto combine = [data, mask](uint16_t &dest) { dest = uint16_t((dest & ~mask) | (data & mask)); };
   if (m_evo2)
@@ -501,7 +501,7 @@ void CNamcoS23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
 
 // Super System 23 Evolution 2 (MAME's crszone_state::mips_map): the registers
 // that aren't System 23's moved up by 0x10000000
-bool CNamcoS23::Evo2Read16(uint32_t addr, uint16_t &data)
+bool CNamcoSystem23::Evo2Read16(uint32_t addr, uint16_t &data)
 {
   switch (addr)
   {
@@ -514,7 +514,7 @@ bool CNamcoS23::Evo2Read16(uint32_t addr, uint16_t &data)
   }
 }
 
-bool CNamcoS23::Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask)
+bool CNamcoSystem23::Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask)
 {
   (void) data; (void) mask;
   if (addr == 0x1CC00000 || addr == 0x1CC00002)   // direct polygons: MAME leaves them unmapped
@@ -540,13 +540,13 @@ bool CNamcoS23::Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask)
  synchronous) talks to the RTC4543 and the settings chip.
 ******************************************************************************/
 
-uint8_t CNamcoS23::SubRead8(uint32_t addr)
+uint8_t CNamcoSystem23::SubRead8(uint32_t addr)
 {
   const uint16_t w = SubRead16(addr & ~1u);
   return (addr & 1) ? uint8_t(w) : uint8_t(w >> 8);
 }
 
-uint16_t CNamcoS23::SubRead16(uint32_t addr)
+uint16_t CNamcoSystem23::SubRead16(uint32_t addr)
 {
   if (addr < 0x80000)
     return uint16_t((m_subROM[addr] << 8) | m_subROM[addr + 1]);
@@ -567,7 +567,7 @@ uint16_t CNamcoS23::SubRead16(uint32_t addr)
   return 0xFFFF;
 }
 
-void CNamcoS23::SubWrite16(uint32_t addr, uint16_t data, uint16_t mask)
+void CNamcoSystem23::SubWrite16(uint32_t addr, uint16_t data, uint16_t mask)
 {
   if (addr >= 0x80000 && addr < 0x90000)
   {
@@ -598,7 +598,7 @@ void CNamcoS23::SubWrite16(uint32_t addr, uint16_t data, uint16_t mask)
   }
 }
 
-uint8_t CNamcoS23::SubPortRead(int port)
+uint8_t CNamcoSystem23::SubPortRead(int port)
 {
   switch (port)
   {
@@ -615,7 +615,7 @@ uint8_t CNamcoS23::SubPortRead(int port)
   }
 }
 
-void CNamcoS23::SubPortWrite(int port, uint8_t data, uint8_t ddr)
+void CNamcoSystem23::SubPortWrite(int port, uint8_t data, uint8_t ddr)
 {
   (void) ddr;
   switch (port)
@@ -627,7 +627,7 @@ void CNamcoS23::SubPortWrite(int port, uint8_t data, uint8_t ddr)
   }
 }
 
-void CNamcoS23::SubSCITransmit(int ch, uint8_t data)
+void CNamcoSystem23::SubSCITransmit(int ch, uint8_t data)
 {
   // SCI0: the JVS bus, when this end drives it (port B bit 0: RTS)
   if (m_jvsLog && ch == 0)
@@ -640,7 +640,7 @@ void CNamcoS23::SubSCITransmit(int ch, uint8_t data)
 
 // The chip enables of SCI1's devices (MAME): port B bit 5 with port A bit 0
 // for the RTC, without it for the settings chip
-void CNamcoS23::SubChipEnables()
+void CNamcoSystem23::SubChipEnables()
 {
   const bool rtc = (m_subPortB & 0x20) && (m_subPortA & 1);
   const bool settings = (m_subPortB & 0x20) && !(m_subPortA & 1);
@@ -671,7 +671,7 @@ void CNamcoS23::SubChipEnables()
 // connected). The settings chip takes 8 bits of address (LSB first), then 8
 // of value (MSB first), on the rising edges (MAME's namco_settings, which
 // does nothing with them).
-uint8_t CNamcoS23::SubSCISync(int ch, int tx)
+uint8_t CNamcoSystem23::SubSCISync(int ch, int tx)
 {
   if (ch != 1)
     return 0xFF;
@@ -705,7 +705,7 @@ uint8_t CNamcoS23::SubSCISync(int ch, int tx)
       if (++m_settingsBit == 16)
       {
         m_settingsBit = 0;
-        if (getenv("SUPERMODEL_NAMCOS23_LOG"))
+        if (getenv("SUPERMODEL_NAMCOSYSTEM23_LOG"))
           DebugLog("Namco System 23: settings %02X = %02X\n", m_settingsAddr, m_settingsValue);
       }
     }
@@ -713,7 +713,7 @@ uint8_t CNamcoS23::SubSCISync(int ch, int tx)
   return rx;
 }
 
-void CNamcoS23::RunSub(double states)
+void CNamcoSystem23::RunSub(double states)
 {
   m_subOwed += states;
   const int n = int(m_subOwed);
@@ -741,7 +741,7 @@ namespace
   constexpr int MAX_SAMPLES_PER_FRAME = 2048;
 }
 
-void CNamcoS23::UpdateSound()
+void CNamcoSystem23::UpdateSound()
 {
   const uint64_t target = SubNow() / SUB_STATES_PER_SAMPLE;
   const uint64_t have = m_sndBase + m_snd[0].size();
@@ -749,7 +749,7 @@ void CNamcoS23::UpdateSound()
     GenerateSound(size_t(target - have));
 }
 
-void CNamcoS23::GenerateSound(size_t n)
+void CNamcoSystem23::GenerateSound(size_t n)
 {
   const size_t old = m_snd[0].size();
   float *out[4];
@@ -764,7 +764,7 @@ void CNamcoS23::GenerateSound(size_t n)
 // The output restarts at the current time (power on, reset and state load:
 // the samples aren't saved). Each frame of emulated time is shown at
 // RefreshRate, so its audio is 44.1 kHz / RefreshRate samples long.
-void CNamcoS23::ResetAudio()
+void CNamcoSystem23::ResetAudio()
 {
   m_outRate = OUTPUT_RATE * FRAME_HZ / RefreshRate::GetHz(m_config, FRAME_HZ);
   const double now = double(SubNow()) / SUB_CLOCK;   // seconds
@@ -779,7 +779,7 @@ void CNamcoS23::ResetAudio()
 // each), resampled to the output rate (linear interpolation, as the other
 // boards). The host's stereo mix averages front and rear, so both carry the
 // sum.
-void CNamcoS23::MixAudio()
+void CNamcoSystem23::MixAudio()
 {
   if (m_outRate != OUTPUT_RATE * FRAME_HZ / RefreshRate::GetHz(m_config, FRAME_HZ))
     ResetAudio();   // RefreshRate changed
@@ -825,7 +825,7 @@ void CNamcoS23::MixAudio()
     m_outRR[k] = m_outR[k];
   }
   // TEMP: the output as raw 16-bit stereo at 44.1 kHz
-  if (const char *wav = getenv("SUPERMODEL_NAMCOS23_AUDIO"))
+  if (const char *wav = getenv("SUPERMODEL_NAMCOSYSTEM23_AUDIO"))
   {
     static FILE *fp = fopen(wav, "wb");
     if (fp)
@@ -844,7 +844,7 @@ void CNamcoS23::MixAudio()
  Interrupts
 ******************************************************************************/
 
-void CNamcoS23::SetCause(uint32_t cause, bool on)
+void CNamcoSystem23::SetCause(uint32_t cause, bool on)
 {
   const uint32_t old = m_irqCause;
   m_irqCause = on ? (m_irqCause | cause) : (m_irqCause & ~cause);
@@ -852,7 +852,7 @@ void CNamcoS23::SetCause(uint32_t cause, bool on)
     UpdateIRQs();
 }
 
-void CNamcoS23::UpdateIRQs()
+void CNamcoSystem23::UpdateIRQs()
 {
   if (m_evo2)
   {
@@ -877,7 +877,7 @@ void CNamcoS23::UpdateIRQs()
  Running
 ******************************************************************************/
 
-void CNamcoS23::RunLine(int line)
+void CNamcoSystem23::RunLine(int line)
 {
   m_line = line;
   // the C422: its interrupt held on the board until the game acknowledges it
@@ -959,7 +959,7 @@ void CNamcoS23::RunLine(int line)
 }
 
 // Time Crisis II's controls, on the TSS-I/O board
-void CNamcoS23::UpdateInputs()
+void CNamcoSystem23::UpdateInputs()
 {
   auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
   if (m_inputs && m_fcaPresent)
@@ -1036,7 +1036,7 @@ void CNamcoS23::UpdateInputs()
   }
   // TEMP: scripted inputs for tests, "name@first-last,..." in frames (names:
   // coin, trigger, pedal, test, service, enter, up, down; gun=x:y moves the gun)
-  if (const char *script = getenv("SUPERMODEL_NAMCOS23_FAKEINPUT"))
+  if (const char *script = getenv("SUPERMODEL_NAMCOSYSTEM23_FAKEINPUT"))
   {
     in.offscreen = false;
     in.gunX = 91 + 733 / 2;
@@ -1080,7 +1080,7 @@ void CNamcoS23::UpdateInputs()
 }
 
 // 500 GP's controls, on the FCA-1 board (MAME's 500gp ports)
-void CNamcoS23::UpdateFCA1Inputs()
+void CNamcoSystem23::UpdateFCA1Inputs()
 {
   auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
   const bool testKey = sw(m_inputs->test[0]);
@@ -1103,7 +1103,7 @@ void CNamcoS23::UpdateFCA1Inputs()
   // TEMP: scripted inputs for tests, "name@first-last,..." in frames (names:
   // coin, start, test, service, up, down, view; thr=N, brk=N, bank=N set the
   // analog inputs, 0-255)
-  if (const char *script = getenv("SUPERMODEL_NAMCOS23_FAKEINPUT"))
+  if (const char *script = getenv("SUPERMODEL_NAMCOSYSTEM23_FAKEINPUT"))
   {
     std::string sc(script);
     size_t pos = 0;
@@ -1140,7 +1140,7 @@ void CNamcoS23::UpdateFCA1Inputs()
   m_fca.SetInputs(in);
 }
 
-void CNamcoS23::RunFrame(void)
+void CNamcoSystem23::RunFrame(void)
 {
   UpdateInputs();
   // From the start of the frame to its end; the picture is made at the start
@@ -1153,21 +1153,21 @@ void CNamcoS23::RunFrame(void)
   }
   m_frameNumber++;
   MixAudio();
-  if (getenv("SUPERMODEL_NAMCOS23_LOG") && (m_frameNumber % 60) == 0)
+  if (getenv("SUPERMODEL_NAMCOSYSTEM23_LOG") && (m_frameNumber % 60) == 0)
     DebugLog("Namco System 23 frame %llu: PC=%08X causes=%02X sub=%d subPC=%06X\n", (unsigned long long) m_frameNumber, m_main.GetPC(), m_irqCause, m_subRunning ? 1 : 0, m_sub.CPU().GetPC());
-  if (const char *trace = getenv("SUPERMODEL_NAMCOS23_TRACE"))
+  if (const char *trace = getenv("SUPERMODEL_NAMCOSYSTEM23_TRACE"))
   {
     unsigned frame = 0, count = 0;
     if (sscanf(trace, "%u:%u", &frame, &count) == 2 && m_frameNumber == frame)
       m_main.m_trace = int(count);
   }
-  if (const char *trace = getenv("SUPERMODEL_NAMCOS23_SUBTRACE"))
+  if (const char *trace = getenv("SUPERMODEL_NAMCOSYSTEM23_SUBTRACE"))
   {
     unsigned frame = 0, count = 0;
     if (sscanf(trace, "%u:%u", &frame, &count) == 2 && m_frameNumber == frame)
       m_sub.CPU().m_trace = int(count);
   }
-  if (const char *regs = getenv("SUPERMODEL_NAMCOS23_SUBREGS"))
+  if (const char *regs = getenv("SUPERMODEL_NAMCOSYSTEM23_SUBREGS"))
   {
     unsigned frame = 0, count = 0;
     if (sscanf(regs, "%u:%u", &frame, &count) == 2 && m_frameNumber == frame)
@@ -1178,7 +1178,7 @@ void CNamcoS23::RunFrame(void)
 }
 
 /******************************************************************************
- The picture: the C404's background colour, the 3D (CNamcoS23Poly), then the
+ The picture: the C404's background colour, the 3D (CNamcoSystem23Poly), then the
  C361's text layer and the C404's fade (MAME's screen_update,
  draw_text_layer and mix_text_layer; not its gamma, see the end).
 
@@ -1201,7 +1201,7 @@ namespace
   }
 }
 
-void CNamcoS23::MakeImage()
+void CNamcoSystem23::MakeImage()
 {
   const uint16_t *c404 = m_c404;
   const uint8_t fadeFlags = uint8_t(c404[0x1A]);
@@ -1261,9 +1261,9 @@ void CNamcoS23::MakeImage()
       // 4-line offsets); Time Crisis II's banner tears without it.
       // m_rowScroll[n] holds the value at the start of line n.
       const uint32_t scrollX = uint32_t(m_rowScroll[std::max(0, y - 7)] - 0x35C) & 0x3FF;
-      uint32_t *dst = &m_image[size_t(y) * CNamcoS23Render::WIDTH];
-      uint32_t *layer = &m_textLayer[size_t(y) * CNamcoS23Render::WIDTH];
-      for (int x = 0; x < CNamcoS23Render::WIDTH; x++)
+      uint32_t *dst = &m_image[size_t(y) * CNamcoSystem23Render::WIDTH];
+      uint32_t *layer = &m_textLayer[size_t(y) * CNamcoSystem23Render::WIDTH];
+      for (int x = 0; x < CNamcoSystem23Render::WIDTH; x++)
       {
         const uint32_t sx = (uint32_t(x) + scrollX) & 0x3FF;
         const uint16_t tile = BEHalf(m_textRAM, 0x1E000 + 2 * ((tmy << 6) | ((sx >> 4) & 0x3F)));
@@ -1302,7 +1302,7 @@ void CNamcoS23::MakeImage()
   }
 
   // The C404's gamma RAM (06A08200-06A087FF), last, over everything (MAME's
-  // screen update; see CNamcoS23Render::ApplyGamma, which does it on the GPU)
+  // screen update; see CNamcoSystem23Render::ApplyGamma, which does it on the GPU)
   if (!gpu)
   {
     const uint16_t *gamma = &c404[0x100];
@@ -1311,17 +1311,17 @@ void CNamcoS23::MakeImage()
   }
 }
 
-void CNamcoS23::WriteDump()
+void CNamcoSystem23::WriteDump()
 {
   // Debugging aid: "n:prefix" writes every n-th frame to prefix_<frame>.bmp
-  const char *every = getenv("SUPERMODEL_NAMCOS23_DUMP_EVERY");
+  const char *every = getenv("SUPERMODEL_NAMCOSYSTEM23_DUMP_EVERY");
   if (!every)
     return;
   unsigned n = 0;
   char prefix[1000] = { 0 };
   if (sscanf(every, "%u:%999s", &n, prefix) != 2 || !n || (m_frameNumber % n) != 0)
     return;
-  if (const char *from = getenv("SUPERMODEL_NAMCOS23_DUMP_FROM"))   // TEMP
+  if (const char *from = getenv("SUPERMODEL_NAMCOSYSTEM23_DUMP_FROM"))   // TEMP
     if (m_frameNumber < unsigned(atoi(from)))
       return;
   char file[1024];
@@ -1335,7 +1335,7 @@ void CNamcoS23::WriteDump()
   }
   if (FILE *fp = fopen(file, "wb"))
   {
-    const int w = CNamcoS23Render::WIDTH, h = CNamcoS23Render::HEIGHT;
+    const int w = CNamcoSystem23Render::WIDTH, h = CNamcoSystem23Render::HEIGHT;
     const uint32_t dataSize = uint32_t(w * h * 3), fileSize = 54 + dataSize;
     uint8_t header[54] = { 'B', 'M' };
     auto put32 = [&header](int at, uint32_t v) { for (int i = 0; i < 4; i++) header[at + i] = uint8_t(v >> (8 * i)); };
@@ -1358,7 +1358,7 @@ void CNamcoS23::WriteDump()
   }
 }
 
-void CNamcoS23::RenderFrame(void)
+void CNamcoSystem23::RenderFrame(void)
 {
   if (BeginFrameVideo() && m_render)
   {
@@ -1366,7 +1366,7 @@ void CNamcoS23::RenderFrame(void)
       m_render->DrawFrame(m_image.data());
     else
     {
-      CNamcoS23Render::GPUFrame frame;
+      CNamcoSystem23Render::GPUFrame frame;
       frame.polygons = &m_gpuList;
       frame.bgColor = m_bgColor;
       frame.textLayer = m_textLayer.data();
@@ -1385,12 +1385,12 @@ void CNamcoS23::RenderFrame(void)
   EndFrameVideo();
 }
 
-double CNamcoS23::GetNativeRefreshRateHz(void) const
+double CNamcoSystem23::GetNativeRefreshRateHz(void) const
 {
   return FRAME_HZ;
 }
 
-void CNamcoS23::Reset(void)
+void CNamcoSystem23::Reset(void)
 {
   m_main.Reset();
   m_irqCause = 0;
@@ -1424,7 +1424,7 @@ void CNamcoS23::Reset(void)
  Save states and NVRAM
 ******************************************************************************/
 
-void CNamcoS23::SaveState(CBlockFile *SaveState)
+void CNamcoSystem23::SaveState(CBlockFile *SaveState)
 {
   SaveState->NewBlock("Namco System 23", __FILE__);
   SaveState->Write(m_mainRAM.data(), uint32_t(m_mainRAM.size() * 4));
@@ -1483,7 +1483,7 @@ void CNamcoS23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_c412Status);
 }
 
-void CNamcoS23::LoadState(CBlockFile *SaveState)
+void CNamcoSystem23::LoadState(CBlockFile *SaveState)
 {
   if (SaveState->FindBlock("Namco System 23") != Result::OKAY)
   {
@@ -1549,20 +1549,20 @@ void CNamcoS23::LoadState(CBlockFile *SaveState)
   UpdateIRQs();
 }
 
-void CNamcoS23::SaveNVRAM(CBlockFile *NVRAM)
+void CNamcoSystem23::SaveNVRAM(CBlockFile *NVRAM)
 {
   NVRAM->NewBlock("Namco System 23 NVRAM", __FILE__);
   NVRAM->Write(m_nvram.data(), uint32_t(m_nvram.size() * 4));
 }
 
-void CNamcoS23::LoadNVRAM(CBlockFile *NVRAM)
+void CNamcoSystem23::LoadNVRAM(CBlockFile *NVRAM)
 {
   if (NVRAM->FindBlock("Namco System 23 NVRAM") != Result::OKAY)
     return;
   NVRAM->Read(m_nvram.data(), uint32_t(m_nvram.size() * 4));
 }
 
-void CNamcoS23::ClearNVRAM(void)
+void CNamcoSystem23::ClearNVRAM(void)
 {
   if (m_defaultNVRAM.size() == m_nvram.size())
     m_nvram = m_defaultNVRAM;
@@ -1575,10 +1575,10 @@ void CNamcoS23::ClearNVRAM(void)
  Initialization
 ******************************************************************************/
 
-void CNamcoS23::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
+void CNamcoSystem23::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA)
 {
   (void) Render3DPtr;
-  m_render = dynamic_cast<CNamcoS23Render *>(Render2DPtr);
+  m_render = dynamic_cast<CNamcoSystem23Render *>(Render2DPtr);
   m_superAA = superAA;
   if (!m_render)
     ErrorLog("Namco System 23: no renderer for it. Nothing will be drawn.");
@@ -1592,7 +1592,7 @@ void CNamcoS23::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, 
   }
 }
 
-bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
+bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
 {
   auto load = [&](const char *region, std::vector<uint8_t> &dest, size_t size, bool required, uint8_t fill = 0) -> bool
   {
@@ -1636,7 +1636,7 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   m_fcaPresent = !tssio && !m_asca3 && (m_game.inputs & Game::INPUT_VEHICLE) != 0;
   // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
   const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : "asca3a";
-  m_jvsLog = getenv("SUPERMODEL_NAMCOS23_JVSLOG") != nullptr;
+  m_jvsLog = getenv("SUPERMODEL_NAMCOSYSTEM23_JVSLOG") != nullptr;
   if (m_fcaPresent)
     m_fca.Init(&m_ioHost);
   else
@@ -1656,7 +1656,7 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
     else
     {
       m_ioPresent = true;
-      if (const char *n = getenv("SUPERMODEL_NAMCOS23_IOREGS"))
+      if (const char *n = getenv("SUPERMODEL_NAMCOSYSTEM23_IOREGS"))
         m_io.Chip().m_logRegs = atoi(n);
       m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
     }
@@ -1665,7 +1665,7 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   // games drive it as System 22's do). To the next machine with the network
   // on (the Network options, as System 22's); without it nothing is received,
   // as a cabinet with no link cable.
-  m_linkRight = m_config["NamcoS23LinkRight"].ValueAsDefault<bool>(false);
+  m_linkRight = m_config["NamcoSystem23LinkRight"].ValueAsDefault<bool>(false);
   if (m_server)
     m_link.Init(m_server, LinkTypes::System23Link, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
                 m_config["NetFrameSync"].ValueAsDefault<bool>(true));
@@ -1696,10 +1696,10 @@ bool CNamcoS23::LoadROMs(const ROMSet &rom_set)
   return true;
 }
 
-Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
+Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
-  m_evo2 = game.stepping == Game::Stepping::NAMCOS23_EVO2;
+  m_evo2 = game.stepping == Game::Stepping::NAMCOSYSTEM23_EVO2;
   m_gmen = game.name == "gunwars" || game.parent == "gunwars";
   m_mainClock = m_evo2 ? 16934400 * 2 * 6 : MAIN_CLOCK;   // (MAME: Crisis Zone's BUSCLOCK * 6)
   if (!LoadROMs(rom_set))
@@ -1718,8 +1718,8 @@ Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
   m_c421DRAMA.assign(0x40000, 0);
   m_c421DRAMB.assign(0x40000, 0);
   m_c421SRAM.assign(0x8000, 0);
-  m_image.assign(size_t(CNamcoS23Render::WIDTH) * CNamcoS23Render::HEIGHT, 0);
-  m_textLayer.assign(size_t(CNamcoS23Render::WIDTH) * CNamcoS23Render::HEIGHT, 0);
+  m_image.assign(size_t(CNamcoSystem23Render::WIDTH) * CNamcoSystem23Render::HEIGHT, 0);
+  m_textLayer.assign(size_t(CNamcoSystem23Render::WIDTH) * CNamcoSystem23Render::HEIGHT, 0);
   m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
 
   m_main.Init(&m_mainBus);
@@ -1759,7 +1759,7 @@ Result CNamcoS23::Init(const Game &game, const ROMSet &rom_set)
   return Result::OKAY;
 }
 
-CNamcoS23::CNamcoS23(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
+CNamcoSystem23::CNamcoSystem23(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server)
   : m_config(config),
     m_inputs(inputs),
     m_outputs(outputs),
@@ -1767,6 +1767,6 @@ CNamcoS23::CNamcoS23(Util::Config::Node &config, CInputs *inputs, COutputs *outp
 {
 }
 
-CNamcoS23::~CNamcoS23(void)
+CNamcoSystem23::~CNamcoSystem23(void)
 {
 }

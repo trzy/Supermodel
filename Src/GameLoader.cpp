@@ -293,8 +293,8 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "Sega Model 2",     Game::PLATFORM_MODEL2 },
     { "Sega System 32",   Game::PLATFORM_SYSTEM32 },
     { "Namco System 22",  Game::PLATFORM_NAMCOSYSTEM22 },
-    { "Namco System 21",  Game::PLATFORM_NAMCOS21 },
-    { "Namco System 23",  Game::PLATFORM_NAMCOS23 }
+    { "Namco System 21",  Game::PLATFORM_NAMCOSYSTEM21 },
+    { "Namco System 23",  Game::PLATFORM_NAMCOSYSTEM23 }
   };
   std::string platform = game_node["hardware/platform"].ValueAsDefault<std::string>("");
   if (platforms.find(platform) == platforms.end())
@@ -330,16 +330,16 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "",         Game::Stepping::NAMCOSYSTEM22 },
     { "Super 22", Game::Stepping::NAMCOSYSTEM22_SUPER }
   };
-  std::map<std::string, Game::Stepping> namcos21_steppings
+  std::map<std::string, Game::Stepping> namcosystem21_steppings
   {
-    { "",         Game::Stepping::NAMCOS21_C67 },
-    { "Winning Run", Game::Stepping::NAMCOS21_WINRUN }
+    { "",         Game::Stepping::NAMCOSYSTEM21_C67 },
+    { "Winning Run", Game::Stepping::NAMCOSYSTEM21_WINRUN }
   };
-  std::map<std::string, Game::Stepping> namcos23_steppings
+  std::map<std::string, Game::Stepping> namcosystem23_steppings
   {
-    { "",         Game::Stepping::NAMCOS23 },
-    { "Super 23", Game::Stepping::NAMCOS23_SUPER },
-    { "Super 23 Evo2", Game::Stepping::NAMCOS23_EVO2 }
+    { "",         Game::Stepping::NAMCOSYSTEM23 },
+    { "Super 23", Game::Stepping::NAMCOSYSTEM23_SUPER },
+    { "Super 23 Evo2", Game::Stepping::NAMCOSYSTEM23_EVO2 }
   };
   std::map<std::string, Game::Stepping> model2_steppings
   {
@@ -354,16 +354,16 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
   bool model2 = game->platform == Game::PLATFORM_MODEL2;
   bool system32 = game->platform == Game::PLATFORM_SYSTEM32;
   bool namcosystem22 = game->platform == Game::PLATFORM_NAMCOSYSTEM22;
-  bool namcos21 = game->platform == Game::PLATFORM_NAMCOS21;
-  bool namcos23 = game->platform == Game::PLATFORM_NAMCOS23;
-  const auto &steppings = namcos23 ? namcos23_steppings : namcos21 ? namcos21_steppings : namcosystem22 ? namcosystem22_steppings : system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
+  bool namcosystem21 = game->platform == Game::PLATFORM_NAMCOSYSTEM21;
+  bool namcosystem23 = game->platform == Game::PLATFORM_NAMCOSYSTEM23;
+  const auto &steppings = namcosystem23 ? namcosystem23_steppings : namcosystem21 ? namcosystem21_steppings : namcosystem22 ? namcosystem22_steppings : system32 ? system32_steppings : model2 ? model2_steppings : model1 ? model1_steppings : pro1000 ? pro1000_steppings : model3_steppings;
   std::string stepping = game_node["hardware/stepping"].ValueAsDefault<std::string>("");
   auto stepping_it = steppings.find(stepping);
   if (stepping_it == steppings.end())
   {
     ErrorLog("Stepping '%s' of '%s' is not a %s stepping (%s). Ignoring this game.", stepping.c_str(), game->name.c_str(),
-             namcos23 ? "Namco System 23" : namcos21 ? "Namco System 21" : namcosystem22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
-             model1 ? "none" : namcos23 ? "none or Super 23" : namcos21 ? "none or Winning Run" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
+             namcosystem23 ? "Namco System 23" : namcosystem21 ? "Namco System 21" : namcosystem22 ? "Namco System 22" : system32 ? "Sega System 32" : model2 ? "Sega Model 2" : model1 ? "Sega Model 1" : pro1000 ? "Real3D PRO-1000" : "Sega Model 3",
+             model1 ? "none" : namcosystem23 ? "none or Super 23" : namcosystem21 ? "none or Winning Run" : namcosystem22 ? "none or Super 22" : system32 ? "none or Multi 32" : model2 ? "2, 2A, 2B, or 2C" : pro1000 ? "1100, 1200, or 1400" : "1.0, 1.5, 2.0, or 2.1");
     return false;
   }
   game->stepping = stepping_it->second;
@@ -1611,13 +1611,13 @@ void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::st
   {
     { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM22, "namcoc71", "c71.bin", 0x47c623ab, 0x2000, "c71" },  // TMS320C25 DSPs
     { Game::Stepping::NAMCOSYSTEM22,  Game::PLATFORM_NAMCOSYSTEM22, "namcoc74", "c74.bin", 0xa3dce360, 0x4000, "c74" },  // M37702 MCU (Super 22's has no ROM)
-    { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc67", "c67.bin", 0x6bd8988e, 0x2000, "c67" },  // TMS320C25 DSPs
-    { Game::Stepping::NAMCOS21_C67, Game::PLATFORM_NAMCOS21, "namcoc68", "c68.bin", 0xca64550a, 0x8000, "c68" },  // M37450 I/O MCU
-    { Game::Stepping::NAMCOS21_WINRUN, Game::PLATFORM_NAMCOS21, "namcoc65", "sys2mcpu.bin", 0xa342a97e, 0x2000, "c65" },  // HD63705 I/O MCU
-    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_tssio", "tssioprog.ic3", 0xedad4538, 0x40000, "tssio" },  // TSS-I/O board's H8/3334
-    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_asca3a", "asca-3a.ic14", 0x8e9266e5, 0x40000, "asca3a" },  // ASCA-3A I/O board's H8/3334
-    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOS23, "namco_asca3", "asc3_io-c.ic14", 0x2f272a7b, 0x20000, "asca3" },  // ASCA-3 I/O board's H8/3334 (Downhill Bikers)
-    { Game::Stepping::NAMCOS23_EVO2, Game::PLATFORM_NAMCOS23, "namco_csz1", "csz1prg0a.8f", 0x8edc36b3, 0x20000, "csz1" }  // CSZ1 MIU-I/O (Crisis Zone's gun board, a TSS-I/O) H8/3334
+    { Game::Stepping::NAMCOSYSTEM21_C67, Game::PLATFORM_NAMCOSYSTEM21, "namcoc67", "c67.bin", 0x6bd8988e, 0x2000, "c67" },  // TMS320C25 DSPs
+    { Game::Stepping::NAMCOSYSTEM21_C67, Game::PLATFORM_NAMCOSYSTEM21, "namcoc68", "c68.bin", 0xca64550a, 0x8000, "c68" },  // M37450 I/O MCU
+    { Game::Stepping::NAMCOSYSTEM21_WINRUN, Game::PLATFORM_NAMCOSYSTEM21, "namcoc65", "sys2mcpu.bin", 0xa342a97e, 0x2000, "c65" },  // HD63705 I/O MCU
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM23, "namco_tssio", "tssioprog.ic3", 0xedad4538, 0x40000, "tssio" },  // TSS-I/O board's H8/3334
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM23, "namco_asca3a", "asca-3a.ic14", 0x8e9266e5, 0x40000, "asca3a" },  // ASCA-3A I/O board's H8/3334
+    { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM23, "namco_asca3", "asc3_io-c.ic14", 0x2f272a7b, 0x20000, "asca3" },  // ASCA-3 I/O board's H8/3334 (Downhill Bikers)
+    { Game::Stepping::NAMCOSYSTEM23_EVO2, Game::PLATFORM_NAMCOSYSTEM23, "namco_csz1", "csz1prg0a.8f", 0x8edc36b3, 0x20000, "csz1" }  // CSZ1 MIU-I/O (Crisis Zone's gun board, a TSS-I/O) H8/3334
   };
   for (const auto &d: device_roms)
   {

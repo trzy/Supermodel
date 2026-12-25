@@ -19,7 +19,7 @@
  **/
 
 /*
- * NamcoS23Poly.h
+ * NamcoSystem23Poly.h
  *
  * Namco System 23's 3D: the C435 (geometry: matrices, vectors, the render
  * list) and the polygon renderer (the C417/C412/C421 side: point ROM models,
@@ -29,8 +29,8 @@
  * rasterizer in place of MAME's poly_manager.
  */
 
-#ifndef INCLUDED_NAMCOS23POLY_H
-#define INCLUDED_NAMCOS23POLY_H
+#ifndef INCLUDED_NAMCOSYSTEM23POLY_H
+#define INCLUDED_NAMCOSYSTEM23POLY_H
 
 #include <cstdint>
 #include <memory>
@@ -38,40 +38,40 @@
 
 class CBlockFile;
 
-// The polygons for the GPU renderer (CNamcoS23Render), clipped, in the order
+// The polygons for the GPU renderer (CNamcoSystem23Render), clipped, in the order
 // drawn (back to front). The triangles only cover each polygon's pixels: the
 // fragment shader finds the values at a pixel from the polygon's corners, as
-// CNamcoS23Poly::DrawPolygon does, then does what DrawSpan does.
-struct NamcoS23GPUVertex
+// CNamcoSystem23Poly::DrawPolygon does, then does what DrawSpan does.
+struct NamcoSystem23GPUVertex
 {
   float x, y;           // native screen position (pixels, y down)
   float base[3];        // u, v and intensity at the polygon's first corner
   float clip[4];        // the viewport: x1, y1, x2, y2 (native; x2, y2 not in it)
-  uint32_t data[4];     // the colour set up (CNamcoS23Poly::EmitGPU)
-  uint32_t corners[2];  // the polygon's first corner in NamcoS23GPUList::corners, and how many
+  uint32_t data[4];     // the colour set up (CNamcoSystem23Poly::EmitGPU)
+  uint32_t corners[2];  // the polygon's first corner in NamcoSystem23GPUList::corners, and how many
 };
 
-struct NamcoS23GPUList
+struct NamcoSystem23GPUList
 {
-  std::vector<NamcoS23GPUVertex> vertices;   // triangles
+  std::vector<NamcoSystem23GPUVertex> vertices;   // triangles
   std::vector<float> corners;                // 8 a corner: x, y, 0, 0, then 1/z and (u, v, intensity) - base, over z (Vertex::p)
 };
 
-class INamcoS23PolyHost
+class INamcoSystem23PolyHost
 {
 public:
   virtual void C435IRQ(bool on) = 0;
   virtual void FlushIRQ(bool on) = 0;     // the c command (MAME: the C451's interrupt, bit 13)
-  virtual ~INamcoS23PolyHost() {}
+  virtual ~INamcoSystem23PolyHost() {}
 };
 
-class CNamcoS23Poly
+class CNamcoSystem23Poly
 {
 public:
   // ROMs: point ROM (32-bit words), texture tiles, the texture tilemap (16-bit
   // words, little-endian file) and its attributes; the C412's SRAM (stencil
   // tiles) and the C404's registers (read at each command)
-  void Init(INamcoS23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
+  void Init(INamcoSystem23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
             const uint8_t *tilemapL, size_t tilemapLSize, const uint8_t *tilemapH, size_t tilemapHSize,
             const uint16_t *c412SRAM, const uint16_t *c404);
   void Reset();
@@ -89,7 +89,7 @@ public:
   // 0x00RRGGBB), with the palette's colours (pens), then starts a new list.
   // With gpu, makes the triangles for the GPU renderer there instead (image
   // and pens aren't used).
-  void Render(uint32_t *image, const uint32_t *pens, NamcoS23GPUList *gpu = nullptr);
+  void Render(uint32_t *image, const uint32_t *pens, NamcoSystem23GPUList *gpu = nullptr);
 
   // For the GPU renderer: each texture tile id's tile address | attributes
   // << 29 (MAME's decoded tilemap), and the tile id's mask for the v part
@@ -97,7 +97,7 @@ public:
   uint32_t TileIdMask() const { return m_tileIdMask; }
 
   // Wide screen (the GPU renderer): viewports at the screen's left and right
-  // edges reach this many native pixels further (CNamcoS23Render::WideExtension)
+  // edges reach this many native pixels further (CNamcoSystem23Render::WideExtension)
   void SetWideExtension(int nativePixels) { m_wideExtension = nativePixels; }
 
   void SaveState(CBlockFile *file);
@@ -204,7 +204,7 @@ private:
   void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
   bool StencilLookup(uint32_t x, uint32_t y) const;
 
-  INamcoS23PolyHost *m_host = nullptr;
+  INamcoSystem23PolyHost *m_host = nullptr;
   const uint32_t *m_pointROM = nullptr;
   size_t m_pointWords = 0;
   const uint8_t *m_texROM = nullptr;
@@ -255,7 +255,7 @@ private:
   // while drawing
   uint32_t *m_image = nullptr;
   const uint32_t *m_pens = nullptr;
-  NamcoS23GPUList *m_gpu = nullptr;
+  NamcoSystem23GPUList *m_gpu = nullptr;
 };
 
-#endif  // INCLUDED_NAMCOS23POLY_H
+#endif  // INCLUDED_NAMCOSYSTEM23POLY_H
