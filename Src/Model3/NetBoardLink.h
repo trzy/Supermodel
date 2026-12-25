@@ -159,6 +159,7 @@ namespace LinkTypes
   constexpr CNetBoardLink::LinkType System22Link      = { "Namco System 22 link",          ID("22J1"), ID("22D1") };
   constexpr CNetBoardLink::LinkType System21Link      = { "Namco System 21 link",          ID("21J1"), ID("21D1") };
   constexpr CNetBoardLink::LinkType System23Link      = { "Namco System 23 link",          ID("23J1"), ID("23D1") };
+  constexpr CNetBoardLink::LinkType System225Link     = { "Namco System 22.5 link",        ID("GOJ1"), ID("GOD1") };   // (the Gorgon)
 }
 
 #endif  // INCLUDED_NETBOARDLINK_H

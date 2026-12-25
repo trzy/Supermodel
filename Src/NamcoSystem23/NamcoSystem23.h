@@ -23,7 +23,8 @@
  *
  * Namco System 23 (Time Crisis II): an R4650 main CPU, an H8/3002 sub CPU
  * (sound, the C352, and the JVS I/O), the C361 text layer, the C404 mixer and
- * the 3D chips (C417, C412, C421, C435). The port follows MAME's
+ * the 3D chips (C417, C412, C421, C435); and System 22.5 (Final Furlong), the
+ * board before it, with Super System 22's sprites. The port follows MAME's
  * namco/namcos23.cpp. See NamcoSystem23.cpp.
  */
 
@@ -100,6 +101,11 @@ private:
   // of its map, which is System 23's 0x10000000 up
   bool Evo2Read16(uint32_t addr, uint16_t &data);
   bool Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask);
+  // System 22.5 (the Gorgon; Final Furlong): the sprites' and the fog's
+  // registers, then the rest of its map, which is System 23's at other addresses
+  bool GorgonRead16(uint32_t addr, uint16_t &data);
+  bool GorgonWrite16(uint32_t addr, uint16_t data, uint16_t mask);
+  static uint32_t GorgonToSystem23(uint32_t addr);
   uint32_t Read32Slow(uint32_t addr);
   uint16_t DMARead16(uint32_t addr);
   void RunC435DMA();
@@ -192,7 +198,7 @@ private:
 
   // ROMs (as native 32-bit words of the big-endian space; see R4650.h)
   std::vector<uint32_t> m_programROM, m_dataROM;
-  std::vector<uint8_t> m_subROM, m_c352ROM, m_textureROM, m_tilemapLROM, m_tilemapHROM, m_ioROM;
+  std::vector<uint8_t> m_subROM, m_c352ROM, m_textureROM, m_tilemapLROM, m_tilemapHROM, m_ioROM, m_spriteROM;
   std::vector<uint32_t> m_pointROM;
   std::vector<uint32_t> m_defaultNVRAM;  // the game's NVRAM when cleared (its "nvram" region; else zeros)
 
@@ -209,12 +215,18 @@ private:
   uint16_t m_c412Status = 0;
   uint16_t m_c412Control = 0;             // bit 2: the fog table in use
   uint16_t m_c412Flags = 0;               // bit 0: fog on
+  // System 22.5's: Super System 22's sprite attributes and fog
+  uint16_t m_spriteAttr[CNamcoSystem23Poly::MAX_SPRITES][4] = {};   // the C404's: depth (2 words), colour, fog
+  uint16_t m_spriteAttrIndex = 0;         // the next word written
+  uint16_t m_czAttr[8] = {};              // see CNamcoSystem23Poly::SetFogBanks()
+  uint16_t m_czRAM[4][0x100] = {};
   uint32_t m_c435DMAAddr = 0;
   uint32_t m_c435DMASize = 0;
   uint32_t m_c435DMAPos = 0;              // the DMA running: how far it is, in bytes
   uint32_t m_c435DMAEnd = 0;              // and where it ends (0: none running)
   bool m_c435Interrupted = false;         // the C435 has raised its interrupt
   bool m_evo2 = false;                    // Super System 23 Evolution 2
+  bool m_gorgon = false;                  // System 22.5
   bool m_gmen = false;                    // Gunmen Wars: its GMEN (camera) board, not emulated
   int m_mainClock = MAIN_CLOCK;
 

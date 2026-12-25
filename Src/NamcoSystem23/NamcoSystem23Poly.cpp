@@ -104,6 +104,9 @@ void CNamcoSystem23Poly::Init(INamcoSystem23PolyHost *host, const uint32_t *poin
 void CNamcoSystem23Poly::Reset()
 {
   m_bufferPos = 0;
+  std::fill(m_spriteData.begin(), m_spriteData.end(), uint16_t(0));
+  m_spriteMode = false;
+  m_spriteTarget = 0;
   memset(m_matrices, 0, sizeof(m_matrices));
   memset(m_vectors, 0, sizeof(m_vectors));
   memset(m_lightVector, 0, sizeof(m_lightVector));
@@ -189,6 +192,17 @@ int CNamcoSystem23Poly::StateEntrySize(uint16_t type)
 
 void CNamcoSystem23Poly::PIOWrite(uint16_t data)
 {
+  if (m_spriteMode)
+  {
+    // two words of no use, then the place in the list (twice), then its data
+    const int pos = m_bufferPos++;
+    if (pos == 2 || pos == 3)
+      m_spriteTarget = data;
+    else if (pos >= 4)
+      m_spriteData[uint16_t(m_spriteTarget + pos - 4)] = data;
+    return;
+  }
+
   m_buffer[m_bufferPos++ & 0xFF] = data;
   const uint16_t h = m_buffer[0];
   const int psize = ((h & 0x4000) == 0x4000) ? (h & 0xFF) : (h & 0xF);
@@ -859,6 +873,36 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
   }
 }
 
+/*
+ * A polygon's place in the drawing order.
+ *
+ * System 22.5's key is System 22's: 24 bits, 3 of priority and 21 of depth, and
+ * no layer. Two things follow, both seen on a board in Final Furlong:
+ * - The priority wraps. The parts of the island in its opening add 7, 6 and 4
+ *   to priority 6, which makes them 5, 4 and 2: each nearer than the sea (6).
+ *   MAME lets the sum go past 7, and the sea covers the island.
+ * - A direct polygon's two words are its key. The pictures under STAND and SIT
+ *   have FFEFF0 and the green tiles FFF000, so the pictures are just in front,
+ *   and both are behind the horses (priority 6). MAME takes the words for a
+ *   bias on a depth of 0, which leaves both at 0, and the tiles cover the
+ *   pictures.
+ *
+ * System 23's priority goes past 7 (Time Crisis II's bars are priority 6, in
+ * front of a scene at 10 to 12; 500 GP's are at 7, in layer 7, and the scene at
+ * 10), and it has the layer.
+ */
+void CNamcoSystem23Poly::SetPlace(Poly &p, int layer, int key) const
+{
+  if (m_spriteROM)
+  {
+    p.layer = 0;
+    p.zkey = key & 0xFFFFFF;
+    return;
+  }
+  p.layer = layer;
+  p.zkey = key;
+}
+
 // Clips a model's or immediate polygon's n corners (in view space), takes the
 // sort depth of what's left and projects it into p. False if nothing is.
 // The farthest corner's depth, in the same units as SortDepth()
@@ -891,17 +935,64 @@ float CNamcoSystem23Poly::FarthestDepth(const Vertex *pv, int n)
  * Angler King tints its polygons A0A0FF under water, and what is all fog still
  * matches the background.
  */
-void CNamcoSystem23Poly::MakeFogTable()
+void CNamcoSystem23Poly::SetFog(const uint16_t *distances)
 {
-  if (!m_fogDistances)
+  m_fogOn[0] = distances != nullptr;
+  if (!distances)
     return;
 
   int nearer = 0;
   for (int distance = 0; distance < 0x2000; distance++)
   {
-    while (nearer < 0xFF && (m_fogDistances[nearer] & 0x1FFF) < distance)
+    while (nearer < 0xFF && (distances[nearer] & 0x1FFF) < distance)
       nearer++;
-    m_fogTable[distance] = uint8_t(nearer);
+    m_fogTable[0][distance] = uint8_t(nearer);
+  }
+}
+
+/*
+ * System 22.5's fog is Super System 22's (see CPolygons::RecalcCZ in
+ * NamcoSystem22Poly.cpp). The registers:
+ *   0-3  added to the fog of each table (signed)
+ *   4    four bits for each table: write protect, count down, on
+ *   5    the table the CPU reads
+ *   6    the table of each polygon type, two bits each
+ *
+ * A direct polygon's type is in its data. No bits of a model's have been seen to
+ * choose one, so models are all type 0 here; Final Furlong, the one game,
+ * loads the same table for every type.
+ *
+ * Checked with board footage of Final Furlong's opening, whose sea is tiles in a
+ * row away from the camera: the haze steps from tile to tile, flat within each,
+ * at the same places as here and full from the same tile on.
+ */
+void CNamcoSystem23Poly::SetFogBanks(const uint16_t banks[4][0x100], const uint16_t registers[8])
+{
+  for (int type = 0; type < 4; type++)
+  {
+    const int bank = (registers[6] >> (type * 2)) & 3;
+    const int control = (registers[4] >> (bank * 4)) & 0xF;
+    m_fogOn[type] = (control & 4) != 0;
+    if (!m_fogOn[type])
+      continue;
+
+    // The fog from one distance in the table up to the next
+    const int reverse = (control & 2) ? 0xFF : 0;
+    const int added = (registers[bank] & 0x8000) ? int(registers[bank] & 0xFF) - 0x100 : int(registers[bank] & 0xFF);
+    uint8_t *table = m_fogTable[type];
+    int next = 0;
+    int last = reverse ^ 0xFF;
+    for (int i = 0; i < 0x100; i++)
+    {
+      const int fog = i ^ reverse;
+      const int end = std::min<int>(banks[bank][fog], 0x2000);
+      if (next < end)
+        last = fog;
+      for (; next < end; next++)
+        table[next] = uint8_t(std::clamp(fog + added, 0, 0xFF));
+    }
+    for (; next < 0x2000; next++)
+      table[next] = uint8_t(std::clamp(last + added, 0, 0xFF));
   }
 }
 
@@ -924,7 +1015,7 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
   if (p.vertexCount == 0)
     return false;
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
-  p.rd.fog = m_fogDistances ? m_fogTable[int(std::min(farZ, float(kMaxDepth))) >> 8] : 0;
+  p.rd.fog = Fog(0, int(std::min(farZ, float(kMaxDepth))) >> 8);
 
   // (texture coordinates and shade are interpolated from the polygon's own first
   // corner, not one the clipping makes)
@@ -1088,8 +1179,7 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
     int depth;
     if (ClipAndProject(p, ne, pv, h, re, depth))
     {
-      p.zkey = SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, true);
-      p.layer = re.layer;
+      SetPlace(p, re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, true));
       p.index = m_polyCount;
       FillCommon(p.rd, re);
       p.rd.stencil = stencil;
@@ -1138,8 +1228,7 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
   int depth;
   if (!ClipAndProject(p, ne, pv, h, re, depth))
     return;
-  p.zkey = SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, false);
-  p.layer = re.layer;
+  SetPlace(p, re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, false));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = (h >> 11) & 1;
@@ -1187,12 +1276,12 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
     v.x = float(int16_t(src[2]) + 320);
     v.y = float(int16_t(src[3]) + 240);
   }
-  // Depth 0 and no depth offset, as in MAME; only the depth word moves them
-  p.zkey = SortKey(0, polyshift, re.absolutePriority, 0, true);
   // Its distance for the fog is in word 3 (bits 2-14), unless bit 15 of the
   // palette's word is set. Angler King draws a dummy square in the middle of
   // the screen at the farthest distance, so all in fog: the background's colour
-  p.rd.fog = (m_fogDistances && !(d[2] & 0x8000)) ? m_fogTable[(d[3] >> 2) & 0x1FFF] : 0;
+  const int fogType = m_spriteROM ? (d[3] & 3) : 0;   // (System 22.5)
+  p.rd.fog = (d[2] & 0x8000) ? uint8_t(0) : Fog(fogType, (d[3] >> 2) & 0x1FFF);
+  // Depth 0 and no depth offset, as in MAME; only the depth word moves them.
   // Bits 9-11 of word 1, above the depth word's: the polygon's own layer,
   // not the viewport's. Downhill Bikers' controls pages draw the backdrop
   // with 0x0FFF (layer 7, behind all), the cream frame around the panels
@@ -1200,7 +1289,11 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
   // the banner and the race video in layer 0), and the race's progress bar
   // with 0x0801 while layer 4 is set. MAME masks them off, and the frame
   // pieces covered the banner and the video.
-  p.layer = uint8_t((d[1] >> 9) & 7);
+  // On System 22.5 the two words are the whole key instead (see SetPlace)
+  if (m_spriteROM)
+    SetPlace(p, 0, int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF)));
+  else
+    SetPlace(p, (d[1] >> 9) & 7, SortKey(0, polyshift, re.absolutePriority, 0, true));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = false;
@@ -1331,6 +1424,8 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       continue;
     }
     dest[vx] = uint32_t((r << 16) | (g << 8) | b);
+    if (m_spriteROM)
+      m_polyAtPixel[size_t(y) * WIDTH + vx] = m_drawing;
   }
 }
 
@@ -1451,6 +1546,24 @@ void CNamcoSystem23Poly::EmitGPU(const Poly &p)
   }
 }
 
+// By the layer (the back layer first), then the priority in the key's top
+// bits, then far to near; in the order made when equal. Downhill Bikers'
+// controls pages need the layer first: the race video (priority 8 and 9,
+// layer 0) goes in front of the frame pieces (priority 6, layer 4), and
+// the frame in front of the handlebar (priority 7, layer 4), which shows
+// only through the hole in it, as on the board. Panic Park's lettering
+// (layer 0) passes in front of its runners (layer 7).
+bool CNamcoSystem23Poly::DrawnBefore(const Poly &l, const Poly &r)
+{
+  if (l.layer != r.layer)
+    return l.layer > r.layer;
+  if (Priority(l.zkey) != Priority(r.zkey))
+    return Priority(l.zkey) > Priority(r.zkey);
+  if (l.zkey != r.zkey)
+    return l.zkey > r.zkey;
+  return l.index < r.index;
+}
+
 void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSystem23GPUList *gpu)
 {
   m_image = image;
@@ -1460,9 +1573,10 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   {
     gpu->vertices.clear();
     gpu->corners.clear();
+    gpu->sprites.clear();
+    gpu->fadeColor = uint32_t(((m_c404[0x16] & 0xFF) << 16) | ((m_c404[0x17] & 0xFF) << 8) | (m_c404[0x18] & 0xFF));
     gpu->fogColor = uint32_t(((m_c404[0x05] & 0xFF) << 16) | ((m_c404[0x06] & 0xFF) << 8) | (m_c404[0x07] & 0xFF));
   }
-  MakeFogTable();
   const bool polys = (m_c404[0x1F] & 1) != 0;   // the C404's layer flags: 3D on
   m_polyCount = 0;
   if (polys)
@@ -1480,30 +1594,38 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   }
   for (int i = 0; i < m_polyCount; i++)
     m_order[i] = &m_polys[i];
-  // By the layer (the back layer first), then the priority in the key's top
-  // bits, then far to near; in the order made when equal. Downhill Bikers'
-  // controls pages need the layer first: the race video (priority 8 and 9,
-  // layer 0) goes in front of the frame pieces (priority 6, layer 4), and
-  // the frame in front of the handlebar (priority 7, layer 4), which shows
-  // only through the hole in it, as on the board. Panic Park's lettering
-  // (layer 0) passes in front of its runners (layer 7).
-  std::sort(m_order.begin(), m_order.begin() + m_polyCount, [](const Poly *l, const Poly *r)
+  std::sort(m_order.begin(), m_order.begin() + m_polyCount, [](const Poly *l, const Poly *r) { return DrawnBefore(*l, *r); });
+
+  if (m_spriteROM)
   {
-    if (l->layer != r->layer)
-      return l->layer > r->layer;
-    if (Priority(l->zkey) != Priority(r->zkey))
-      return Priority(l->zkey) > Priority(r->zkey);
-    if (l->zkey != r->zkey)
-      return l->zkey > r->zkey;
-    return l->index < r->index;
-  });
+    ReadSprites();
+    if (!m_gpu)
+      std::fill(m_polyAtPixel.begin(), m_polyAtPixel.end(), 0);
+  }
+
+  m_drawing = 0;
   for (int i = 0; i < m_polyCount; i++)
   {
+    m_drawing++;
     const Poly &p = *m_order[i];
     if (m_gpu)
       EmitGPU(p);
     else
       DrawPolygon(p);
+  }
+
+  if (m_spriteROM)
+  {
+    if (m_gpu)
+    {
+      for (const Sprite &s : m_sprites)
+        EmitGPUSprite(s);
+    }
+    else
+    {
+      DrawSpriteLayer();
+      MixSprites(image, false);
+    }
   }
   m_polyCount = 0;
   m_gpu = nullptr;
@@ -1513,6 +1635,268 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   std::swap(m_shown, m_entries);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
+}
+
+
+/******************************************************************************
+ System 22.5's sprites
+
+ They are Super System 22's, with each word of the list 32 bits apart instead
+ of 16 (so SpriteWord(n) here is that system's word n). See AddSprites() and
+ DrawSprite() in NamcoSystem22Poly.cpp, whose notes on the board apply here:
+ the sprites make a layer of their own, the first in the list on top, and then
+ the mixer takes the nearer of the layer and the polygons at each pixel.
+
+   0      bit 0: sprites off; bit 2 clear: the y positions are in pairs of lines
+   1, 2   the first and the last sprite
+   3, 5   the x offset, in two parts; 6: the y offset
+   100-   eight clip windows: x1, x2, y1, y2
+   400-   the link table
+   2000-  the sprites, eight words each:
+          0, 1  x, y;  2, 3  a tile's width and height
+          4  bits 0-7: FF or its place in the link table; 8-10: the clip window
+          5  rows (0-2), flip y (3), columns (4-6), flip x (7), y and x from
+             the bottom (8) and the right (9)
+          6  tile;  7  bits 8-15: how clear it is
+
+ And in the C404, four words each: 0, 1  the depth, as a polygon's sort key;
+ 2  palette (bits 0-6), no fog (7);  3  fog (0-7; FE: over the text layer),
+ fade (15).
+
+ With one palette (the C404's alpha colour) only the last pens let the
+ picture through, from the C404's alpha pen up. Final Furlong sets it to FB, and
+ fills its see-through map card with pen FD and its speech bubble with FC. MAME
+ takes the one pen only, and the card is solid white; board footage shows the
+ course through it.
+******************************************************************************/
+
+void CNamcoSystem23Poly::InitSprites(const uint8_t *rom, size_t romSize, const uint16_t *attributes)
+{
+  m_spriteROM = rom;
+  m_spriteTiles = romSize / (32 * 32);
+  m_spriteAttr = attributes;
+  m_spriteData.assign(0x10000, 0);
+  m_spriteLayer.resize(size_t(WIDTH) * HEIGHT);
+  m_polyAtPixel.resize(size_t(WIDTH) * HEIGHT);
+}
+
+void CNamcoSystem23Poly::SetSpriteMode(bool on)
+{
+  m_spriteMode = on;
+  m_bufferPos = 0;
+}
+
+void CNamcoSystem23Poly::ReadSprites()
+{
+  m_sprites.clear();
+  const bool on = (m_c404[0x1F] & 2) != 0 && !(SpriteWord(0) & 1);
+  const bool linePairs = !(SpriteWord(0) & 4);
+  const int offsetX = int16_t(SpriteWord(3) + SpriteWord(5) + 0x50);
+  const int offsetY = int16_t(SpriteWord(6) + (linePairs ? 0x15 : 0x2A));
+  const int first = SpriteWord(1);
+  const int last = SpriteWord(2);
+  if (!on || last >= MAX_SPRITES)
+    return;
+
+  const int fadeFactor = m_c404[0x19] & 0xFF;
+  for (int i = first; i <= last; i++)
+  {
+    uint16_t w[8];
+    for (int k = 0; k < 8; k++)
+      w[k] = SpriteWord(0x2000 + unsigned(i) * 8 + unsigned(k));
+    const uint16_t *attr = &m_spriteAttr[i * 4];
+
+    Sprite s;
+    s.x = int16_t(w[0]) - offsetX;
+    s.y = int16_t(w[1]) - offsetY;
+    s.sizeX = int16_t(w[2]);
+    s.sizeY = int16_t(w[3]);
+    s.link = w[4] & 0xFF;
+    s.rows = (w[5] & 7) ? (w[5] & 7) : 8;
+    s.cols = ((w[5] >> 4) & 7) ? ((w[5] >> 4) & 7) : 8;
+    s.flipY = (w[5] >> 3) & 1;
+    s.flipX = (w[5] >> 7) & 1;
+    s.tile = w[6];
+    s.alpha = uint8_t(0xFF - (w[7] >> 8));
+    s.palBase = uint32_t(attr[2] & 0x7F) << 8;
+    s.alphaEnabled = (attr[2] & 0x7F) != (m_c404[0x0F] & 0xFF);
+    s.fog = (attr[2] & 0x80) ? uint8_t(0) : uint8_t(attr[3]);
+    s.overText = (attr[3] & 0xFF) == 0xFE;
+    s.fade = ((m_c404[0x1A] & 2) || (attr[3] & 0x8000)) && fadeFactor;
+
+    if (w[5] & 0x200)
+      s.x -= s.sizeX * s.cols - 1;
+    if (w[5] & 0x100)
+      s.y -= s.sizeY * s.rows - 1;
+    if (s.flipY)
+    {
+      s.y += s.sizeY * s.rows - 1;
+      s.sizeY = -s.sizeY;
+    }
+    if (s.flipX)
+    {
+      s.x += s.sizeX * s.cols - 1;
+      s.sizeX = -s.sizeX;
+    }
+
+    const unsigned window = 0x100 + ((w[4] >> 8) & 7) * 4;
+    s.clip[0] = int16_t(SpriteWord(window)) - offsetX;
+    s.clip[1] = int16_t(SpriteWord(window + 2)) - offsetY;
+    s.clip[2] = int16_t(SpriteWord(window + 1)) - offsetX + 1;
+    s.clip[3] = int16_t(SpriteWord(window + 3)) - offsetY + 1;
+    if (linePairs)
+    {
+      s.y *= 2;
+      s.sizeY *= 2;
+      s.clip[1] *= 2;
+      s.clip[3] *= 2;
+    }
+    s.clip[0] = std::max(s.clip[0], 0);
+    s.clip[1] = std::max(s.clip[1], 0);
+    s.clip[2] = std::min(s.clip[2], int(WIDTH));
+    s.clip[3] = std::min(s.clip[3], int(HEIGHT));
+    s.width = s.sizeX;
+    s.height = s.sizeY;
+    if (!s.width || !s.height || s.clip[0] >= s.clip[2] || s.clip[1] >= s.clip[3])
+      continue;
+
+    // the polygons behind it come first in the drawing order
+    Poly place;
+    place.layer = 0;
+    place.zkey = int(uint32_t(attr[0] & 0xFF) << 16 | attr[1]);
+    place.index = -1;
+    const auto end = m_order.begin() + m_polyCount;
+    s.polysBehind = int(std::partition_point(m_order.begin(), end, [&](const Poly *p) { return DrawnBefore(*p, place); }) - m_order.begin());
+    m_sprites.push_back(s);
+  }
+}
+
+// The nth tile of a sprite, left to right then down
+int CNamcoSystem23Poly::SpriteTile(const Sprite &s, int n) const
+{
+  const int tile = s.tile + (s.link == 0xFF ? n : SpriteWord(0x400 + unsigned(s.link) * 4 + unsigned(n)));
+  return int(size_t(tile) % m_spriteTiles);
+}
+
+void CNamcoSystem23Poly::DrawSpriteLayer()
+{
+  std::fill(m_spriteLayer.begin(), m_spriteLayer.end(), SpritePixel());
+  for (const Sprite &s : m_sprites)
+    DrawSprite(s);
+}
+
+void CNamcoSystem23Poly::DrawSprite(const Sprite &s)
+{
+  auto blend = [](uint32_t from, uint32_t to, int amount)   // amount: how much of from, 0-0xFF
+  {
+    uint32_t rgb = 0;
+    for (int shift = 0; shift < 24; shift += 8)
+      rgb |= uint32_t((int((from >> shift) & 0xFF) * amount + int((to >> shift) & 0xFF) * (0x100 - amount)) >> 8) << shift;
+    return rgb;
+  };
+  const uint32_t fogColor = uint32_t(((m_c404[0x05] & 0xFF) << 16) | ((m_c404[0x06] & 0xFF) << 8) | (m_c404[0x07] & 0xFF));
+  const uint32_t fadeColor = uint32_t(((m_c404[0x16] & 0xFF) << 16) | ((m_c404[0x17] & 0xFF) << 8) | (m_c404[0x18] & 0xFF));
+  const int fadeFactor = m_c404[0x19] & 0xFF;
+  const uint8_t alphaPen = uint8_t(m_c404[0x10]);
+
+  for (int n = 0; n < s.rows * s.cols; n++)
+  {
+    const uint8_t *tile = m_spriteROM + size_t(SpriteTile(s, n)) * 32 * 32;
+    const int left = s.x + (n % s.cols) * s.sizeX;
+    const int top = s.y + (n / s.cols) * s.sizeY;
+    const int x1 = std::max(std::min(left, left + s.width), s.clip[0]);
+    const int x2 = std::min(std::max(left, left + s.width), s.clip[2]);
+    const int y1 = std::max(std::min(top, top + s.height), s.clip[1]);
+    const int y2 = std::min(std::max(top, top + s.height), s.clip[3]);
+    for (int y = y1; y < y2; y++)
+    {
+      const int v = std::clamp(int((y + 0.5) - top) * 32 / s.height, 0, 31);
+      for (int x = x1; x < x2; x++)
+      {
+        SpritePixel &pixel = m_spriteLayer[size_t(y) * WIDTH + x];
+        if (pixel.used)
+          continue;
+        const int u = std::clamp(int((x + 0.5) - left) * 32 / s.width, 0, 31);
+        const uint8_t pen = tile[v * 32 + u];
+        if (pen == 0xFF)
+          continue;
+        uint32_t rgb = m_pens[s.palBase | pen];
+        if (s.fog)
+          rgb = blend(rgb, fogColor, 0xFF - s.fog);
+        if (s.fade)
+          rgb = blend(rgb, fadeColor, 0xFF - fadeFactor);
+        pixel.rgb = rgb;
+        pixel.alpha = (s.alphaEnabled || pen >= alphaPen) ? s.alpha : uint8_t(0xFF);
+        pixel.used = true;
+        pixel.overText = s.overText;
+        pixel.polysBehind = s.polysBehind;
+      }
+    }
+  }
+}
+
+void CNamcoSystem23Poly::MixSprites(uint32_t *image, bool overText)
+{
+  for (size_t i = 0; i < m_spriteLayer.size(); i++)
+  {
+    const SpritePixel &pixel = m_spriteLayer[i];
+    if (!pixel.used || pixel.overText != overText || m_polyAtPixel[i] > pixel.polysBehind)
+      continue;
+    uint32_t rgb = pixel.rgb;
+    if (pixel.alpha != 0xFF)
+    {
+      const int amount = pixel.alpha;
+      rgb = 0;
+      for (int shift = 0; shift < 24; shift += 8)
+        rgb |= uint32_t((int((pixel.rgb >> shift) & 0xFF) * amount + int((image[i] >> shift) & 0xFF) * (0x100 - amount)) >> 8) << shift;
+    }
+    image[i] = rgb;
+  }
+}
+
+void CNamcoSystem23Poly::DrawSpritesOverText(uint32_t *image)
+{
+  if (m_spriteROM)
+    MixSprites(image, true);
+}
+
+// The sprite for the GPU: two triangles for each tile. data:
+//   [0] palette base (bits 0-14), over the text layer (16), alpha for every
+//       pen (17), flip x (18), flip y (19)
+//   [1] tile
+//   [2] fog (0-7), alpha (8-15: FF = none), alpha pen (16-23), fade factor
+//       (24-31: FF = none)
+//   [3] its place in the drawing order: the corners (in
+//       NamcoSystem23GPUList::corners) of the polygons behind it
+void CNamcoSystem23Poly::EmitGPUSprite(const Sprite &s)
+{
+  NamcoSystem23GPUSpriteVertex g;
+  g.clip[0] = float(s.clip[0]);
+  g.clip[1] = float(s.clip[1]);
+  g.clip[2] = float(s.clip[2]);
+  g.clip[3] = float(s.clip[3]);
+  g.data[0] = s.palBase | (s.overText ? 1u << 16 : 0) | (s.alphaEnabled ? 1u << 17 : 0);
+  g.data[2] = uint32_t(s.fog) | (uint32_t(s.alpha) << 8) | (uint32_t(m_c404[0x10] & 0xFF) << 16)
+            | (uint32_t(s.fade ? 0xFF - (m_c404[0x19] & 0xFF) : 0xFF) << 24);
+  g.data[3] = 0;
+  for (int i = 0; i < s.polysBehind; i++)
+    g.data[3] += uint32_t(m_order[i]->vertexCount);
+
+  for (int n = 0; n < s.rows * s.cols; n++)
+  {
+    g.data[1] = uint32_t(SpriteTile(s, n));
+    const float x = float(s.x + (n % s.cols) * s.sizeX);
+    const float y = float(s.y + (n / s.cols) * s.sizeY);
+    static const int corners[6][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 0 }, { 1, 1 }, { 0, 1 } };
+    for (const auto &corner : corners)
+    {
+      g.x = x + float(corner[0] * s.width);
+      g.y = y + float(corner[1] * s.height);
+      g.u = float(corner[0] * 32);
+      g.v = float(corner[1] * 32);
+      m_gpu->sprites.push_back(g);
+    }
+  }
 }
 
 
@@ -1546,6 +1930,10 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_directBufPos);
   file->Write(m_directBufOpen);
   file->Write(m_directBufNonEmpty);
+  file->Write(m_spriteMode);
+  file->Write(m_spriteTarget);
+  if (m_spriteROM)
+    file->Write(m_spriteData.data(), uint32_t(m_spriteData.size() * 2));
   file->Write(m_entryCount);
   if (m_entryCount)
     file->Write(m_entries.data(), uint32_t(sizeof(RenderEntry) * size_t(m_entryCount)));
@@ -1581,6 +1969,10 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_directBufPos);
   file->Read(m_directBufOpen);
   file->Read(m_directBufNonEmpty);
+  file->Read(m_spriteMode);
+  file->Read(m_spriteTarget);
+  if (m_spriteROM)
+    file->Read(m_spriteData.data(), uint32_t(m_spriteData.size() * 2));
   file->Read(m_entryCount);
   m_entryCount = std::clamp(m_entryCount, 0, int(MAX_ENTRIES));
   if (m_entryCount)

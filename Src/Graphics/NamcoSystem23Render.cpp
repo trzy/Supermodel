@@ -110,7 +110,9 @@ flat out uvec2 fsCorners;
 
 void main(void)
 {
-  gl_Position = vec4((inPos.x / 320.0 - 1.0) * xMap.x + xMap.y, 1.0 - inPos.y / 240.0, 0.0, 1.0);
+  // the depth: its place in the drawing order, for System 22.5's sprites
+  float place = 1.0 - float(inCorners.x + 1u) / 1048576.0;
+  gl_Position = vec4((inPos.x / 320.0 - 1.0) * xMap.x + xMap.y, 1.0 - inPos.y / 240.0, place * 2.0 - 1.0, 1.0);
   fsBase = inBase;
   fsClip = inClip;
   fsData = inData;
@@ -272,11 +274,94 @@ void main(void)
 }
 )glsl";
 
+/*
+ * System 22.5's sprites (see CNamcoSystem23Poly::EmitGPUSprite). They come with
+ * the top one first. Each takes the pixels it covers, seen or not, so that none
+ * after it shows there (the stencil test), and shows where the polygon already
+ * drawn is behind it (the depth test).
+ */
+static const char s_spriteVertexShader[] = R"glsl(
+#version 410 core
+
+layout(location = 0) in vec2  inPos;      // native x, y (y down)
+layout(location = 1) in vec2  inTexel;
+layout(location = 2) in vec4  inClip;     // x1, y1, x2, y2 (native; x2, y2 out)
+layout(location = 3) in uvec4 inData;
+
+uniform vec2 xMap;   // as the polygons'
+
+out vec2 fsTexel;
+flat out vec4  fsClip;
+flat out uvec4 fsData;
+
+void main(void)
+{
+  // between the last polygon behind it and the next
+  float place = 1.0 - (float(inData.w) + 0.5) / 1048576.0;
+  gl_Position = vec4((inPos.x / 320.0 - 1.0) * xMap.x + xMap.y, 1.0 - inPos.y / 240.0, place * 2.0 - 1.0, 1.0);
+  fsTexel = inTexel;
+  fsClip = inClip;
+  fsData = inData;
+}
+)glsl";
+
+static const char s_spriteFragmentShader[] = R"glsl(
+#version 410 core
+
+uniform usampler2D tiles;     // 4096 bytes a row
+uniform usampler2D pens;      // 256 a row: 0xRRGGBB
+uniform vec4 area;            // the frame buffer's x, y, width, height of the 640 x 480 picture
+uniform ivec3 fogColor;
+uniform ivec3 fadeColor;
+uniform uint overText;        // the sprites to draw: under (0) or over (1) the text layer
+
+in vec2 fsTexel;
+flat in vec4  fsClip;
+flat in uvec4 fsData;
+
+out vec4 fragColor;
+
+void main(void)
+{
+  vec2 n = (gl_FragCoord.xy - area.xy) * vec2(640.0, 480.0) / area.zw;
+  n.y = 480.0 - n.y;
+  if (n.x < fsClip.x || n.x >= fsClip.z || n.y < fsClip.y || n.y >= fsClip.w)
+    discard;
+
+  ivec2 texel = clamp(ivec2(fsTexel), ivec2(0), ivec2(31));
+  uint index = (fsData.y << 10) | uint(texel.y << 5) | uint(texel.x);
+  uint pen = texelFetch(tiles, ivec2(int(index & 4095u), int(index >> 12)), 0).r;
+  if (pen == 0xFFu)
+    discard;
+
+  uint penIndex = (fsData.x & 0x7FFFu) | pen;
+  uint rgb = texelFetch(pens, ivec2(int(penIndex & 0xFFu), int(penIndex >> 8)), 0).r;
+  ivec3 c = ivec3(int((rgb >> 16) & 0xFFu), int((rgb >> 8) & 0xFFu), int(rgb & 0xFFu));
+
+  int fog = int(fsData.z & 0xFFu);
+  if (fog != 0)
+    c = (c * (0xFF - fog) + fogColor * (fog + 1)) >> 8;
+  int fade = int(fsData.z >> 24);
+  if (fade != 0xFF)
+    c = (c * fade + fadeColor * (0x100 - fade)) >> 8;
+
+  int alpha = int((fsData.z >> 8) & 0xFFu);
+  float a = 1.0;
+  if (alpha != 0xFF && ((fsData.x & (1u << 17)) != 0u || pen >= ((fsData.z >> 16) & 0xFFu)))
+    a = float(alpha) / 256.0;
+
+  // (one of the other kind only takes its pixels)
+  if (((fsData.x >> 16) & 1u) != overText)
+    a = 0.0;
+  fragColor = vec4(vec3(c) / 255.0, a);
+}
+)glsl";
+
 void CNamcoSystem23Render::BeginDraw(bool wide)
 {
   m_wideX = wide ? 0 : int(m_xOffset);
   m_wideW = wide ? int(m_totalXPixels) : int(m_xPixels);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_aaTarget);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_target);
   m_scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
   glGetIntegerv(GL_SCISSOR_BOX, m_scissorBox);
   glDisable(GL_SCISSOR_TEST);
@@ -286,6 +371,8 @@ void CNamcoSystem23Render::BeginDraw(bool wide)
   glDepthMask(GL_FALSE);
   glViewport(0, 0, m_totalXPixels, m_totalYPixels);
   glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+  glClearDepth(1.0);
+  glClearStencil(0);
   glClear(GL_COLOR_BUFFER_BIT);
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
 }
@@ -301,6 +388,14 @@ void CNamcoSystem23Render::EndDraw()
     glReadPixels(m_wideX, m_yOffset, dumpW, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
     Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), dumpW, m_yPixels, true);
     m_dumpFile.clear();
+  }
+
+  if (m_target != m_aaTarget)
+  {
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, m_target);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_aaTarget);
+    glBlitFramebuffer(0, 0, m_totalXPixels, m_totalYPixels, 0, 0, m_totalXPixels, m_totalYPixels, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_aaTarget);
   }
 
   // Leave the state as the OSD layer expects it
@@ -345,6 +440,7 @@ void CNamcoSystem23Render::DrawFrame(const uint32_t *image)
 {
   if (!m_ready)
     return;
+  m_target = m_aaTarget;
   BeginDraw(false);
   if (image)
     DrawImage(image, false);
@@ -360,6 +456,8 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     m_gpuTried = true;
     m_gpuReady = InitGPU();
   }
+  const bool sprites = frame.spriteROM && m_gpuReady && InitSprites(frame);
+  m_target = sprites ? m_sceneFBO : m_aaTarget;
   BeginDraw(m_wideScreen && m_gpuReady);
   if (!m_gpuReady)
   {
@@ -372,6 +470,13 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
   glScissor(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
   glClearColor(float((frame.bgColor >> 16) & 0xFF) / 255.0f, float((frame.bgColor >> 8) & 0xFF) / 255.0f, float(frame.bgColor & 0xFF) / 255.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
+  if (sprites)
+  {
+    glDepthMask(GL_TRUE);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_ALWAYS);
+  }
 
   // the board's memory: the ROMs once, the pens and the stencil each frame
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
@@ -453,12 +558,72 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     glBindTexture(GL_TEXTURE_2D, 0);
   }
 
+  glDisable(GL_DEPTH_TEST);
+  glDepthMask(GL_FALSE);
+
+  if (sprites)
+    DrawSprites(*frame.polygons, false);
   // the text layer
   if (frame.textLayer)
     DrawImage(frame.textLayer, true);
+  if (sprites)
+    DrawSprites(*frame.polygons, true);
   if (frame.gamma)
     ApplyGamma(frame.gamma);
   EndDraw();
+}
+
+void CNamcoSystem23Render::DrawSprites(const NamcoSystem23GPUList &list, bool overText)
+{
+  if (list.sprites.empty())
+    return;
+
+  glActiveTexture(GL_TEXTURE0 + UNIT_TEXTILE);
+  glBindTexture(GL_TEXTURE_2D, m_spriteTiles);
+  glActiveTexture(GL_TEXTURE0 + UNIT_PENS);
+  glBindTexture(GL_TEXTURE_2D, m_pens);
+  if (!overText)
+  {
+    glBindBuffer(GL_ARRAY_BUFFER, m_spriteVBO);
+    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(list.sprites.size() * sizeof(NamcoSystem23GPUSpriteVertex)), list.sprites.data(), GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+  }
+
+  glStencilMask(0xFF);
+  glClear(GL_STENCIL_BUFFER_BIT);
+  glEnable(GL_STENCIL_TEST);
+  glStencilFunc(GL_EQUAL, 0, 0xFF);
+  glStencilOp(GL_KEEP, GL_INCR, GL_INCR);
+  glEnable(GL_DEPTH_TEST);
+  glDepthFunc(GL_LESS);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+  m_spriteShader.EnableShader();
+  glUniform1i(m_spriteShader.uniformLocMap["tiles"], UNIT_TEXTILE);
+  glUniform1i(m_spriteShader.uniformLocMap["pens"], UNIT_PENS);
+  glUniform4f(m_spriteShader.uniformLocMap["area"], float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
+  auto setColor = [this](const char *name, uint32_t rgb)
+  {
+    glUniform3i(m_spriteShader.uniformLocMap[name], GLint((rgb >> 16) & 0xFF), GLint((rgb >> 8) & 0xFF), GLint(rgb & 0xFF));
+  };
+  setColor("fogColor", list.fogColor);
+  setColor("fadeColor", list.fadeColor);
+  glUniform1ui(m_spriteShader.uniformLocMap["overText"], overText ? 1 : 0);
+  glUniform2f(m_spriteShader.uniformLocMap["xMap"], 1.0f, 0.0f);   // (they stay in the 4:3 area)
+  glBindVertexArray(m_spriteVAO);
+  glDrawArrays(GL_TRIANGLES, 0, GLsizei(list.sprites.size()));
+  glBindVertexArray(0);
+  m_spriteShader.DisableShader();
+
+  glDisable(GL_STENCIL_TEST);
+  glDisable(GL_DEPTH_TEST);
+  glDepthFunc(GL_LESS);
+  for (int unit : { UNIT_TEXTILE, UNIT_PENS })
+  {
+    glActiveTexture(GL_TEXTURE0 + unit);
+    glBindTexture(GL_TEXTURE_2D, 0);
+  }
 }
 
 // The C404 maps the mixed picture (the 3D, the text and the background)
@@ -528,6 +693,77 @@ void CNamcoSystem23Render::ApplyGamma(const uint16_t *gamma)
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, 0);
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
+}
+
+bool CNamcoSystem23Render::InitSprites(const GPUFrame &frame)
+{
+  if (m_spritesTried)
+    return m_spritesReady;
+  m_spritesTried = true;
+
+  if (!m_spriteShader.LoadShaders(s_spriteVertexShader, s_spriteFragmentShader))
+  {
+    ErrorLog("Namco System 23 renderer: unable to compile the sprite shaders.");
+    return false;
+  }
+  m_spriteShader.GetUniformLocationMap("tiles");
+  m_spriteShader.GetUniformLocationMap("pens");
+  m_spriteShader.GetUniformLocationMap("area");
+  m_spriteShader.GetUniformLocationMap("overText");
+  m_spriteShader.GetUniformLocationMap("xMap");
+  m_spriteShader.GetUniformLocationMap("fogColor");
+  m_spriteShader.GetUniformLocationMap("fadeColor");
+
+  glActiveTexture(GL_TEXTURE0);
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  glGenTextures(1, &m_spriteTiles);
+  glBindTexture(GL_TEXTURE_2D, m_spriteTiles);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, 4096, GLsizei(frame.spriteROMSize / 4096), 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, frame.spriteROM);
+
+  glGenTextures(1, &m_sceneColor);
+  glBindTexture(GL_TEXTURE_2D, m_sceneColor);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  glBindTexture(GL_TEXTURE_2D, 0);
+
+  glGenRenderbuffers(1, &m_sceneDepth);
+  glBindRenderbuffer(GL_RENDERBUFFER, m_sceneDepth);
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels));
+  glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+  glGenFramebuffers(1, &m_sceneFBO);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sceneColor, 0);
+  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_sceneDepth);
+  const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (!complete)
+  {
+    ErrorLog("Namco System 23 renderer: unable to make the sprites' frame buffer.");
+    return false;
+  }
+
+  glGenVertexArrays(1, &m_spriteVAO);
+  glGenBuffers(1, &m_spriteVBO);
+  glBindVertexArray(m_spriteVAO);
+  glBindBuffer(GL_ARRAY_BUFFER, m_spriteVBO);
+  const GLsizei stride = sizeof(NamcoSystem23GPUSpriteVertex);
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUSpriteVertex, x)));
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUSpriteVertex, u)));
+  glEnableVertexAttribArray(2);
+  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUSpriteVertex, clip)));
+  glEnableVertexAttribArray(3);
+  glVertexAttribIPointer(3, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUSpriteVertex, data)));
+  glBindVertexArray(0);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  m_spritesReady = true;
+  return true;
 }
 
 bool CNamcoSystem23Render::InitGPU()
@@ -621,9 +857,17 @@ CNamcoSystem23Render::~CNamcoSystem23Render()
 {
   if (m_texture)
     glDeleteTextures(1, &m_texture);
-  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_corners, m_gammaTable, m_gammaCopy })
+  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_corners, m_gammaTable, m_gammaCopy, m_spriteTiles, m_sceneColor })
     if (tex)
       glDeleteTextures(1, &tex);
+  if (m_sceneFBO)
+    glDeleteFramebuffers(1, &m_sceneFBO);
+  if (m_sceneDepth)
+    glDeleteRenderbuffers(1, &m_sceneDepth);
+  if (m_spriteVBO)
+    glDeleteBuffers(1, &m_spriteVBO);
+  if (m_spriteVAO)
+    glDeleteVertexArrays(1, &m_spriteVAO);
   if (m_polyVBO)
     glDeleteBuffers(1, &m_polyVBO);
   if (m_polyVAO)

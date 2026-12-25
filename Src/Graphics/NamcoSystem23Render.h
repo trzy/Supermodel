@@ -66,6 +66,8 @@ public:
     size_t textileSize = 0;
     const std::vector<uint32_t> *tilemap = nullptr;   // CNamcoSystem23Poly::GPUTilemap (doesn't change)
     uint32_t tileIdMask = 0;
+    const uint8_t *spriteROM = nullptr;       // System 22.5's sprite tiles (don't change), or none
+    size_t spriteROMSize = 0;
     const uint16_t *gamma = nullptr;          // the C404's gamma RAM: red, green, blue, 0x100 each (the low byte)
   };
 
@@ -109,6 +111,8 @@ private:
   void EndDraw();
   void DrawImage(const uint32_t *image, bool blend);
   void ApplyGamma(const uint16_t *gamma);
+  bool InitSprites(const GPUFrame &frame);
+  void DrawSprites(const NamcoSystem23GPUList &list, bool overText);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
@@ -139,6 +143,16 @@ private:
   const std::vector<uint32_t> *m_tilemapSource = nullptr;
   size_t m_textileSize = 0;
   std::vector<float> m_cornerRows;
+
+  // System 22.5's sprites: the program, its vertices, the tiles (4096 bytes a
+  // row). The picture is drawn in a frame buffer of its own then, with a depth
+  // buffer for the polygons' places in the drawing order (the nearer, the
+  // later) and a stencil buffer for the pixels the sprites have taken
+  bool m_spritesTried = false, m_spritesReady = false;
+  GLSLShader m_spriteShader;
+  GLuint m_spriteVAO = 0, m_spriteVBO = 0, m_spriteTiles = 0;
+  GLuint m_sceneFBO = 0, m_sceneColor = 0, m_sceneDepth = 0;
+  GLuint m_target = 0;                    // the frame buffer drawn in: that one or m_aaTarget
 
   // The C404's gamma, last: the picture copied to a texture and drawn back
   // through the table (256 x 1, RGB)

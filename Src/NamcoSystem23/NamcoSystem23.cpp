@@ -46,6 +46,19 @@
  *   0E800000-0E800003  sub CPU serial (status, data)
  *   0FC00000-0FFFFFFF  program ROM (the boot vector 0xBFC00000 is in it)
  *
+ * System 22.5 (the Gorgon, 1997; Final Furlong) is the board before it. It has
+ * the same CPUs, C417 and C435, but Super System 22's sprites and fog, and no
+ * C412 or C421. Its own part of the map:
+ *   0100005C           C435: bit 0, what its word port takes: sprites or commands
+ *   06080000-0608000F  the fog's registers; 06080200-060803FF its tables
+ *   06108000-061087FF  C404; 06110000-0613FFFF palette
+ *   06300000-06300003  the C404's sprite attributes: index, data
+ *   06400000-0641FFFF  text layer; 06420000 its registers
+ *   08000000-087FFFFF  data ROM
+ *   0C000000-0C00FFFF  backup RAM
+ *   0F000000-0F000003  sub CPU serial
+ *   0F200000-0F203FFF  C422 RAM; 0F300000-0F30000F its registers
+ *
  * The interrupts (MAME's System 23 numbers): vblank IP2, the C361 or the sub
  * CPU IP3, the C435 IP4, the C422 IP5, the sub CPU serial IP7.
  */
@@ -183,6 +196,11 @@ void CNamcoSystem23::Write32Slow(uint32_t addr, uint32_t data)
       SetCause(IRQ_C361, false);
       return;
     }
+    if (m_gorgon)
+    {
+      m_poly.SetSpriteMode((data & 1) != 0);
+      return;
+    }
     break;
   default:
     break;
@@ -256,6 +274,13 @@ uint16_t CNamcoSystem23::Read16(uint32_t addr)
       return 0;
     }
     addr -= 0x10000000;
+  }
+  if (m_gorgon)
+  {
+    uint16_t data;
+    if (GorgonRead16(addr, data))
+      return data;
+    addr = GorgonToSystem23(addr);
   }
   // C417
   if ((addr & ~0xFu) == 0x02000000)
@@ -390,6 +415,12 @@ void CNamcoSystem23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
       return;
     }
     addr -= 0x10000000;
+  }
+  if (m_gorgon)
+  {
+    if (GorgonWrite16(addr, data, mask))
+      return;
+    addr = GorgonToSystem23(addr);
   }
   // C417
   if ((addr & ~0xFu) == 0x02000000)
@@ -562,6 +593,85 @@ bool CNamcoSystem23::Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask)
   if ((addr & ~3u) == 0x1F000000)                 // the ACIA
     return true;
   if (addr >= 0x1F800000)                         // program ROM
+    return true;
+  return false;
+}
+
+// System 22.5: where System 23 has the same thing. An address System 23 has no
+// match for comes out past the end of its map, so that nothing answers.
+uint32_t CNamcoSystem23::GorgonToSystem23(uint32_t addr)
+{
+  struct Range
+  {
+    uint32_t start;
+    uint32_t size;
+    uint32_t system23;
+  };
+  static const Range ranges[] =
+  {
+    { 0x06108000, 0x800,  0x06A08000 },    // C404
+    { 0x06420000, 0x10,   0x06820000 },    // C361
+    { 0x0F000000, 0x4,    0x0E800000 },    // sub CPU serial
+    { 0x0F200000, 0x4000, 0x06200000 },    // C422 RAM
+    { 0x0F300000, 0x10,   0x06400000 }     // C422
+  };
+  for (const Range &r : ranges)
+    if (addr - r.start < r.size)
+      return r.system23 + (addr - r.start);
+
+  // the C417, the sub CPU's control, the CTL and the program ROM don't move
+  if (addr < 0x06000000 || (addr >= 0x0D000000 && addr < 0x0E000000) || addr >= 0x0FC00000)
+    return addr;
+  return addr | 0x40000000;
+}
+
+bool CNamcoSystem23::GorgonRead16(uint32_t addr, uint16_t &data)
+{
+  if (addr >= 0x06080000 && addr < 0x06080010)
+  {
+    data = m_czAttr[(addr & 0xF) >> 1];
+    return true;
+  }
+  if (addr >= 0x06080200 && addr < 0x06080400)
+  {
+    data = m_czRAM[m_czAttr[5] & 3][(addr & 0x1FF) >> 1];
+    return true;
+  }
+  return false;
+}
+
+bool CNamcoSystem23::GorgonWrite16(uint32_t addr, uint16_t data, uint16_t mask)
+{
+  auto combine = [data, mask](uint16_t &dest)
+  {
+    dest = uint16_t((dest & ~mask) | (data & mask));
+  };
+
+  if (addr >= 0x06080000 && addr < 0x06080010)
+  {
+    combine(m_czAttr[(addr & 0xF) >> 1]);
+    return true;
+  }
+  if (addr >= 0x06080200 && addr < 0x06080400)
+  {
+    // a write goes to every table that isn't protected
+    for (int bank = 0; bank < 4; bank++)
+      if (!((m_czAttr[4] >> (bank * 4)) & 1))
+        combine(m_czRAM[bank][(addr & 0x1FF) >> 1]);
+    return true;
+  }
+  if (addr == 0x06300000)
+  {
+    m_spriteAttrIndex = data >> 1;
+    return true;
+  }
+  if (addr == 0x06300002)
+  {
+    m_spriteAttr[(m_spriteAttrIndex >> 2) % CNamcoSystem23Poly::MAX_SPRITES][m_spriteAttrIndex & 3] = data;
+    m_spriteAttrIndex++;
+    return true;
+  }
+  if (addr >= 0x06000000 && addr < 0x06000004)   // (written once at power on; not known what it does)
     return true;
   return false;
 }
@@ -967,16 +1077,27 @@ void CNamcoSystem23::RunLine(int line)
   // The sub CPU: its IRQ1 is asserted at the start of each of lines 0-71 and
   // released 32 pixels in (MAME's subcpu_scanline_on/off timers)
   static const double subStatesPerLine = double(SUB_CLOCK) / FRAME_HZ / TOTAL_LINES;
-  const double first = subStatesPerLine * 32.0 / 814.0;
-  if (line < 72)
+  if (m_gorgon)
   {
-    m_sub.SetIRQ(1, true);
-    m_subPort8 &= ~0x02;
+    // (System 22.5: it is the vblank)
+    const bool vblank = line >= VISIBLE_LINES;
+    m_sub.SetIRQ(1, vblank);
+    m_subPort8 = uint8_t(vblank ? (m_subPort8 & ~0x02) : (m_subPort8 | 0x02));
+    RunSub(subStatesPerLine);
   }
-  RunSub(first);
-  m_sub.SetIRQ(1, false);
-  m_subPort8 |= 0x02;
-  RunSub(subStatesPerLine - first);
+  else
+  {
+    const double first = subStatesPerLine * 32.0 / 814.0;
+    if (line < 72)
+    {
+      m_sub.SetIRQ(1, true);
+      m_subPort8 &= ~0x02;
+    }
+    RunSub(first);
+    m_sub.SetIRQ(1, false);
+    m_subPort8 |= 0x02;
+    RunSub(subStatesPerLine - first);
+  }
 
   // the TSS-I/O board
   if (m_ioPresent)
@@ -1039,6 +1160,18 @@ void CNamcoSystem23::UpdateInputs()
     const unsigned pedal = m_inputs->accelerator ? std::min(unsigned(m_inputs->accelerator->value), 255u) : 0;
     m_pedalCount += kPedalCountsPerFrame * pedal / 255.0;
     in.rotary[0] = uint8_t(int64_t(m_pedalCount));
+  }
+  else if (m_gorgon)
+  {
+    // Final Furlong: the horse rocks (the whole of ADC channel 0) and its head
+    // turns (the middle of channel 1, left at the high end); a whip button on
+    // each side of the head, left on player 1's button 1 and right on Start 2
+    const int rock = std::clamp(int(m_inputs->analogJoyY->value), 0, 255);
+    const int head = std::clamp(int(m_inputs->analogJoyX->value), 0, 255);
+    in.analog[0] = uint16_t((rock << 2) | (rock >> 6));
+    in.analog[1] = uint16_t(0x2C0 - head * (0x2C0 - 0x140) / 255);
+    in.start1 = sw(m_inputs->analogJoyTrigger1);
+    in.start2 = sw(m_inputs->analogJoyTrigger2);
   }
   else if (!(m_game.inputs & Game::INPUT_GUN1))
   {
@@ -1111,6 +1244,8 @@ void CNamcoSystem23::UpdateInputs()
       else if (name == "coin2") in.coin2 = true;
       else if (name == "start") in.start = true;
       else if (name == "brake") in.brakeL = in.brakeR = true;
+      else if (sscanf(name.c_str(), "rock=%u", &gx) == 1 && gx) in.analog[0] = uint16_t(512 + 500 * std::sin(6.2832 * double(m_frameNumber) / gx));   // (gx: frames a swing)
+      else if (sscanf(name.c_str(), "head=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
       else if (sscanf(name.c_str(), "steer=%u", &gx) == 1) in.analog[6] = uint16_t(std::min(gx, 255u) << 2);
       else if (sscanf(name.c_str(), "pedal=%u", &gx) == 1) { m_pedalCount += kPedalCountsPerFrame * std::min(gx, 255u) / 255.0; in.rotary[0] = uint8_t(int64_t(m_pedalCount)); }
       else if (name.rfind("gun=", 0) == 0) { in.gunX = uint16_t(gx); in.gunY = uint16_t(gy); }
@@ -1294,8 +1429,13 @@ void CNamcoSystem23::MakeImage()
     m_pens[n] = uint32_t((BEByte(m_paletteRAM, 2 * n + 1) << 16) | (BEByte(m_paletteRAM, 0x10000 + 2 * n + 1) << 8) | BEByte(m_paletteRAM, 0x20000 + 2 * n + 1));
 
   // 3D (on the GPU, its triangles and the stencil as it is now)
-  const uint16_t *fogTable = &m_c412PCZ[(m_c412Control & 4) ? 0x100 : 0];
-  m_poly.SetFog((m_c412Flags & 1) ? fogTable : nullptr);
+  if (m_gorgon)
+    m_poly.SetFogBanks(m_czRAM, m_czAttr);
+  else
+  {
+    const uint16_t *fogTable = &m_c412PCZ[(m_c412Control & 4) ? 0x100 : 0];
+    m_poly.SetFog((m_c412Flags & 1) ? fogTable : nullptr);
+  }
   if (gpu)
   {
     m_poly.SetWideExtension(m_render ? int(std::ceil(m_render->WideExtension())) : 0);
@@ -1365,6 +1505,9 @@ void CNamcoSystem23::MakeImage()
       }
     }
   }
+
+  if (!gpu)
+    m_poly.DrawSpritesOverText(m_image.data());
 
   // The C404's gamma RAM (06A08200-06A087FF), last, over everything (MAME's
   // screen update; see CNamcoSystem23Render::ApplyGamma, which does it on the GPU)
@@ -1442,6 +1585,8 @@ void CNamcoSystem23::RenderFrame(void)
       frame.tilemap = &m_poly.GPUTilemap();
       frame.tileIdMask = m_poly.TileIdMask();
       frame.gamma = &m_c404[0x100];
+      frame.spriteROM = m_spriteROM.data();
+      frame.spriteROMSize = m_spriteROM.size();
       m_render->DrawFrame(frame);
     }
     if (m_superAA)
@@ -1472,6 +1617,10 @@ void CNamcoSystem23::Reset(void)
   m_c435DMASize = 0;
   m_c435DMAPos = 0;
   m_c435DMAEnd = 0;
+  memset(m_spriteAttr, 0, sizeof(m_spriteAttr));
+  m_spriteAttrIndex = 0;
+  memset(m_czAttr, 0, sizeof(m_czAttr));
+  memset(m_czRAM, 0, sizeof(m_czRAM));
   m_link.Reset();
   m_subRunning = false;
   m_sub.Reset();
@@ -1544,6 +1693,10 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_c412Control);
   SaveState->Write(m_c412Flags);
   SaveState->Write(m_reelCount);
+  SaveState->Write(m_spriteAttr);
+  SaveState->Write(m_spriteAttrIndex);
+  SaveState->Write(m_czAttr);
+  SaveState->Write(m_czRAM);
   SaveState->Write(m_c435DMAAddr);
   SaveState->Write(m_c435DMASize);
   SaveState->Write(m_c435DMAPos);
@@ -1610,6 +1763,10 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_c412Control);
   SaveState->Read(m_c412Flags);
   SaveState->Read(m_reelCount);
+  SaveState->Read(m_spriteAttr);
+  SaveState->Read(m_spriteAttrIndex);
+  SaveState->Read(m_czAttr);
+  SaveState->Read(m_czRAM);
   SaveState->Read(m_c435DMAAddr);
   SaveState->Read(m_c435DMASize);
   SaveState->Read(m_c435DMAPos);
@@ -1701,7 +1858,8 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
       || !load("textile", m_textureROM, 0x2000000, true, 0xFF)
       || !load("textilemapl", m_tilemapLROM, 0x400000, true)
       || !load("textilemaph", m_tilemapHROM, 0x200000, true)
-      || !load("pointrom", point, 0x2000000, true))
+      || !load("pointrom", point, 0x2000000, true)
+      || (m_gorgon && !load("sprites", m_spriteROM, 0x1000000, true, 0xFF)))
     return false;
   // (the texture tilemap's size sets the tile ids' mask, as in MAME)
   if (const size_t n = rom_set.GetROM("textilemapl").size; n && n < m_tilemapLROM.size())
@@ -1709,12 +1867,12 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   // The JVS I/O board: the gun games' TSS-I/O, Downhill Bikers' ASCA-3 (MAME's
   // namco_asca3: the bike's handlebar and pedal), 500 GP's and
   // Angler King's FCA-1 (at the packet level, needing no ROM), else an ASCA-3A (MAME's
-  // namco_asca3a, Panic Park's)
+  // namco_asca3a, Panic Park's; Final Furlong's ASCA-1 has fewer inputs)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
   m_asca3 = m_game.name == "downhill" || m_game.parent == "downhill";
   m_fcaPresent = !tssio && !m_asca3 && (m_game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_FISHING)) != 0;
   // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
-  const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : "asca3a";
+  const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : m_gorgon ? "asca1" : "asca3a";
   m_jvsLog = getenv("SUPERMODEL_NAMCOSYSTEM23_JVSLOG") != nullptr;
   if (m_fcaPresent)
     m_fca.Init(&m_ioHost);
@@ -1729,6 +1887,8 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
         ErrorLog("Namco System 23: the TSS-I/O board's program (tssioprog.ic3 in namco_tssio.zip) is missing. There will be no controls.");
       else if (m_asca3)
         ErrorLog("Namco System 23: the ASCA-3 I/O board's program (asc3_io-c.ic14 in namco_asca3.zip) is missing. There will be no controls.");
+      else if (m_gorgon)
+        ErrorLog("Namco System 22.5: the ASCA-1 I/O board's program (asc1_io-a.ic13 in namco_asca1.zip) is missing. There will be no controls.");
       else
         ErrorLog("Namco System 23: the ASCA-3A I/O board's program (asca-3a.ic14 in namco_asca3a.zip) is missing. There will be no controls.");
     }
@@ -1737,7 +1897,7 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
       m_ioPresent = true;
       if (const char *n = getenv("SUPERMODEL_NAMCOSYSTEM23_IOREGS"))
         m_io.Chip().m_logRegs = atoi(n);
-      m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
+      m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : m_gorgon ? CNamcoTSSIO::Board::ASCA1 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
     }
   }
   // The link: the C422, System 22's C139 (the same buffer and registers; the
@@ -1746,7 +1906,7 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   // as a cabinet with no link cable.
   m_linkRight = m_config["NamcoSystem23LinkRight"].ValueAsDefault<bool>(false);
   if (m_server)
-    m_link.Init(m_server, LinkTypes::System23Link, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
+    m_link.Init(m_server, m_gorgon ? LinkTypes::System225Link : LinkTypes::System23Link, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
                 m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   // A default NVRAM (MAME's "nvram" region: its memory as is, 32-bit
   // little-endian words)
@@ -1780,7 +1940,9 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_game = game;
   m_evo2 = game.stepping == Game::Stepping::NAMCOSYSTEM23_EVO2;
   m_gmen = game.name == "gunwars" || game.parent == "gunwars";
-  m_mainClock = m_evo2 ? 16934400 * 2 * 6 : MAIN_CLOCK;   // (MAME: Crisis Zone's BUSCLOCK * 6)
+  m_gorgon = game.stepping == Game::Stepping::NAMCOSYSTEM22_5;
+  // (MAME: Crisis Zone's BUSCLOCK * 6, System 22.5's * 4)
+  m_mainClock = m_evo2 ? 16934400 * 2 * 6 : m_gorgon ? 16934400 * 2 * 4 : MAIN_CLOCK;
   if (!LoadROMs(rom_set))
     return Result::FAIL;
 
@@ -1808,13 +1970,23 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_main.SetAddrMask(m_evo2 ? 0x1FFFFFFF : 0x0FFFFFFF);
   m_main.MapFast(0x00000000, 0x1000000, m_mainRAM.data(), true);
   m_main.MapFast(up + 0x04400000, 0x10000, m_sharedRAM.data(), true);
-  m_main.MapFast(up + 0x06000000, 0x10000, m_nvram.data(), true);
-  m_main.MapFast(up + 0x06800000, 0x20000, m_textRAM.data(), true);
-  m_main.MapFast(up + 0x06A10000, 0x30000, m_paletteRAM.data(), true);
-  m_main.MapFast(up + 0x08000000, 0x1000000, m_dataROM.data(), false);
-  m_main.MapFast(up + 0x09000000, 0x1000000, m_dataROM.data(), false);
-  m_main.MapFast(up + 0x0A000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
-  m_main.MapFast(up + 0x0B000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
+  if (m_gorgon)
+  {
+    m_main.MapFast(0x06110000, 0x30000, m_paletteRAM.data(), true);
+    m_main.MapFast(0x06400000, 0x20000, m_textRAM.data(), true);
+    m_main.MapFast(0x08000000, 0x800000, m_dataROM.data(), false);
+    m_main.MapFast(0x0C000000, 0x10000, m_nvram.data(), true);
+  }
+  else
+  {
+    m_main.MapFast(up + 0x06000000, 0x10000, m_nvram.data(), true);
+    m_main.MapFast(up + 0x06800000, 0x20000, m_textRAM.data(), true);
+    m_main.MapFast(up + 0x06A10000, 0x30000, m_paletteRAM.data(), true);
+    m_main.MapFast(up + 0x08000000, 0x1000000, m_dataROM.data(), false);
+    m_main.MapFast(up + 0x09000000, 0x1000000, m_dataROM.data(), false);
+    m_main.MapFast(up + 0x0A000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
+    m_main.MapFast(up + 0x0B000000, 0x1000000, m_dataROM.data() + 0x1000000 / 4, false);
+  }
   if (m_evo2)
     m_main.MapFast(0x1F800000, 0x800000, m_programROM.data(), false);
   else
@@ -1832,6 +2004,8 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_poly.Init(&m_polyHost, m_pointROM.data(), m_pointROM.size(), m_textureROM.data(), m_textureROM.size(),
               m_tilemapLROM.data(), m_tilemapLROM.size(), m_tilemapHROM.data(), m_tilemapHROM.size(),
               m_c412SRAM.data(), m_c404);
+  if (m_gorgon)
+    m_poly.InitSprites(m_spriteROM.data(), m_spriteROM.size(), &m_spriteAttr[0][0]);
 
   ClearNVRAM();
   Reset();

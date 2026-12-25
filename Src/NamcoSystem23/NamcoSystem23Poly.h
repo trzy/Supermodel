@@ -51,9 +51,20 @@ struct NamcoSystem23GPUVertex
   uint32_t corners[2];  // the polygon's first corner in NamcoSystem23GPUList::corners, and how many
 };
 
+// System 22.5's sprites, a quad for each 32 x 32 tile
+struct NamcoSystem23GPUSpriteVertex
+{
+  float x, y;           // native screen position
+  float u, v;           // in the tile, 0 to 32
+  float clip[4];        // x1, y1, x2, y2 (native; x2, y2 not in it)
+  uint32_t data[4];     // see CNamcoSystem23Poly::EmitGPUSprite
+};
+
 struct NamcoSystem23GPUList
 {
   std::vector<NamcoSystem23GPUVertex> vertices;   // triangles
+  std::vector<NamcoSystem23GPUSpriteVertex> sprites;   // triangles, the sprite on top first
+  uint32_t fadeColor = 0;                    // 0xRRGGBB, the sprites' (a polygon has its own)
   uint32_t fogColor = 0;                     // 0xRRGGBB
   std::vector<float> corners;                // 8 a corner: x, y, 0, 0, then 1/z and (u, v, intensity) - base, over z (Vertex::p)
 };
@@ -99,7 +110,19 @@ public:
 
   // The fog of the frame about to be drawn: the C412's table in use (256
   // distances), or nullptr for none
-  void SetFog(const uint16_t *distances) { m_fogDistances = distances; }
+  void SetFog(const uint16_t *distances);
+
+  // System 22.5: Super System 22's fog. There are four tables, and four types
+  // of polygon that each choose one in the registers
+  void SetFogBanks(const uint16_t banks[4][0x100], const uint16_t registers[8]);
+
+  // System 22.5's sprites. Their list is in the C435, written through its word
+  // port in sprite mode; attributes: four words each, in the C404
+  void InitSprites(const uint8_t *rom, size_t romSize, const uint16_t *attributes);
+  void SetSpriteMode(bool on);              // 0100005C
+  // (the software renderer) after the text layer: the sprites that go over it
+  void DrawSpritesOverText(uint32_t *image);
+  static constexpr int MAX_SPRITES = 0x280;
 
   // Wide screen (the GPU renderer): viewports at the screen's left and right
   // edges reach this many native pixels further (CNamcoSystem23Render::WideExtension)
@@ -176,6 +199,24 @@ private:
     Vertex pv[MAX_CORNERS];
   };
 
+  struct Sprite
+  {
+    int x, y;                 // the first tile's corner
+    int sizeX, sizeY;         // a tile's, negative if flipped
+    int width, height;        // the same as drawn
+    int rows, cols;
+    bool flipX, flipY;
+    int tile;
+    int link;                 // 0xFF: the tiles follow on, else from the link table
+    uint32_t palBase;
+    uint8_t fog, alpha;       // alpha: 0xFF opaque
+    bool alphaEnabled;        // for every pen, not just the last ones (from the C404's alpha pen up)
+    bool fade;
+    bool overText;
+    int clip[4];              // x1, y1, x2, y2 (x2, y2 not in it)
+    int polysBehind;          // how many of the frame's polygons are farther
+  };
+
   // C435
   int16_t *GetMatrix(uint16_t id);
   int32_t *GetVector(uint16_t id);
@@ -183,6 +224,7 @@ private:
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
   static float SortDepth(const Vertex *pv, int n, uint32_t header);
+  void SetPlace(Poly &p, int layer, int key) const;
   static float FarthestDepth(const Vertex *pv, int n);
   bool ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth);
   void MatrixMatrixMul();
@@ -205,13 +247,22 @@ private:
   static int Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
   ClipWindow WideWindow(const ClipWindow &w, int vpOffsetX) const;
   void FillCommon(RenderData &rd, const RenderEntry &re);
-  void MakeFogTable();
+  uint8_t Fog(int type, int distance) const { return m_fogOn[type] ? m_fogTable[type][distance] : uint8_t(0); }
   void RenderModel(const RenderEntry &re);
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
   void EmitGPU(const Poly &p);
   void DrawPolygon(const Poly &p);
   void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
+  // the sprites
+  uint16_t SpriteWord(unsigned n) const { return m_spriteData[(2 * n) & 0xFFFF]; }
+  void ReadSprites();
+  int SpriteTile(const Sprite &s, int n) const;
+  void DrawSpriteLayer();
+  void DrawSprite(const Sprite &s);
+  void MixSprites(uint32_t *image, bool overText);
+  void EmitGPUSprite(const Sprite &s);
+  static bool DrawnBefore(const Poly &l, const Poly &r);
   bool StencilLookup(uint32_t x, uint32_t y) const;
 
   INamcoSystem23PolyHost *m_host = nullptr;
@@ -221,8 +272,9 @@ private:
   size_t m_texSize = 0;
   const uint16_t *m_c412SRAM = nullptr;
   const uint16_t *m_c404 = nullptr;
-  const uint16_t *m_fogDistances = nullptr;   // see SetFog()
-  uint8_t m_fogTable[0x2000] = {};            // from m_fogDistances: the fog at each distance
+  // The fog at each distance, for the four types of polygon (System 23: only 0)
+  uint8_t m_fogTable[4][0x2000] = {};
+  bool m_fogOn[4] = {};
   std::vector<uint32_t> m_tileDecoded;
   std::vector<uint8_t> m_tileAttr;
   std::vector<uint32_t> m_gpuTilemap;
@@ -249,6 +301,26 @@ private:
   int m_directBufPos = 0;
   bool m_directBufOpen = false;
   bool m_directBufNonEmpty = false;
+
+  // System 22.5's sprites
+  const uint8_t *m_spriteROM = nullptr;
+  size_t m_spriteTiles = 0;
+  const uint16_t *m_spriteAttr = nullptr;
+  std::vector<uint16_t> m_spriteData;   // the list, in the C435
+  bool m_spriteMode = false;            // the C435's words are for the list
+  uint16_t m_spriteTarget = 0;          // where they go in it
+  std::vector<Sprite> m_sprites;        // this frame's
+  // the sprite layer of the software renderer, a pixel each
+  struct SpritePixel
+  {
+    uint32_t rgb;
+    uint8_t alpha;                      // 0xFF opaque
+    bool used, overText;
+    int polysBehind;
+  };
+  std::vector<SpritePixel> m_spriteLayer;
+  std::vector<int> m_polyAtPixel;       // the polygon seen at each pixel: its place in the drawing order, from 1 (0: none)
+  int m_drawing = 0;                    // the one being drawn
 
   // the render list (being made) and the polygons
   std::vector<RenderEntry> m_entries;   // the list being built

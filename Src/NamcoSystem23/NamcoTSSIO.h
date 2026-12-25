@@ -22,12 +22,13 @@
  * NamcoTSSIO.h
  *
  * Namco's C78 JVS I/O boards: an H8/3334 (the C78) running the board's own
- * program, with switches, lamps and analog inputs. Two of them:
+ * program, with switches, lamps and analog inputs. Two kinds:
  *   - the TSS-I/O (Time Crisis II; tssioprog.ic3): a light gun's position
  *     counters, the pedal;
- *   - the ASCA-3A (Panic Park; asca-3a.ic14) and the ASCA-3 (Downhill Bikers;
+ *   - the ASCA-1 (Final Furlong; asc1_io-a.ic13), the ASCA-3A (Panic Park;
+ *     asca-3a.ic14) and the ASCA-3 (Downhill Bikers;
  *     asc3_io-c.ic14): switches, the analog inputs
- *     (the H8's ADC), the outputs, two rotary encoders.
+ *     (the H8's ADC), the outputs, two rotary encoders (not the ASCA-1's).
  * After MAME's bus/jvs/namcoio.cpp (namco_c78_jvs_io, namco_tss_io,
  * namco_asca_1 and namco_asca_3; BSD-3-Clause).
  *
@@ -56,7 +57,7 @@ class CNamcoTSSIO
 public:
   static constexpr int CLOCK = 14745600;
 
-  enum class Board { TSSIO, ASCA3A, ASCA3 };
+  enum class Board { TSSIO, ASCA1, ASCA3A, ASCA3 };
 
   struct SInputs
   {

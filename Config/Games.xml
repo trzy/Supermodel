@@ -15047,6 +15047,62 @@
       </region>
     </roms>
   </game>
+  <game name="finfurl">
+    <identity>
+      <title>Final Furlong</title>
+      <version>World, FF2 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>22.5</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ff2vera.ic2" crc32="0xE10F9DFA" size="0x200000" />
+        <file offset="1" name="ff2vera.ic1" crc32="0x5A90FFBF" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="ff2vera.ic3" crc32="0xAB681078" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="ff2mtah.3j" crc32="0x161003CD" size="0x400000" />
+        <file offset="1" name="ff2mtal.1j" crc32="0xED1A5BF2" size="0x400000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="ff2cgll.8b" crc32="0x8E6C34EB" size="0x400000" />
+        <file offset="0x400000" name="ff2cglm.7b" crc32="0x406F321B" size="0x400000" />
+        <file offset="0x800000" name="ff2cgum.6b" crc32="0xB808BE59" size="0x400000" />
+        <file offset="0xC00000" name="ff2cguu.5b" crc32="0x595DEEE4" size="0x400000" />
+      </region>
+      <region name="sprites" stride="1" chunk_size="1">
+        <file offset="0" name="ff2sprll.12t" crc32="0x1B305A13" size="0x400000" />
+        <file offset="0x400000" name="ff2sprlm.11p" crc32="0x421A8FBF" size="0x400000" />
+        <file offset="0x800000" name="ff2sprum.10p" crc32="0xCB53C03E" size="0x400000" />
+        <file offset="0xC00000" name="ff2spruu.9p" crc32="0xC134B0DE" size="0x400000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="ff2ccrl.11a" crc32="0xF1F9E77C" size="0x200000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="ff2ccrh.11b" crc32="0x71228C61" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="ff2pt0h.9l" crc32="0x344CE7A5" size="0x400000" />
+        <file offset="2" name="ff2pt0l.9j" crc32="0x7EEDA441" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="ff2wavel.2s" crc32="0x6235C605" size="0x800000" />
+        <file offset="0x800000" name="ff2waveh.3s" crc32="0x2A59492A" size="0x800000" />
+      </region>
+    </roms>
+  </game>
   <game name="500gp">
     <identity>
       <title>500 GP</title>
