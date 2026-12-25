@@ -156,7 +156,9 @@ private:
     int type;
     uint16_t absolutePriority, tx, ty, modelBlendFactor, lightPower, lightAmbient;
     bool bit13;       // the model command's bit 13 (not a mirror: see RenderCommand)
-    bool scroll;      // the model command's bit 9: tx and ty are in use
+    bool oneTexel;    // the model command's bit 10: all in the texel at tx, ty
+    bool ownPalette;  // the model command's bit 11, clear: else it's drawn in palette
+    uint8_t palette;
     uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
     uint8_t screenFadeR, screenFadeG, screenFadeB, screenFadeFactor, fadeFlags;
     int16_t vpOffsetX, vpOffsetY;
@@ -193,8 +195,7 @@ private:
   {
     RenderData rd;
     int vertexCount;
-    int layer;        // within one priority, drawn by layer (7 first), then by zkey
-    int zkey;
+    int zkey;         // its place in the drawing order (see PlaceKey)
     int index;
     Vertex pv[MAX_CORNERS];
   };
@@ -224,7 +225,7 @@ private:
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
   static float SortDepth(const Vertex *pv, int n, uint32_t header);
-  void SetPlace(Poly &p, int layer, int key) const;
+  int PlaceKey(int layer, int key) const;
   static float FarthestDepth(const Vertex *pv, int n);
   bool ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth);
   void MatrixMatrixMul();
@@ -288,7 +289,7 @@ private:
   int16_t m_spm[9] = {};
   int32_t m_spv[3] = {};
   int32_t m_lightVector[3] = {};
-  uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_lightPower = 0, m_lightAmbient = 0;
+  uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_palette = 0, m_lightPower = 0, m_lightAmbient = 0;
   int16_t m_vpOffsetX = 0, m_vpOffsetY = 0;
   uint8_t m_vpLayer = 0;
   int m_wideExtension = 0;     // see SetWideExtension()

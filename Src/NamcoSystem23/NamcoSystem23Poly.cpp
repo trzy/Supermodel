@@ -111,7 +111,7 @@ void CNamcoSystem23Poly::Reset()
   memset(m_vectors, 0, sizeof(m_vectors));
   memset(m_lightVector, 0, sizeof(m_lightVector));
   m_scaling = 0x4000;
-  m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_lightPower = m_lightAmbient = 0;
+  m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_palette = m_lightPower = m_lightAmbient = 0;
   m_vpOffsetX = m_vpOffsetY = 0;
   m_vpLayer = 0;
   m_depthOffset = 0;
@@ -231,6 +231,7 @@ void CNamcoSystem23Poly::PIOWrite(uint16_t data)
     case 0x0300: m_ty = m_buffer[1]; break;
     case 0x0400: if ((h & 0xFF) == 1) m_scaling = m_buffer[1]; break;
     case 0x0500: m_modelBlendFactor = m_buffer[1]; break;
+    case 0x0600: m_palette = m_buffer[1]; break;
     case 0x0700: m_lightPower = m_buffer[1]; break;
     case 0x0800: m_lightAmbient = m_buffer[1]; break;
     case 0x0F00: StateSet(); break;
@@ -501,8 +502,8 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
     const uint16_t ox = uint16_t(raw & 0xFFF), oy = uint16_t((raw >> 12) & 0xFFF);
     m_vpOffsetX = int16_t(int16_t(ox << 4) >> 4);
     m_vpOffsetY = int16_t(-(int16_t(oy << 4) >> 4));
-    // Word 3's low bits: the layer of what follows, drawn over the higher
-    // layers whatever the depths. Panic Park's attract puts the 3D lettering
+    // Word 3's low bits: the layer of what follows, added to its priority
+    // (see PlaceKey). Panic Park's attract puts the 3D lettering
     // ("THE 2 PLAYER GAME IS FULL OF LAUGHS") in layer 0 and the world and
     // the runners in 7: on the board the letters pass in front of them. TC2
     // has only 0x0020. MAME reads only the offsets here.
@@ -560,7 +561,7 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
   RenderEntry *re = NewEntry(MODEL);
   if (!re)
     return;
-  const bool scroll = (m_buffer[0] >> 9) & 1;
+  const bool scroll = (m_buffer[0] >> 9) & 1;   // bit 9: tx and ty are added to u and v
   // Bit 13 is kept but does nothing. MAME takes it for a horizontal mirror
   // (x negated after the transform), but the one place seen to set it, Panic
   // Park's game-select roulette, comes out wrong that way: the tiles' text
@@ -580,9 +581,20 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
   re->model.scaling = ((m_buffer[0] >> 7) & 1) ? float(int16_t(m_scaling) / 16384.0) : 1.0f;
   re->model.transpose = (m_buffer[0] >> 6) & 1;
   re->modelBlendFactor = m_modelBlendFactor;
-  re->scroll = scroll;
-  re->tx = scroll ? m_tx : 0;
-  re->ty = scroll ? m_ty : 0;
+  // The model drawn other than its data says (MAME ignores both, and 4.6):
+  // - Bit 11: all in the palette set by command 4.6. Race On! paints its cars
+  //   this way, each of the five models in its driver's colours; its player's
+  //   is red with flames on a real board.
+  // - Bit 10: all in one texel, the one at (tx, ty) of the first sheet. Downhill
+  //   Bikers sets both for its ranking's names: the letters' own u and v trace
+  //   them over a square of noise. With tx 2 to 6 by the row, ty 1544 (a ramp,
+  //   pen 0x80 + u) and palette 0, whose pens 0x82 to 0x86 the game cycles
+  //   through green, yellow and red, a board draws each row in one colour.
+  re->oneTexel = (m_buffer[0] >> 10) & 1;
+  re->ownPalette = !((m_buffer[0] >> 11) & 1);
+  re->palette = uint8_t(m_palette & 0x7F);
+  re->tx = (scroll || re->oneTexel) ? m_tx : 0;
+  re->ty = (scroll || re->oneTexel) ? m_ty : 0;
   memcpy(re->model.lightVector, m_lightVector, sizeof(m_lightVector));
   memcpy(re->model.m, GetMatrix(m_buffer[(size - 1) & 0xFF]), sizeof(re->model.m));
   memcpy(re->model.v, GetVector(m_buffer[size & 0xFF]), sizeof(re->model.v));
@@ -786,11 +798,6 @@ namespace
   constexpr int kMaxDepth = (1 << kDepthBits) - 1;
   constexpr float kDepthScale = 16384.f;   // view-space z to depth units
 
-  int Priority(int key)
-  {
-    return key >> kDepthBits;
-  }
-
   bool HasAbsoluteDepth(uint32_t depthWord)
   {
     return (depthWord >> 21) & 1;
@@ -828,7 +835,7 @@ namespace
     }
     if (clampDepth)
       depth = std::clamp(depth, 0, kMaxDepth);
-    return depth | (priority << kDepthBits);
+    return depth + (priority << kDepthBits);   // (an immediate polygon's depth can be below 0)
   }
 }
 
@@ -874,33 +881,31 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 }
 
 /*
- * A polygon's place in the drawing order.
+ * A polygon's place in the drawing order: its layer (the viewport's, or a direct
+ * polygon's own) and its priority added together, over its depth; the highest
+ * are drawn first. Seen on boards:
+ * - Race On!'s photo demo: a backdrop (layer 0, priority 13), then the figures
+ *   (2, 10) and the titles (4, 7) in front of it.
+ * - Downhill Bikers' controls pages: the race video (0, 8 and 9) in front of the
+ *   frame's pieces (4, 6), and those in front of the handlebar (4, 7), which
+ *   shows only through the hole in them.
+ * - Panic Park's lettering (0, 6) passes in front of its runners (7, 6), and
+ *   500 GP's bars (7, 7) are in front of the scene (7, 10).
  *
- * System 22.5's key is System 22's: 24 bits, 3 of priority and 21 of depth, and
- * no layer. Two things follow, both seen on a board in Final Furlong:
- * - The priority wraps. The parts of the island in its opening add 7, 6 and 4
- *   to priority 6, which makes them 5, 4 and 2: each nearer than the sea (6).
- *   MAME lets the sum go past 7, and the sea covers the island.
+ * System 22.5 has only System 22's 24 bits: 3 for the sum, which wraps, and 21
+ * of depth. Two things follow, both seen in Final Furlong:
+ * - The parts of the island in its opening add 7, 6 and 4 to priority 6, which
+ *   is the same as -1, -2 and -4: each is nearer than the sea. MAME lets the sum
+ *   go past 7, and the sea covers the island.
  * - A direct polygon's two words are its key. The pictures under STAND and SIT
  *   have FFEFF0 and the green tiles FFF000, so the pictures are just in front,
- *   and both are behind the horses (priority 6). MAME takes the words for a
- *   bias on a depth of 0, which leaves both at 0, and the tiles cover the
- *   pictures.
- *
- * System 23's priority goes past 7 (Time Crisis II's bars are priority 6, in
- * front of a scene at 10 to 12; 500 GP's are at 7, in layer 7, and the scene at
- * 10), and it has the layer.
+ *   and both are behind the horses. MAME takes the words for a bias on a depth
+ *   of 0, which leaves both at 0, and the tiles cover the pictures.
  */
-void CNamcoSystem23Poly::SetPlace(Poly &p, int layer, int key) const
+int CNamcoSystem23Poly::PlaceKey(int layer, int key) const
 {
-  if (m_spriteROM)
-  {
-    p.layer = 0;
-    p.zkey = key & 0xFFFFFF;
-    return;
-  }
-  p.layer = layer;
-  p.zkey = key;
+  key += layer << kDepthBits;
+  return m_spriteROM ? (key & 0xFFFFFF) : key;
 }
 
 // Clips a model's or immediate polygon's n corners (in view space), takes the
@@ -1054,22 +1059,10 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
     const uint32_t h = data[offs++];
     const uint32_t cmode = (type & 0x70000000) >> 28;
     const uint32_t tbase = (((type & 0x0F000000) >> 24) << 12) | (((type >> 31) & 1) << 16);
-    const uint8_t color = uint8_t((h >> 24) & 0x7F);
+    const uint8_t color = re.ownPalette ? uint8_t((h >> 24) & 0x7F) : re.palette;
     const int lmode = (type >> 19) & 3;
     const int ne = (type >> 8) & 15;
     const bool stencil = (h >> 11) & 1;
-    // With the scroll on and bit 6 clear, the polygon has one colour: the
-    // texel at (tx, ty) of the first sheet, through the first palette bank,
-    // whatever its u, v, sheet and palette say. Downhill Bikers draws its
-    // ranking names this way: strokes whose u and v trace the letters over a
-    // square of noise on sheet 1, palette 0x1C (left from the power-on test),
-    // with tx 2 to 6 by the row and ty 1544. Sheet 0's row 1544 is a ramp,
-    // pen 0x80 + u, and the game cycles pens 0x82 to 0x86 of bank 0 through
-    // green, yellow and red while the table is up, so a board draws each row
-    // in one colour. Its controls pages light a button with pen 0x80 (tx 0),
-    // which the game blinks green. Bit 6 is clear on many polygons with no
-    // scroll in 500 GP and Crisis Zone, and they are textured as usual.
-    const bool oneTexel = re.scroll && !(type & 0x40);
     uint32_t polyshift = 0;
     if (type & 0x00001000)
       polyshift = data[offs++];
@@ -1105,8 +1098,8 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
       // Time Crisis II's logo puts the tail of its last S on the corner
       // between a white texel row and a pink one, and a real board draws it
       // white
-      pv[i].p[1] = oneTexel ? float(re.tx) : float(((v1 >> 20) & 0xF00) | ((v2 >> 24) & 0xFF)) + re.tx;
-      pv[i].p[2] = oneTexel ? float(re.ty) : float(((v1 >> 16) & 0xF00) | ((v3 >> 24) & 0xFF)) + re.ty;
+      pv[i].p[1] = re.oneTexel ? float(re.tx) : float(((v1 >> 20) & 0xF00) | ((v2 >> 24) & 0xFF)) + re.tx;
+      pv[i].p[2] = re.oneTexel ? float(re.ty) : float(((v1 >> 16) & 0xF00) | ((v3 >> 24) & 0xFF)) + re.ty;
       pv[i].p[3] = 64;
       static const uint8_t kLightShift[4] = { 24, 16, 8, 0 };
       switch (lmode)
@@ -1179,13 +1172,13 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
     int depth;
     if (ClipAndProject(p, ne, pv, h, re, depth))
     {
-      SetPlace(p, re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, true));
+      p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, true));
       p.index = m_polyCount;
       FillCommon(p.rd, re);
       p.rd.stencil = stencil;
-      p.rd.palBase = oneTexel ? 0 : uint32_t(color) << 8;
+      p.rd.palBase = uint32_t(color) << 8;
       p.rd.shade = true;
-      p.rd.tbase = oneTexel ? 0 : int(tbase);
+      p.rd.tbase = re.oneTexel ? 0 : int(tbase);
       p.rd.cmode = uint8_t(cmode);
       p.rd.alphaEnabled = ((color & 0x7F) != re.polyAlphaColor) || ((type >> 21) & 1);
       p.rd.blend = (h >> 10) & 1;
@@ -1228,7 +1221,7 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
   int depth;
   if (!ClipAndProject(p, ne, pv, h, re, depth))
     return;
-  SetPlace(p, re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, false));
+  p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, false));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = (h >> 11) & 1;
@@ -1289,11 +1282,11 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
   // the banner and the race video in layer 0), and the race's progress bar
   // with 0x0801 while layer 4 is set. MAME masks them off, and the frame
   // pieces covered the banner and the video.
-  // On System 22.5 the two words are the whole key instead (see SetPlace)
+  // On System 22.5 the two words are the whole key instead (see PlaceKey)
   if (m_spriteROM)
-    SetPlace(p, 0, int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF)));
+    p.zkey = int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF));
   else
-    SetPlace(p, (d[1] >> 9) & 7, SortKey(0, polyshift, re.absolutePriority, 0, true));
+    p.zkey = PlaceKey((d[1] >> 9) & 7, SortKey(0, polyshift, re.absolutePriority, 0, true));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = false;
@@ -1546,19 +1539,9 @@ void CNamcoSystem23Poly::EmitGPU(const Poly &p)
   }
 }
 
-// By the layer (the back layer first), then the priority in the key's top
-// bits, then far to near; in the order made when equal. Downhill Bikers'
-// controls pages need the layer first: the race video (priority 8 and 9,
-// layer 0) goes in front of the frame pieces (priority 6, layer 4), and
-// the frame in front of the handlebar (priority 7, layer 4), which shows
-// only through the hole in it, as on the board. Panic Park's lettering
-// (layer 0) passes in front of its runners (layer 7).
+// Far to near by their keys; in the order made when equal
 bool CNamcoSystem23Poly::DrawnBefore(const Poly &l, const Poly &r)
 {
-  if (l.layer != r.layer)
-    return l.layer > r.layer;
-  if (Priority(l.zkey) != Priority(r.zkey))
-    return Priority(l.zkey) > Priority(r.zkey);
   if (l.zkey != r.zkey)
     return l.zkey > r.zkey;
   return l.index < r.index;
@@ -1762,7 +1745,6 @@ void CNamcoSystem23Poly::ReadSprites()
 
     // the polygons behind it come first in the drawing order
     Poly place;
-    place.layer = 0;
     place.zkey = int(uint32_t(attr[0] & 0xFF) << 16 | attr[1]);
     place.index = -1;
     const auto end = m_order.begin() + m_polyCount;
@@ -1919,6 +1901,7 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_modelBlendFactor);
   file->Write(m_lightPower);
   file->Write(m_lightAmbient);
+  file->Write(m_palette);
   file->Write(m_vpOffsetX);
   file->Write(m_vpOffsetY);
   file->Write(m_vpLayer);
@@ -1958,6 +1941,7 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_modelBlendFactor);
   file->Read(m_lightPower);
   file->Read(m_lightAmbient);
+  file->Read(m_palette);
   file->Read(m_vpOffsetX);
   file->Read(m_vpOffsetY);
   file->Read(m_vpLayer);
