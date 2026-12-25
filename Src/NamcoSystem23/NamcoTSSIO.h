@@ -82,6 +82,11 @@ public:
   void JVSToIO(uint8_t data);                 // a byte from the host
   bool Driving() const { return m_rts; }      // the board drives the bus
   bool SenseInitialized() const { return m_senseInit; }
+  void SetDownstream(bool present, bool initialized)   // the next board on the bus: its sense line
+  {
+    m_downstream = present;
+    m_downstreamInit = initialized;
+  }
 
   void SaveState(CBlockFile *file);
   void LoadState(CBlockFile *file);
@@ -118,6 +123,8 @@ private:
   std::vector<uint8_t> m_ram;       // C000-FB7F
   SInputs m_in;
   bool m_rts = false, m_senseInit = false;
+  bool m_downstream = false;
+  bool m_downstreamInit = false;
   uint8_t m_output = 0;
   uint16_t m_ascaOutput = 0;
   uint8_t m_rotaryPrev[2] = { 0, 0 };   // (the ASCAs) the counts at the last read

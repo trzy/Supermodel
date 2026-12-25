@@ -38,6 +38,7 @@
 #include "Sound/C352.h"
 #include "NamcoSystem23/NamcoSystem23Poly.h"
 #include "NamcoSystem23/NamcoTSSIO.h"
+#include "NamcoSystem23/NamcoAMC.h"
 #include "NamcoSystem23/NamcoFCA1.h"
 #include "NamcoSystem23/NamcoGMEN.h"
 #include "NamcoSystem22/NamcoSystem22Link.h"
@@ -163,6 +164,7 @@ private:
     {
       if (b.m_jvsLog) fprintf(stderr, "JVS io->host %02X%s\n", data, (b.m_subPortB & 1) ? " (host driving: lost)" : "");
       if (!(b.m_subPortB & 1)) b.m_sub.SCIReceive(0, data);
+      if (b.m_amcPresent) b.m_amc.JVSToIO(data);
     }
   private:
     CNamcoSystem23 &b;
@@ -170,6 +172,25 @@ private:
   CIOHost m_ioHost{ *this };
   CNamcoTSSIO m_io;
   bool m_ioPresent = false;
+  // The AMC board, after m_io on the bus: every board hears the others
+  class CAMCHost: public INamcoTSSIOHost
+  {
+  public:
+    CAMCHost(CNamcoSystem23 &board): b(board) {}
+    void JVSFromIO(uint8_t data) override
+    {
+      if (b.m_jvsLog) fprintf(stderr, "JVS amc->host %02X%s\n", data, (b.m_subPortB & 1) ? " (host driving: lost)" : "");
+      if (!(b.m_subPortB & 1)) b.m_sub.SCIReceive(0, data);
+      if (b.m_ioPresent) b.m_io.JVSToIO(data);
+    }
+  private:
+    CNamcoSystem23 &b;
+  };
+  CAMCHost m_amcHost{ *this };
+  CNamcoAMC m_amc;
+  std::vector<uint8_t> m_amcROM;
+  bool m_amcPresent = false;
+  double m_amcOwed = 0;
   CNamcoFCA1 m_fca;           // (in place of m_io)
   bool m_fcaPresent = false;
   void UpdateFCA1Inputs();
@@ -232,6 +253,7 @@ private:
   bool m_gorgon = false;                  // System 22.5
   bool m_gmen = false;                    // the game has a GMEN (camera) board: Gunmen Wars, Race On!, Final Furlong 2
   bool m_raceOn = false;
+  bool m_motocross = false;               // Motocross Go!: it has an AMC board too
   bool m_horse = false;                   // the Final Furlongs' controls
   CNamcoGMEN m_gmenBoard;                 // (only Race On! uses it)
   int m_mainClock = MAIN_CLOCK;

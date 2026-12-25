@@ -14992,6 +14992,60 @@
       </region>
     </roms>
   </game>
+  <game name="motoxgo">
+    <identity>
+      <title>Motocross Go!</title>
+      <version>World, MG3 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="analog_joystick" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="mg3vera.ic2" crc32="0x1BF06F00" size="0x200000" />
+        <file offset="1" name="mg3vera.ic1" crc32="0xF5E6E25B" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="mg3vera.ic3" crc32="0x9E3D46A8" size="0x80000" />
+      </region>
+      <region name="amc" stride="1" chunk_size="1">
+        <file offset="0" name="mg1prog0a.3a" crc32="0xB2B5BE8F" size="0x20000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="mg1mtah.2j" crc32="0x845F4768" size="0x800000" />
+        <file offset="1" name="mg1mtal.2h" crc32="0xFDAD0F0A" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="mg1cgll.4m" crc32="0x175DFE34" size="0x800000" />
+        <file offset="0x800000" name="mg1cglm.4k" crc32="0xB3E648E7" size="0x800000" />
+        <file offset="0x1000000" name="mg1cgum.4j" crc32="0x46A77D73" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="mg1ccrl.7f" crc32="0x5372E300" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="mg1ccrh.7e" crc32="0x2E77597D" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="mg1pt0h.7a" crc32="0xC9BA1B47" size="0x400000" />
+        <file offset="2" name="mg1pt0l.7c" crc32="0x3B9E95D3" size="0x400000" />
+        <file offset="0x800000" name="mg1pt1h.5a" crc32="0x8D4F7097" size="0x400000" />
+        <file offset="0x800002" name="mg1pt1l.5c" crc32="0x0DD2F358" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="mg1wavel.2c" crc32="0xF78B1B4D" size="0x800000" />
+        <file offset="0x800000" name="mg1waveh.2a" crc32="0x8CB73877" size="0x800000" />
+      </region>
+    </roms>
+  </game>
   <game name="panicprk">
     <identity>
       <title>Panic Park</title>

@@ -144,6 +144,7 @@ SRC_FILES = \
 	Src/NamcoSystem23/NamcoSystem23Poly.cpp \
 	Src/NamcoSystem23/NamcoFCA1.cpp \
 	Src/NamcoSystem23/NamcoGMEN.cpp \
+	Src/NamcoSystem23/NamcoAMC.cpp \
 	Src/NamcoSystem23/NamcoTSSIO.cpp \
 	Src/CPU/V60/V60.cpp \
 	Src/CPU/V60/V60Disasm.cpp \

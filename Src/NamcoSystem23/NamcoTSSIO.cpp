@@ -152,9 +152,9 @@ uint8_t CNamcoTSSIO::PortRead(int port)
   switch (port)
   {
   case 4:
-    // J6:4, DIP SW2:3/4, no device further down the bus (its sense: none,
-    // not initialized), TR1, J6:10, NC
-    return 0x80 | 0x60 | (0 << 4) | (1 << 3) | 0x04 | 0x02 | 0x01;
+    // J6:4, DIP SW2:3/4, the sense of a device further down the bus (there is
+    // one, not initialized), TR1, J6:10, NC
+    return uint8_t(0x80 | 0x60 | (m_downstream << 4) | (!m_downstreamInit << 3) | 0x04 | 0x02 | 0x01);
   case 5:
     return 0xFF;
   case 6:

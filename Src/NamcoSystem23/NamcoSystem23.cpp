@@ -794,6 +794,8 @@ void CNamcoSystem23::SubSCITransmit(int ch, uint8_t data)
     fprintf(stderr, "JVS host->io %02X%s\n", data, (m_subPortB & 1) ? "" : " (host not driving: lost)");
   if (ch == 0 && m_ioPresent && (m_subPortB & 1))
     m_io.JVSToIO(data);
+  if (ch == 0 && m_amcPresent && (m_subPortB & 1))
+    m_amc.JVSToIO(data);
   if (ch == 0 && m_fcaPresent && (m_subPortB & 1))
     m_fca.JVSToIO(data);
 }
@@ -1119,6 +1121,16 @@ void CNamcoSystem23::RunLine(int line)
     m_ioOwed -= n;
     m_io.Run(n);
   }
+  // the AMC board
+  if (m_amcPresent)
+  {
+    static const double amcCyclesPerLine = double(CNamcoAMC::CLOCK) / FRAME_HZ / TOTAL_LINES;
+    m_amcOwed += amcCyclesPerLine;
+    const int n = int(m_amcOwed);
+    m_amcOwed -= n;
+    m_amc.Run(n);
+    m_io.SetDownstream(true, m_amc.SenseInitialized());
+  }
   // the FCA-1 board, in bit times
   if (m_fcaPresent)
   {
@@ -1193,6 +1205,20 @@ void CNamcoSystem23::UpdateInputs()
     in.analog[0] = uint16_t((wheel << 2) | (wheel >> 6));
     in.analog[1] = pedal(m_inputs->accelerator->value);
     in.analog[2] = pedal(m_inputs->brake->value);
+    in.start1 = sw(m_inputs->viewChange);
+  }
+  else if (m_motocross)
+  {
+    // Motocross Go!: the handlebar, the throttle, the brake lever and the bike's
+    // lean on ADC channels 0 to 3; View Change on player 1's button 2 (Start is
+    // Enter, on button 1). Channel 4, at rest here, is the AMC board's
+    // FREEZE/RELAY signal
+    const int handle = std::clamp(int(m_inputs->steering->value), 0, 255);
+    const int lean = std::clamp(int(m_inputs->analogJoyX->value), 0, 255);
+    in.analog[0] = uint16_t((handle << 2) | (handle >> 6));
+    in.analog[1] = uint16_t(0x200 + std::clamp(int(m_inputs->accelerator->value), 0, 255) * 0x1FF / 255);
+    in.analog[2] = uint16_t(0x200 - std::clamp(int(m_inputs->brake->value), 0, 255) * 0x200 / 255);
+    in.analog[3] = uint16_t((lean << 2) | (lean >> 6));
     in.start1 = sw(m_inputs->viewChange);
   }
   else if (m_gmen && !m_horse)
@@ -1303,6 +1329,7 @@ void CNamcoSystem23::UpdateInputs()
       else if (sscanf(name.c_str(), "wheel=%u", &gx) == 1) in.analog[0] = uint16_t(gx);
       else if (sscanf(name.c_str(), "gas=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
       else if (sscanf(name.c_str(), "brk=%u", &gx) == 1) in.analog[2] = uint16_t(gx);
+      else if (sscanf(name.c_str(), "bank=%u", &gx) == 1) in.analog[3] = uint16_t(gx);
       else if (sscanf(name.c_str(), "head=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
       else if (sscanf(name.c_str(), "steer=%u", &gx) == 1) in.analog[6] = uint16_t(std::min(gx, 255u) << 2);
       else if (sscanf(name.c_str(), "pedal=%u", &gx) == 1) { m_pedalCount += kPedalCountsPerFrame * std::min(gx, 255u) / 255.0; in.rotary[0] = uint8_t(int64_t(m_pedalCount)); }
@@ -1684,11 +1711,17 @@ void CNamcoSystem23::Reset(void)
   m_sub.Reset();
   if (m_ioPresent)
     m_io.Reset();
+  if (m_amcPresent)
+  {
+    m_amc.Reset();
+    m_io.SetDownstream(true, false);
+  }
   if (m_fcaPresent)
     m_fca.Reset();
   m_gmenBoard.Reset();
   m_restFrames = REST_FRAMES;
   m_ioOwed = 0;
+  m_amcOwed = 0;
   m_c352.Reset();
   ResetAudio();
   m_poly.Reset();
@@ -1767,6 +1800,8 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
   m_sub.SaveState(SaveState, "Namco System 23 H8/3002");
   if (m_ioPresent)
     m_io.SaveState(SaveState);
+  if (m_amcPresent)
+    m_amc.SaveState(SaveState);
   if (m_fcaPresent)
     m_fca.SaveState(SaveState);
   if (m_raceOn)
@@ -1840,6 +1875,11 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
   m_sub.LoadState(SaveState, "Namco System 23 H8/3002");
   if (m_ioPresent)
     m_io.LoadState(SaveState);
+  if (m_amcPresent)
+  {
+    m_amc.LoadState(SaveState);
+    m_io.SetDownstream(true, m_amc.SenseInitialized());
+  }
   if (m_fcaPresent)
     m_fca.LoadState(SaveState);
   if (m_raceOn)
@@ -1936,7 +1976,7 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   // namco_asca3a, Panic Park's; Final Furlong's ASCA-1 has fewer inputs)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
   m_asca3 = m_game.name == "downhill" || m_game.parent == "downhill";
-  m_fcaPresent = !tssio && !m_asca3 && !m_gmen && (m_game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_FISHING)) != 0;
+  m_fcaPresent = !tssio && !m_asca3 && !m_gmen && !m_motocross && (m_game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_FISHING)) != 0;
   // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
   // (Gunmen Wars and Race On! have an ASCA-5. Without its program they get the
   // ASCA-3A's: the same hardware, and Namco's own test board for all of these
@@ -1969,6 +2009,12 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
         m_io.Chip().m_logRegs = atoi(n);
       m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : m_gorgon ? CNamcoTSSIO::Board::ASCA1 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
     }
+  }
+  // Motocross Go!'s second I/O board, the AMC
+  if (m_motocross && load("amc", m_amcROM, 0x20000, true))
+  {
+    m_amcPresent = true;
+    m_amc.Init(&m_amcHost, m_amcROM.data(), m_amcROM.size());
   }
   // The link: the C422, System 22's C139 (the same buffer and registers; the
   // games drive it as System 22's do). To the next machine with the network
@@ -2014,6 +2060,7 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
     return game.name == name || game.parent == name;
   };
   m_raceOn = isGame("raceon");
+  m_motocross = isGame("motoxgo");
   m_gmen = m_raceOn || isGame("gunwars") || isGame("finfurl2");
   m_gorgon = game.stepping == Game::Stepping::NAMCOSYSTEM22_5;
   m_horse = m_gorgon || isGame("finfurl2");
