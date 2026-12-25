@@ -85,35 +85,36 @@ void main(void)
 )glsl";
 
 /*
- * The polygons: triangles, corners in native screen coordinates. The
- * fragment shader works out the native pixel it's in for the viewport's clip
- * and does the perspective division itself (the attributes are interpolated
- * linearly, as the software rasterizer's).
+ * The polygons: triangles that cover them, in native screen coordinates. The
+ * fragment shader works out the native position it's at, where the scan line
+ * there crosses the polygon's left and right edges, and the values between
+ * them, and does the perspective division itself (as the software rasterizer;
+ * at a higher resolution than 640x480 there are scan lines in between).
  */
 
 static const char s_polyVertexShader[] = R"glsl(
 #version 410 core
 
 layout(location = 0) in vec2  inPos;      // native x, y (y down)
-layout(location = 1) in vec4  inP;        // 1/z, (u, v, intensity) - base, over z
-layout(location = 2) in vec3  inBase;     // u, v, intensity at the first corner
-layout(location = 3) in vec4  inClip;     // viewport x1, y1, x2, y2 (native; x2, y2 out)
-layout(location = 4) in uvec4 inData;     // colour set up (CNamcoS23Poly::EmitGPU)
+layout(location = 1) in vec3  inBase;     // u, v, intensity at the first corner
+layout(location = 2) in vec4  inClip;     // viewport x1, y1, x2, y2 (native; x2, y2 out)
+layout(location = 3) in uvec4 inData;     // colour set up (CNamcoS23Poly::EmitGPU)
+layout(location = 4) in uvec2 inCorners;  // the polygon's first corner, and how many
 
 uniform vec2 xMap;   // the 4:3 area's x in the viewport drawn: scale, offset (1, 0 without wide screen)
 
-noperspective out vec4 fsP;
 flat out vec3  fsBase;
 flat out vec4  fsClip;
 flat out uvec4 fsData;
+flat out uvec2 fsCorners;
 
 void main(void)
 {
   gl_Position = vec4((inPos.x / 320.0 - 1.0) * xMap.x + xMap.y, 1.0 - inPos.y / 240.0, 0.0, 1.0);
-  fsP = inP;
   fsBase = inBase;
   fsClip = inClip;
   fsData = inData;
+  fsCorners = inCorners;
 }
 )glsl";
 
@@ -124,21 +125,57 @@ uniform usampler2D textile;   // 4096 bytes a row
 uniform usampler2D tilemap;   // 2048 a row: tile address | attributes << 29
 uniform usampler2D pens;      // 256 a row: 0xRRGGBB
 uniform usampler2D stencil;   // 512 a row
+uniform sampler2D  corners;   // 1024 a row, two a corner: (x, y), (1/z, u, v, intensity: - base, over z)
 uniform uint textileSize;
 uniform uint tileIdMask;
 uniform vec4 area;            // the frame buffer's x, y, width, height of the 640 x 480 picture
 uniform bool nativeChecker;   // the half blend's checkerboard: on the native pixels, else on the output's
 
-noperspective in vec4 fsP;
 flat in vec3  fsBase;
 flat in vec4  fsClip;
 flat in uvec4 fsData;
+flat in uvec2 fsCorners;
 
 out vec4 fragColor;
 
 uint Fetch(usampler2D s, uint index, uint shift)
 {
   return texelFetch(s, ivec2(int(index & ((1u << shift) - 1u)), int(index >> shift)), 0).r;
+}
+
+vec4 Corner(uint corner, uint texel)
+{
+  uint index = 2u * (fsCorners.x + corner) + texel;
+  return texelFetch(corners, ivec2(int(index & 1023u), int(index >> 10)), 0);
+}
+
+// The values at the native position n: where its scan line crosses the polygon's
+// left and right edges (linear along each edge), then linear between them
+vec4 SpanValues(vec2 n)
+{
+  float left = 1e30, right = -1e30;
+  vec4 pLeft = vec4(0.0), pRight = vec4(0.0);
+  uint last = fsCorners.y - 1u;
+  vec2 a = Corner(last, 0u).xy;
+  vec4 pa = Corner(last, 1u);
+  for (uint i = 0u; i < fsCorners.y; i++)
+  {
+    vec2 b = Corner(i, 0u).xy;
+    vec4 pb = Corner(i, 1u);
+    if ((a.y <= n.y) != (b.y <= n.y))
+    {
+      float t = (n.y - a.y) / (b.y - a.y);
+      float x = a.x + t * (b.x - a.x);
+      vec4 p = pa + t * (pb - pa);
+      if (x < left) { left = x; pLeft = p; }
+      if (x > right) { right = x; pRight = p; }
+    }
+    a = b;
+    pa = pb;
+  }
+  if (left > right || ((fsData.x & (1u << 29)) != 0u && (n.x < left || n.x >= right)))
+    discard;
+  return (right > left) ? pLeft + clamp((n.x - left) / (right - left), 0.0, 1.0) * (pRight - pLeft) : pLeft;
 }
 
 void main(void)
@@ -149,9 +186,10 @@ void main(void)
   if (n.x < fsClip.x || n.x >= fsClip.z || n.y < fsClip.y || n.y >= fsClip.w)
     discard;
 
-  float ooz = 1.0 / fsP.x;
-  uint tx = uint(int(fsBase.x + fsP.y * ooz));
-  uint ty = uint(int(fsBase.y + fsP.z * ooz));
+  vec4 p = SpanValues(n);
+  float ooz = 1.0 / p.x;
+  uint tx = uint(int(fsBase.x + p.y * ooz));
+  uint ty = uint(int(fsBase.y + p.z * ooz));
   uint d0 = fsData.x;
 
   // the stencil (C412 SRAM): a clear bit is a hole
@@ -194,7 +232,7 @@ void main(void)
   ivec3 c = ivec3(int((rgb >> 16) & 0xFFu), int((rgb >> 8) & 0xFFu), int(rgb & 0xFFu));
 
   // shading (six fractional bits: 0x40 is unity)
-  int shade = clamp(int(fsBase.z + fsP.w * ooz), 0, 255);
+  int shade = clamp(int(fsBase.z + p.w * ooz), 0, 255);
   c = min((c * shade) >> 6, ivec3(255));
 
   // the poly fade
@@ -365,10 +403,18 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
   glBindTexture(GL_TEXTURE_2D, m_tilemap);
 
   // the polygons, in order (blending keeps the order of the primitives)
-  if (frame.vertices && !frame.vertices->empty())
+  if (frame.polygons && !frame.polygons->vertices.empty())
   {
+    const std::vector<NamcoS23GPUVertex> &vertices = frame.polygons->vertices;
+    // (whole rows: the list grows to the end of its last one)
+    m_cornerRows.assign(frame.polygons->corners.begin(), frame.polygons->corners.end());
+    const size_t rows = (m_cornerRows.size() + 4095) / 4096;
+    m_cornerRows.resize(rows * 4096);
+    glActiveTexture(GL_TEXTURE0 + UNIT_CORNERS);
+    glBindTexture(GL_TEXTURE_2D, m_corners);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1024, GLsizei(rows), 0, GL_RGBA, GL_FLOAT, m_cornerRows.data());
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
-    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(frame.vertices->size() * sizeof(NamcoS23GPUVertex)), frame.vertices->data(), GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(vertices.size() * sizeof(NamcoS23GPUVertex)), vertices.data(), GL_STREAM_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -377,6 +423,7 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
     glUniform1i(m_polyShader.GetUniformLocation("tilemap"), UNIT_TILEMAP);
     glUniform1i(m_polyShader.GetUniformLocation("pens"), UNIT_PENS);
     glUniform1i(m_polyShader.GetUniformLocation("stencil"), UNIT_STENCIL);
+    glUniform1i(m_polyShader.GetUniformLocation("corners"), UNIT_CORNERS);
     glUniform1ui(m_polyShader.GetUniformLocation("textileSize"), GLuint(frame.textileSize));
     glUniform1ui(m_polyShader.GetUniformLocation("tileIdMask"), GLuint(frame.tileIdMask));
     glUniform4f(m_polyShader.GetUniformLocation("area"), float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
@@ -387,12 +434,12 @@ void CNamcoS23Render::DrawFrame(const GPUFrame &frame)
     glUniform2f(m_polyShader.GetUniformLocation("xMap"), float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
     glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
     glBindVertexArray(m_polyVAO);
-    glDrawArrays(GL_TRIANGLES, 0, GLsizei(frame.vertices->size()));
+    glDrawArrays(GL_TRIANGLES, 0, GLsizei(vertices.size()));
     glBindVertexArray(0);
     m_polyShader.DisableShader();
     glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
   }
-  for (int unit : { UNIT_TEXTILE, UNIT_TILEMAP, UNIT_PENS, UNIT_STENCIL })
+  for (int unit : { UNIT_TEXTILE, UNIT_TILEMAP, UNIT_PENS, UNIT_STENCIL, UNIT_CORNERS })
   {
     glActiveTexture(GL_TEXTURE0 + unit);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -494,6 +541,7 @@ bool CNamcoS23Render::InitGPU()
   glTexImage2D(GL_TEXTURE_2D, 0, GL_R32UI, 256, 0x8000 / 256, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, nullptr);
   makeTexture(m_stencil);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 512, 0x20000 / 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, nullptr);
+  makeTexture(m_corners);
   glBindTexture(GL_TEXTURE_2D, 0);
 
   glGenVertexArrays(1, &m_polyVAO);
@@ -504,13 +552,13 @@ bool CNamcoS23Render::InitGPU()
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, x)));
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, p)));
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, base)));
   glEnableVertexAttribArray(2);
-  glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, base)));
+  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, clip)));
   glEnableVertexAttribArray(3);
-  glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, clip)));
+  glVertexAttribIPointer(3, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, data)));
   glEnableVertexAttribArray(4);
-  glVertexAttribIPointer(4, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, data)));
+  glVertexAttribIPointer(4, 2, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoS23GPUVertex, corners)));
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   return true;
@@ -549,7 +597,7 @@ CNamcoS23Render::~CNamcoS23Render()
 {
   if (m_texture)
     glDeleteTextures(1, &m_texture);
-  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_gammaTable, m_gammaCopy })
+  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_corners, m_gammaTable, m_gammaCopy })
     if (tex)
       glDeleteTextures(1, &tex);
   if (m_polyVBO)

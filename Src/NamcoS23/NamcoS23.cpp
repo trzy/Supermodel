@@ -1234,7 +1234,7 @@ void CNamcoS23::MakeImage()
   if (gpu)
   {
     m_poly.SetWideExtension(m_render ? int(std::ceil(m_render->WideExtension())) : 0);
-    m_poly.Render(nullptr, m_pens.data(), &m_gpuVertices);
+    m_poly.Render(nullptr, m_pens.data(), &m_gpuList);
     m_gpuStencil = m_c412SRAM;
   }
   else
@@ -1367,7 +1367,7 @@ void CNamcoS23::RenderFrame(void)
     else
     {
       CNamcoS23Render::GPUFrame frame;
-      frame.vertices = &m_gpuVertices;
+      frame.polygons = &m_gpuList;
       frame.bgColor = m_bgColor;
       frame.textLayer = m_textLayer.data();
       frame.pens = m_pens.data();

@@ -23,8 +23,8 @@
  *
  * The Namco System 23 renderer. The GPU draws the polygons at the output
  * resolution, over the background colour: CNamcoS23Poly sorts them (back to
- * front, no depth buffer), clips them and makes them triangles, and the
- * fragment shader does what its software rasterizer does per pixel (texture
+ * front, no depth buffer) and clips them, and the fragment shader does what
+ * its software rasterizer does per pixel (the span along the scan line, texture
  * tiles, stencil, colour modes, shading, the poly fade, the fade, alpha).
  * Then the text layer, drawn by CNamcoS23 at the native resolution (its
  * fade and alpha done), goes over them. Alpha blends in the GPU's arithmetic
@@ -57,7 +57,7 @@ public:
   // A frame for the GPU
   struct GPUFrame
   {
-    const std::vector<NamcoS23GPUVertex> *vertices = nullptr;
+    const NamcoS23GPUList *polygons = nullptr;
     uint32_t bgColor = 0;                     // 0xRRGGBB
     const uint32_t *textLayer = nullptr;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
     const uint32_t *pens = nullptr;           // 0x8000: 0xRRGGBB (the palette)
@@ -128,15 +128,17 @@ private:
 
   // The polygons: the program, its vertices; the board's memory: texture
   // tiles (4096 bytes a row), the decoded tilemap (2048 a row), the pens
-  // (256 a row) and the stencil SRAM (512 a row)
+  // (256 a row) and the stencil SRAM (512 a row); and the polygons' corners
+  // (two texels each, 1024 texels a row)
   bool m_gpuTried = false, m_gpuReady = false;
   GLSLShader m_polyShader;
   GLuint m_polyVAO = 0, m_polyVBO = 0;
-  enum { UNIT_TEXTILE = 1, UNIT_TILEMAP = 2, UNIT_PENS = 3, UNIT_STENCIL = 4 };
-  GLuint m_textile = 0, m_tilemap = 0, m_pens = 0, m_stencil = 0;
+  enum { UNIT_TEXTILE = 1, UNIT_TILEMAP = 2, UNIT_PENS = 3, UNIT_STENCIL = 4, UNIT_CORNERS = 5 };
+  GLuint m_textile = 0, m_tilemap = 0, m_pens = 0, m_stencil = 0, m_corners = 0;
   const uint8_t *m_textileSource = nullptr;   // (uploaded once: the ROMs don't change)
   const std::vector<uint32_t> *m_tilemapSource = nullptr;
   size_t m_textileSize = 0;
+  std::vector<float> m_cornerRows;
 
   // The C404's gamma, last: the picture copied to a texture and drawn back
   // through the table (256 x 1, RGB)

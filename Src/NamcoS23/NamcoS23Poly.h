@@ -38,16 +38,23 @@
 
 class CBlockFile;
 
-// A triangle corner for the GPU renderer (CNamcoS23Render): the polygons,
-// clipped and made triangles, in the order drawn (back to front). The fragment
-// shader does what CNamcoS23Poly::DrawSpan does.
+// The polygons for the GPU renderer (CNamcoS23Render), clipped, in the order
+// drawn (back to front). The triangles only cover each polygon's pixels: the
+// fragment shader finds the values at a pixel from the polygon's corners, as
+// CNamcoS23Poly::DrawPolygon does, then does what DrawSpan does.
 struct NamcoS23GPUVertex
 {
   float x, y;           // native screen position (pixels, y down)
-  float p[4];           // 1/z, and (u, v, intensity) - base, over z (Vertex::p)
   float base[3];        // u, v and intensity at the polygon's first corner
   float clip[4];        // the viewport: x1, y1, x2, y2 (native; x2, y2 not in it)
-  uint32_t data[4];     // the colour set up (CNamcoS23Poly::GPUData)
+  uint32_t data[4];     // the colour set up (CNamcoS23Poly::EmitGPU)
+  uint32_t corners[2];  // the polygon's first corner in NamcoS23GPUList::corners, and how many
+};
+
+struct NamcoS23GPUList
+{
+  std::vector<NamcoS23GPUVertex> vertices;   // triangles
+  std::vector<float> corners;                // 8 a corner: x, y, 0, 0, then 1/z and (u, v, intensity) - base, over z (Vertex::p)
 };
 
 class INamcoS23PolyHost
@@ -82,7 +89,7 @@ public:
   // 0x00RRGGBB), with the palette's colours (pens), then starts a new list.
   // With gpu, makes the triangles for the GPU renderer there instead (image
   // and pens aren't used).
-  void Render(uint32_t *image, const uint32_t *pens, std::vector<NamcoS23GPUVertex> *gpu = nullptr);
+  void Render(uint32_t *image, const uint32_t *pens, NamcoS23GPUList *gpu = nullptr);
 
   // For the GPU renderer: each texture tile id's tile address | attributes
   // << 29 (MAME's decoded tilemap), and the tile id's mask for the v part
@@ -193,7 +200,7 @@ private:
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
   void EmitGPU(const Poly &p);
-  void DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b, const Vertex &c);
+  void DrawPolygon(const Poly &p);
   void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
   bool StencilLookup(uint32_t x, uint32_t y) const;
 
@@ -248,7 +255,7 @@ private:
   // while drawing
   uint32_t *m_image = nullptr;
   const uint32_t *m_pens = nullptr;
-  std::vector<NamcoS23GPUVertex> *m_gpu = nullptr;
+  NamcoS23GPUList *m_gpu = nullptr;
 };
 
 #endif  // INCLUDED_NAMCOS23POLY_H

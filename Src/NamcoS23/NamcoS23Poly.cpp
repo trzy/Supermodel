@@ -1109,57 +1109,55 @@ void CNamcoS23Poly::RenderDirect(const RenderEntry &re)
 {
   const uint16_t *d = re.direct;
   const uint32_t polyshift = (uint32_t(d[1] & 0x1FF) << 12) | (d[0] & 0xFFF);
-  static const int kIndices[2][3] = { { 0, 1, 2 }, { 0, 2, 3 } };
-  for (int t = 0; t < 2 && m_polyCount < MAX_POLYS; t++)
+  if (m_polyCount >= MAX_POLYS)
+    return;
+  Poly &p = m_polys[m_polyCount];
+  p.vertexCount = 4;
+  p.rd.intensityBase = float(d[8] >> 8);
+  p.rd.uBase = p.rd.vBase = 0.f;
+  for (int j = 0; j < 4; j++)
   {
-    Poly &p = m_polys[m_polyCount];
-    p.vertexCount = 3;
-    p.rd.intensityBase = float(d[8 + kIndices[t][0] * 6] >> 8);
-    p.rd.uBase = p.rd.vBase = 0.f;
-    for (int j = 0; j < 3; j++)
+    const uint16_t *src = &d[4 + j * 6];
+    const int mantissa = src[5];
+    int exponent = src[4] & 0x3F;
+    Vertex &v = p.pv[j];
+    if (mantissa)
     {
-      const uint16_t *src = &d[4 + kIndices[t][j] * 6];
-      const int mantissa = src[5];
-      int exponent = src[4] & 0x3F;
-      Vertex &v = p.pv[j];
-      if (mantissa)
+      v.p[0] = float(mantissa);
+      while (exponent < 0x2E)
       {
-        v.p[0] = float(mantissa);
-        while (exponent < 0x2E)
-        {
-          v.p[0] /= 2.0f;
-          exponent++;
-        }
+        v.p[0] /= 2.0f;
+        exponent++;
       }
-      else
-        v.p[0] = 1.f;
-      v.p[1] = float((src[0] >> 4) + 0.5) * v.p[0];
-      v.p[2] = float((src[1] >> 4) + 0.5) * v.p[0];
-      v.p[3] = (float(src[4] >> 8) - p.rd.intensityBase) * v.p[0];
-      v.x = float(int16_t(src[2]) + 320);
-      v.y = float(int16_t(src[3]) + 240);
     }
-    // Depth 0 and no depth offset, as in MAME; only the depth word moves them
-    p.zkey = SortKey(0, polyshift, re.absolutePriority, 0, true);
-    // Bits 9-11 of word 1, above the depth word's: the polygon's own layer,
-    // not the viewport's. Downhill Bikers' controls pages draw the backdrop
-    // with 0x0FFF (layer 7, behind all), the cream frame around the panels
-    // with 0x0800 (layer 4, over the handlebar models in layer 4 and under
-    // the banner and the race video in layer 0), and the race's progress bar
-    // with 0x0801 while layer 4 is set. MAME masks them off, and the frame
-    // pieces covered the banner and the video.
-    p.layer = uint8_t((d[1] >> 9) & 7);
-    p.index = m_polyCount;
-    FillCommon(p.rd, re);
-    p.rd.stencil = false;
-    p.rd.palBase = d[2] & 0x7F00;
-    p.rd.shade = true;
-    p.rd.tbase = ((d[2] & 0x000F) << 12) | (((d[2] >> 7) & 1) << 16);
-    p.rd.cmode = uint8_t((d[2] & 0x0070) >> 4);
-    p.rd.alphaEnabled = ((d[2] >> 8) & 0x7F) != re.polyAlphaColor;
-    p.rd.blend = false;
-    m_polyCount++;
+    else
+      v.p[0] = 1.f;
+    v.p[1] = float((src[0] >> 4) + 0.5) * v.p[0];
+    v.p[2] = float((src[1] >> 4) + 0.5) * v.p[0];
+    v.p[3] = (float(src[4] >> 8) - p.rd.intensityBase) * v.p[0];
+    v.x = float(int16_t(src[2]) + 320);
+    v.y = float(int16_t(src[3]) + 240);
   }
+  // Depth 0 and no depth offset, as in MAME; only the depth word moves them
+  p.zkey = SortKey(0, polyshift, re.absolutePriority, 0, true);
+  // Bits 9-11 of word 1, above the depth word's: the polygon's own layer,
+  // not the viewport's. Downhill Bikers' controls pages draw the backdrop
+  // with 0x0FFF (layer 7, behind all), the cream frame around the panels
+  // with 0x0800 (layer 4, over the handlebar models in layer 4 and under
+  // the banner and the race video in layer 0), and the race's progress bar
+  // with 0x0801 while layer 4 is set. MAME masks them off, and the frame
+  // pieces covered the banner and the video.
+  p.layer = uint8_t((d[1] >> 9) & 7);
+  p.index = m_polyCount;
+  FillCommon(p.rd, re);
+  p.rd.stencil = false;
+  p.rd.palBase = d[2] & 0x7F00;
+  p.rd.shade = true;
+  p.rd.tbase = ((d[2] & 0x000F) << 12) | (((d[2] >> 7) & 1) << 16);
+  p.rd.cmode = uint8_t((d[2] & 0x0070) >> 4);
+  p.rd.alphaEnabled = ((d[2] >> 8) & 0x7F) != re.polyAlphaColor;
+  p.rd.blend = false;
+  m_polyCount++;
 }
 
 
@@ -1273,53 +1271,63 @@ void CNamcoS23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double 
   }
 }
 
-// A triangle with its 4 parameters linear in screen space, sampled at pixel
-// centres; the scissor is the screen. The
-// setup is in double: the vertices are inside the clip window by now, but
-// a sliver's gradients still need the precision.
-void CNamcoS23Poly::DrawTriangle(const Poly &p, const Vertex &a, const Vertex &b, const Vertex &c)
+// Draws the polygon a scan line at a time: on each line, the values where it
+// crosses the polygon's left and right edges (linear along each edge), then
+// linear across the span between them. The board does this: split into
+// triangles instead (as MAME does), a quad that isn't flat in its texture
+// coordinates or shade bends where they meet. In Crisis Zone's attract that
+// folds the ramp beside the hotel's steps and slants the record shop's shelves;
+// in Time Crisis II it puts a hard diagonal band across Christy's sleeve. None
+// of these are on the board.
+void CNamcoS23Poly::DrawPolygon(const Poly &p)
 {
-  const double area = (double(b.x) - a.x) * (double(c.y) - a.y) - (double(c.x) - a.x) * (double(b.y) - a.y);
-  if (!(std::fabs(area) > 1e-9))
-    return;
-  double dpdx[4], dpdy[4];
-  for (int k = 0; k < 4; k++)
+  const int n = p.vertexCount;
+  double top = p.pv[0].y, bottom = p.pv[0].y;
+  for (int i = 1; i < n; i++)
   {
-    const double db = double(b.p[k]) - a.p[k], dc = double(c.p[k]) - a.p[k];
-    dpdx[k] = (db * (double(c.y) - a.y) - dc * (double(b.y) - a.y)) / area;
-    dpdy[k] = (dc * (double(b.x) - a.x) - db * (double(c.x) - a.x)) / area;
+    top = std::min(top, double(p.pv[i].y));
+    bottom = std::max(bottom, double(p.pv[i].y));
   }
-  const Vertex *v[3] = { &a, &b, &c };
-  std::sort(v, v + 3, [](const Vertex *l, const Vertex *r) { return l->y < r->y; });
-  const int yStart = std::max(0, int(std::ceil(v[0]->y - 0.5f)));
-  const int yEnd = std::min(HEIGHT, int(std::ceil(v[2]->y - 0.5f)));
+  const int yStart = int(std::ceil(std::max(top - 0.5, 0.0)));
+  const int yEnd = int(std::ceil(std::min(bottom - 0.5, double(HEIGHT))));
   for (int y = yStart; y < yEnd; y++)
   {
     const double yc = y + 0.5;
-    // the long edge, and the short one this line crosses
-    const double tl = (yc - v[0]->y) / (double(v[2]->y) - v[0]->y);
-    const double xl = v[0]->x + tl * (double(v[2]->x) - v[0]->x);
-    double xs;
-    if (yc < v[1]->y)
-      xs = v[0]->x + (yc - v[0]->y) / (double(v[1]->y) - v[0]->y) * (double(v[1]->x) - v[0]->x);
-    else
-      xs = v[1]->x + (yc - v[1]->y) / (double(v[2]->y) - v[1]->y) * (double(v[2]->x) - v[1]->x);
-    const double x0 = std::min(xl, xs), x1 = std::max(xl, xs);
-    int ix0 = int(std::ceil(x0 - 0.5)), ix1 = int(std::ceil(x1 - 0.5));
-    ix0 = std::max(ix0, 0);
-    ix1 = std::min(ix1, WIDTH);
-    if (ix0 >= ix1)
+    double x[2] = { 1e30, -1e30 };   // left, right
+    double v[2][4] = {};
+    for (int i = 0; i < n; i++)
+    {
+      const Vertex &a = p.pv[i], &b = p.pv[(i + 1) % n];
+      if ((a.y <= yc) == (b.y <= yc))
+        continue;
+      const double t = (yc - a.y) / (double(b.y) - a.y);
+      const double xc = a.x + t * (double(b.x) - a.x);
+      for (int side = 0; side < 2; side++)
+        if (side ? xc > x[1] : xc < x[0])
+        {
+          x[side] = xc;
+          for (int k = 0; k < 4; k++)
+            v[side][k] = a.p[k] + t * (double(b.p[k]) - a.p[k]);
+        }
+    }
+    if (!(x[1] > x[0]))
       continue;
-    double pStart[4];
+    const int x0 = int(std::ceil(std::max(x[0] - 0.5, 0.0))), x1 = int(std::ceil(std::min(x[1] - 0.5, double(WIDTH))));
+    if (x0 >= x1)
+      continue;
+    double dpdx[4], start[4];
     for (int k = 0; k < 4; k++)
-      pStart[k] = a.p[k] + dpdx[k] * (ix0 + 0.5 - a.x) + dpdy[k] * (yc - a.y);
-    DrawSpan(p, y, ix0, ix1, pStart, dpdx);
+    {
+      dpdx[k] = (v[1][k] - v[0][k]) / (x[1] - x[0]);
+      start[k] = v[0][k] + dpdx[k] * (x0 + 0.5 - x[0]);
+    }
+    DrawSpan(p, y, x0, x1, start, dpdx);
   }
 }
 
-// The polygon as a fan of triangles for the GPU. data:
+// The polygon for the GPU: its corners, and the triangles that cover it. data:
 //   [0] palette base (bits 0-14), cmode (16-18), tbase >> 12 (20-24), stencil
-//       (25), poly fade (26), alpha enabled (27), blend (28)
+//       (25), poly fade (26), alpha enabled (27), blend (28), not convex (29)
 //   [1] poly fade red, green, blue (0-23), alpha pen (24-31)
 //   [2] fade factor (0-7: FF = none), fade red, green, blue (8-31)
 //   [3] alpha (0-7: FF = none)
@@ -1340,29 +1348,56 @@ void CNamcoS23Poly::EmitGPU(const Poly &p)
   g.data[1] = uint32_t(rd.polyR & 0xFF) | (uint32_t(rd.polyG & 0xFF) << 8) | (uint32_t(rd.polyB & 0xFF) << 16) | (uint32_t(rd.alphaPen) << 24);
   g.data[2] = uint32_t(rd.fadeFactor & 0xFF) | (uint32_t(rd.fadeR & 0xFF) << 8) | (uint32_t(rd.fadeG & 0xFF) << 16) | (uint32_t(rd.fadeB & 0xFF) << 24);
   g.data[3] = uint32_t(rd.alpha & 0xFF);
-  auto put = [&](const Vertex &c)
+  const int n = p.vertexCount;
+  g.corners[0] = uint32_t(m_gpu->corners.size() / 8);
+  g.corners[1] = uint32_t(n);
+  bool left = false, right = false;   // the ways it turns, corner to corner
+  float x0 = p.pv[0].x, x1 = x0, y0 = p.pv[0].y, y1 = y0;
+  for (int i = 0; i < n; i++)
   {
-    g.x = c.x;
-    g.y = c.y;
-    for (int k = 0; k < 4; k++)
-      g.p[k] = c.p[k];
-    m_gpu->push_back(g);
+    const Vertex &a = p.pv[i], &b = p.pv[(i + 1) % n], &c = p.pv[(i + 2) % n];
+    m_gpu->corners.insert(m_gpu->corners.end(), { a.x, a.y, 0.f, 0.f, a.p[0], a.p[1], a.p[2], a.p[3] });
+    const double turn = (double(b.x) - a.x) * (double(c.y) - b.y) - (double(b.y) - a.y) * (double(c.x) - b.x);
+    left |= turn < 0;
+    right |= turn > 0;
+    x0 = std::min(x0, a.x);
+    x1 = std::max(x1, a.x);
+    y0 = std::min(y0, a.y);
+    y1 = std::max(y1, a.y);
+  }
+  auto put = [&](float x, float y)
+  {
+    g.x = x;
+    g.y = y;
+    m_gpu->vertices.push_back(g);
   };
-  for (int i = 1; i + 1 < p.vertexCount; i++)
+  if (left && right)
   {
-    put(p.pv[0]);
-    put(p.pv[i]);
-    put(p.pv[i + 1]);
+    // Not convex on the screen (a quad bent in space): the rectangle around
+    // it, and the shader leaves out what's beyond the spans
+    g.data[0] |= 1u << 29;
+    put(x0, y0); put(x1, y0); put(x1, y1);
+    put(x0, y0); put(x1, y1); put(x0, y1);
+    return;
+  }
+  for (int i = 1; i + 1 < n; i++)
+  {
+    put(p.pv[0].x, p.pv[0].y);
+    put(p.pv[i].x, p.pv[i].y);
+    put(p.pv[i + 1].x, p.pv[i + 1].y);
   }
 }
 
-void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<NamcoS23GPUVertex> *gpu)
+void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoS23GPUList *gpu)
 {
   m_image = image;
   m_pens = pens;
   m_gpu = gpu;
   if (gpu)
-    gpu->clear();
+  {
+    gpu->vertices.clear();
+    gpu->corners.clear();
+  }
   const bool polys = (m_c404[0x1F] & 1) != 0;   // the C404's layer flags: 3D on
   m_polyCount = 0;
   if (polys)
@@ -1405,8 +1440,7 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, std::vector<Na
     if (m_gpu)
       EmitGPU(p);
     else
-      for (int k = 1; k + 1 < p.vertexCount; k++)
-        DrawTriangle(p, p.pv[0], p.pv[k], p.pv[k + 1]);
+      DrawPolygon(p);
   }
   m_polyCount = 0;
   m_gpu = nullptr;
