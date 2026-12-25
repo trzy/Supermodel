@@ -845,12 +845,14 @@ namespace
 //   average, long polygons go behind what is in front of them.
 float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 {
-  float nearZ = FLT_MAX, farZ = 0.f;
+  float nearZ = FLT_MAX;
+  float farZ = 0.f;
   for (int i = 0; i < n; i++)
   {
     nearZ = std::min(nearZ, pv[i].p[0] * kDepthScale);
     farZ = std::max(farZ, pv[i].p[0] * kDepthScale);
   }
+
   switch (header & 0x300)
   {
   case 0x000: return nearZ;
