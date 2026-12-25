@@ -39,6 +39,7 @@
 #include "NamcoSystem23/NamcoSystem23Poly.h"
 #include "NamcoSystem23/NamcoTSSIO.h"
 #include "NamcoSystem23/NamcoFCA1.h"
+#include "NamcoSystem23/NamcoGMEN.h"
 #include "NamcoSystem22/NamcoSystem22Link.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
@@ -227,7 +228,9 @@ private:
   bool m_c435Interrupted = false;         // the C435 has raised its interrupt
   bool m_evo2 = false;                    // Super System 23 Evolution 2
   bool m_gorgon = false;                  // System 22.5
-  bool m_gmen = false;                    // Gunmen Wars: its GMEN (camera) board, not emulated
+  bool m_gmen = false;                    // the game has a GMEN (camera) board: Gunmen Wars, Race On!
+  bool m_raceOn = false;
+  CNamcoGMEN m_gmenBoard;                 // (only Race On! uses it)
   int m_mainClock = MAIN_CLOCK;
 
   // The main CPU

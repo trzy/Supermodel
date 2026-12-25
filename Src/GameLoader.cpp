@@ -1619,6 +1619,7 @@ void GameLoader::LoadDeviceROMs(ROMSet *rom_set, const Game &game, const std::st
     { Game::Stepping::NAMCOSYSTEM22_5, Game::PLATFORM_NAMCOSYSTEM23, "namco_asca1", "asc1_io-a.ic13", 0x77cdf69a, 0x40000, "asca1" },  // ASCA-1 I/O board's H8/3334 (Final Furlong)
     { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM23, "namco_asca3a", "asca-3a.ic14", 0x8e9266e5, 0x40000, "asca3a" },  // ASCA-3A I/O board's H8/3334
     { Game::Stepping::UNKNOWN,   Game::PLATFORM_NAMCOSYSTEM23, "namco_asca3", "asc3_io-c.ic14", 0x2f272a7b, 0x20000, "asca3" },  // ASCA-3 I/O board's H8/3334 (Downhill Bikers)
+    { Game::Stepping::NAMCOSYSTEM23_SUPER, Game::PLATFORM_NAMCOSYSTEM23, "namco_asca5", "asc5_io-a.ic14", 0x5964767f, 0x20000, "asca5" },  // ASCA-5 I/O board's H8/3334 (Gunmen Wars, Race On!)
     { Game::Stepping::NAMCOSYSTEM23_EVO2, Game::PLATFORM_NAMCOSYSTEM23, "namco_csz1", "csz1prg0a.8f", 0x8edc36b3, 0x20000, "csz1" }  // CSZ1 MIU-I/O (Crisis Zone's gun board, a TSS-I/O) H8/3334
   };
   for (const auto &d: device_roms)

@@ -15163,6 +15163,62 @@
       </region>
     </roms>
   </game>
+  <game name="raceon">
+    <identity>
+      <title>Race On!</title>
+      <version>World, RO2 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="viewchange" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ro2vera.ic2" crc32="0x08B94548" size="0x200000" />
+        <file offset="1" name="ro2vera.ic1" crc32="0x4270884B" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="ro2vera.ic3" crc32="0xA763ECB7" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="ro1mtah.2j" crc32="0x216ABFB1" size="0x800000" />
+        <file offset="1" name="ro1mtal.2h" crc32="0x17646306" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="ro1cgll.4m" crc32="0x12C64936" size="0x800000" />
+        <file offset="0x800000" name="ro1cglm.4k" crc32="0x7E8BB4FC" size="0x800000" />
+        <file offset="0x1000000" name="ro1cgum.4j" crc32="0xB9767735" size="0x800000" />
+        <file offset="0x1800000" name="ro1cguu.4f" crc32="0x8FEF8BD4" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="ro1ccrl.7f" crc32="0xFE50E424" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="ro1ccrh.7e" crc32="0x1C958DE2" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2" byte_layout="3210">
+        <file offset="0" name="ro1pt0h.7a" crc32="0xB052C0DC" size="0x400000" />
+        <file offset="2" name="ro1pt0l.7c" crc32="0x4F09E946" size="0x400000" />
+        <file offset="0x800000" name="ro1pt1h.5a" crc32="0x94C6BE22" size="0x400000" />
+        <file offset="0x800002" name="ro1pt1l.5c" crc32="0x307B30F2" size="0x400000" />
+        <file offset="0x1000000" name="ro1pt2h.4a" crc32="0xB77886F2" size="0x400000" />
+        <file offset="0x1000002" name="ro1pt2l.4c" crc32="0x6EAEC66B" size="0x400000" />
+        <file offset="0x1800000" name="ro1pt3h.3a" crc32="0x87B8F7C5" size="0x400000" />
+        <file offset="0x1800002" name="ro1pt3l.3c" crc32="0xEE1A4D1D" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="ro1wavel.2c" crc32="0xC6ACA840" size="0x800000" />
+        <file offset="0x800000" name="ro2waveh.2a" crc32="0xCEECBF0D" size="0x800000" />
+      </region>
+    </roms>
+  </game>
   <game name="aking">
     <identity>
       <title>Angler King</title>

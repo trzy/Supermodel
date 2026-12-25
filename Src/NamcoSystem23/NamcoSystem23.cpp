@@ -384,12 +384,17 @@ uint16_t CNamcoSystem23::Read16(uint32_t addr)
       // DIP switch 2 (bit 6, active low) on tells Gunmen Wars there is no
       // GMEN (camera) board: with it off, the game uploads the board's SH-2
       // program and waits for its answer, and there is no SH-2 here. The
-      // game then runs without the camera features.
-      return uint16_t((m_gmen ? 0x00BF : 0x00FF) | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
+      // game then runs without the camera features. Race On! has one too, bit
+      // 5, but it can't take the player's photo that way, and waits for the
+      // picture for good: it has CNamcoGMEN. Its bit 4 off runs a test of the
+      // steering wheel's motor, which isn't here either.
+      return uint16_t((m_raceOn ? 0x00EF : m_gmen ? 0x00BF : 0x00FF) | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
     case 0x4: case 0x6: return 1;         // developer pads: none
     default: return 0;
     }
   }
+  if (m_raceOn && addr >= CNamcoGMEN::BASE && addr < CNamcoGMEN::END)
+    return m_gmenBoard.Read16(addr);
   // Sub CPU serial (MAME: always ready, no data)
   if (addr == 0x0E800000)
   {
@@ -557,6 +562,11 @@ void CNamcoSystem23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
     case 0xC: m_poly.CtlDirectPolyWrite(data); return;
     default: return;
     }
+  }
+  if (m_raceOn && addr >= CNamcoGMEN::BASE && addr < CNamcoGMEN::END)
+  {
+    m_gmenBoard.Write16(addr, data, mask);
+    return;
   }
   // Sub CPU serial: data out (MAME: the interrupt raised, nothing sent)
   if (addr == 0x0E800002)
@@ -1041,6 +1051,7 @@ void CNamcoSystem23::RunLine(int line)
   {
     m_link.FrameSync();   // (the frames sent this frame, to and from the other machines)
     m_vblankActive = true;
+    m_gmenBoard.VBlank();
     SetCause(IRQ_VBLANK, true);
     m_subPortB |= 0x80;
     if (m_subRunning)
@@ -1161,6 +1172,22 @@ void CNamcoSystem23::UpdateInputs()
     m_pedalCount += kPedalCountsPerFrame * pedal / 255.0;
     in.rotary[0] = uint8_t(int64_t(m_pedalCount));
   }
+  else if (m_raceOn)
+  {
+    // Race On!: the steering wheel, the gas and the brake on ADC channels 0 to
+    // 2; View Change on player 1's button 2. A pedal's value falls as it goes
+    // down, and the game takes it as 0 at 1020 and full at 636 (its switch
+    // test shows them)
+    auto pedal = [](int value)
+    {
+      return uint16_t(1020 - std::clamp(value, 0, 255) * (1020 - 636) / 255);
+    };
+    const int wheel = std::clamp(int(m_inputs->steering->value), 0, 255);
+    in.analog[0] = uint16_t((wheel << 2) | (wheel >> 6));
+    in.analog[1] = pedal(m_inputs->accelerator->value);
+    in.analog[2] = pedal(m_inputs->brake->value);
+    in.start1 = sw(m_inputs->viewChange);
+  }
   else if (m_gorgon)
   {
     // Final Furlong: the horse rocks (the whole of ADC channel 0) and its head
@@ -1245,6 +1272,9 @@ void CNamcoSystem23::UpdateInputs()
       else if (name == "start") in.start = true;
       else if (name == "brake") in.brakeL = in.brakeR = true;
       else if (sscanf(name.c_str(), "rock=%u", &gx) == 1 && gx) in.analog[0] = uint16_t(512 + 500 * std::sin(6.2832 * double(m_frameNumber) / gx));   // (gx: frames a swing)
+      else if (sscanf(name.c_str(), "wheel=%u", &gx) == 1) in.analog[0] = uint16_t(gx);
+      else if (sscanf(name.c_str(), "gas=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
+      else if (sscanf(name.c_str(), "brk=%u", &gx) == 1) in.analog[2] = uint16_t(gx);
       else if (sscanf(name.c_str(), "head=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
       else if (sscanf(name.c_str(), "steer=%u", &gx) == 1) in.analog[6] = uint16_t(std::min(gx, 255u) << 2);
       else if (sscanf(name.c_str(), "pedal=%u", &gx) == 1) { m_pedalCount += kPedalCountsPerFrame * std::min(gx, 255u) / 255.0; in.rotary[0] = uint8_t(int64_t(m_pedalCount)); }
@@ -1628,6 +1658,7 @@ void CNamcoSystem23::Reset(void)
     m_io.Reset();
   if (m_fcaPresent)
     m_fca.Reset();
+  m_gmenBoard.Reset();
   m_ioOwed = 0;
   m_c352.Reset();
   ResetAudio();
@@ -1708,6 +1739,8 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
     m_io.SaveState(SaveState);
   if (m_fcaPresent)
     m_fca.SaveState(SaveState);
+  if (m_raceOn)
+    m_gmenBoard.SaveState(SaveState);
   m_c352.SaveState(SaveState, "Namco System 23 C352");
   m_poly.SaveState(SaveState);
   m_link.SaveState(SaveState);
@@ -1778,6 +1811,8 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
     m_io.LoadState(SaveState);
   if (m_fcaPresent)
     m_fca.LoadState(SaveState);
+  if (m_raceOn)
+    m_gmenBoard.LoadState(SaveState);
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
@@ -1870,9 +1905,13 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   // namco_asca3a, Panic Park's; Final Furlong's ASCA-1 has fewer inputs)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
   m_asca3 = m_game.name == "downhill" || m_game.parent == "downhill";
-  m_fcaPresent = !tssio && !m_asca3 && (m_game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_FISHING)) != 0;
+  m_fcaPresent = !tssio && !m_asca3 && !m_gmen && (m_game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_FISHING)) != 0;
   // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
-  const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : m_gorgon ? "asca1" : "asca3a";
+  // (Gunmen Wars and Race On! have an ASCA-5. Without its program they get the
+  // ASCA-3A's: the same hardware, and Namco's own test board for all of these
+  // games, the ASCA-4A, is an ASCA-3A but for the ROM's package)
+  const bool asca5 = m_gmen && rom_set.GetROM("asca5").size;
+  const char *ioRegion = asca5 ? "asca5" : tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : m_gorgon ? "asca1" : "asca3a";
   m_jvsLog = getenv("SUPERMODEL_NAMCOSYSTEM23_JVSLOG") != nullptr;
   if (m_fcaPresent)
     m_fca.Init(&m_ioHost);
@@ -1939,7 +1978,12 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
 {
   m_game = game;
   m_evo2 = game.stepping == Game::Stepping::NAMCOSYSTEM23_EVO2;
-  m_gmen = game.name == "gunwars" || game.parent == "gunwars";
+  auto isGame = [&game](const char *name)
+  {
+    return game.name == name || game.parent == name;
+  };
+  m_raceOn = isGame("raceon");
+  m_gmen = m_raceOn || isGame("gunwars");
   m_gorgon = game.stepping == Game::Stepping::NAMCOSYSTEM22_5;
   // (MAME: Crisis Zone's BUSCLOCK * 6, System 22.5's * 4)
   m_mainClock = m_evo2 ? 16934400 * 2 * 6 : m_gorgon ? 16934400 * 2 * 4 : MAIN_CLOCK;
