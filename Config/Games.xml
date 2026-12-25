@@ -15163,6 +15163,63 @@
       </region>
     </roms>
   </game>
+  <game name="finfurl2">
+    <identity>
+      <title>Final Furlong 2</title>
+      <version>World, FFS2 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ffs2vera.ic2" crc32="0x13CBC545" size="0x200000" />
+        <file offset="1" name="ffs2vera.ic1" crc32="0x5B04E4F2" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="ffs1vera.ic3" crc32="0x9FD69BBD" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="ffs1mtah.2j" crc32="0xF336D81D" size="0x800000" />
+        <file offset="1" name="ffs1mtal.2h" crc32="0x98730AD5" size="0x800000" />
+        <file offset="0x1000000" name="ffs1mtbh.2m" crc32="0x0F42C93B" size="0x800000" />
+        <file offset="0x1000001" name="ffs1mtbl.2f" crc32="0x0ABC9E50" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="ffs1cgll.4m" crc32="0x171BBA76" size="0x800000" />
+        <file offset="0x800000" name="ffs1cglm.4k" crc32="0x48ACF207" size="0x800000" />
+        <file offset="0x1000000" name="ffs1cgum.4j" crc32="0x77447199" size="0x800000" />
+        <file offset="0x1800000" name="ffs1cguu.4f" crc32="0x52C0A19F" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="ffs1ccrl.7f" crc32="0xFFBCFEC1" size="0x200000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="ffs1ccrh.7e" crc32="0x8BE4AEB4" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2" byte_layout="3210">
+        <file offset="0" name="ffs1pt0h.7a" crc32="0x6F9DA966" size="0x400000" />
+        <file offset="2" name="ffs1pt0l.7c" crc32="0x63D80064" size="0x400000" />
+        <file offset="0x800000" name="ffs1pt1h.5a" crc32="0x180EDC67" size="0x400000" />
+        <file offset="0x800002" name="ffs1pt1l.5c" crc32="0x21948286" size="0x400000" />
+        <file offset="0x1000000" name="ffs1pt2h.4a" crc32="0xF5664030" size="0x400000" />
+        <file offset="0x1000002" name="ffs1pt2l.4c" crc32="0x8CF96442" size="0x400000" />
+        <file offset="0x1800000" name="ffs1pt3h.3a" crc32="0x81C675EE" size="0x400000" />
+        <file offset="0x1800002" name="ffs1pt3l.3c" crc32="0xA3541604" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="ffs1wavel.2c" crc32="0x67BA16CF" size="0x800000" />
+        <file offset="0x800000" name="ffs1waveh.2a" crc32="0x178E8BD3" size="0x800000" />
+      </region>
+    </roms>
+  </game>
   <game name="raceon">
     <identity>
       <title>Race On!</title>

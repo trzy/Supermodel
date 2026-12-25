@@ -178,7 +178,7 @@ private:
   bool m_testSwitch = false, m_testKeyWas = false;
   static constexpr unsigned kReelCountsPerFrame = 8;   // Angler King's reel at full speed (a guess)
   uint16_t m_reelCount = 0;               // its encoder
-  static constexpr int REST_FRAMES = 900; // Gunmen Wars' controls stay in the middle for this long after a reset
+  static constexpr int REST_FRAMES = 900; // some games' controls (see UpdateInputs) stay in the middle for this long after a reset
   int m_restFrames = 0;
   bool m_asca3 = false;       // the I/O board is an ASCA-3 (Downhill Bikers)
   double m_pedalCount = 0;    // (the ASCA-3) the pedal's rotary encoder
@@ -230,8 +230,9 @@ private:
   bool m_c435Interrupted = false;         // the C435 has raised its interrupt
   bool m_evo2 = false;                    // Super System 23 Evolution 2
   bool m_gorgon = false;                  // System 22.5
-  bool m_gmen = false;                    // the game has a GMEN (camera) board: Gunmen Wars, Race On!
+  bool m_gmen = false;                    // the game has a GMEN (camera) board: Gunmen Wars, Race On!, Final Furlong 2
   bool m_raceOn = false;
+  bool m_horse = false;                   // the Final Furlongs' controls
   CNamcoGMEN m_gmenBoard;                 // (only Race On! uses it)
   int m_mainClock = MAIN_CLOCK;
 

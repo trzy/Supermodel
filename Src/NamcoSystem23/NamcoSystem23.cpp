@@ -381,7 +381,7 @@ uint16_t CNamcoSystem23::Read16(uint32_t addr)
       // routine while its bit is low; with 14 low it waits on that device for
       // good.
       //
-      // DIP switch 2 (bit 6, active low) on tells Gunmen Wars there is no
+      // DIP switch 2 (bit 6, active low) on tells Gunmen Wars and Final Furlong 2 there is no
       // GMEN (camera) board: with it off, the game uploads the board's SH-2
       // program and waits for its answer, and there is no SH-2 here. The
       // game then runs without the camera features. Race On! has one too, bit
@@ -1156,6 +1156,13 @@ void CNamcoSystem23::UpdateInputs()
   in.enter = sw(m_inputs->start[0]);
   in.up = sw(m_inputs->service[1]);
   in.down = sw(m_inputs->test[1]);
+  // Gunmen Wars and Final Furlong 2 take the middle of their controls from where
+  // they are when they first read the I/O board, some 11 seconds after power on,
+  // so until then they are at rest: a mouse on the stick would leave it anywhere
+  const bool atRest = m_restFrames > 0;
+  if (atRest)
+    m_restFrames--;
+
   if (m_asca3)
   {
     // Downhill Bikers (MAME's downhill ports): the confirm button (Enter) on
@@ -1188,19 +1195,14 @@ void CNamcoSystem23::UpdateInputs()
     in.analog[2] = pedal(m_inputs->brake->value);
     in.start1 = sw(m_inputs->viewChange);
   }
-  else if (m_gmen)
+  else if (m_gmen && !m_horse)
   {
     // Gunmen Wars: the slide the player stands on, right to left then back to
     // forward, on ADC channels 0 and 1; the gun's turn, left to right, on 2;
     // its trigger on player 1's button 8 (Downhill Bikers' right brake).
     //
-    // The game takes their middle from where they are when it first reads the
-    // I/O board, some 11 seconds after power on, so until then they are at rest:
-    // a mouse on the stick would leave it anywhere. Its gun test shows them, good
-    // from about 380 to each side, and turning round at 512.
-    const bool atRest = m_restFrames > 0;
-    if (atRest)
-      m_restFrames--;
+    // Its gun test shows them, good from about 380 to each side, and turning
+    // round at 512.
     auto adc = [atRest](int value)
     {
       const int middle = 0x80;
@@ -1212,15 +1214,16 @@ void CNamcoSystem23::UpdateInputs()
     in.analog[2] = uint16_t(adc(m_inputs->analogJoy2X->value));
     in.brakeR = sw(m_inputs->analogJoyTrigger1);
   }
-  else if (m_gorgon)
+  else if (m_horse)
   {
-    // Final Furlong: the horse rocks (the whole of ADC channel 0) and its head
-    // turns (the middle of channel 1, left at the high end); a whip button on
-    // each side of the head, left on player 1's button 1 and right on Start 2
-    const int rock = std::clamp(int(m_inputs->analogJoyY->value), 0, 255);
-    const int head = std::clamp(int(m_inputs->analogJoyX->value), 0, 255);
+    // The Final Furlongs: the horse rocks (the whole of ADC channel 0) and its
+    // head turns (0xC0 to each side of the middle of channel 1, left at the high
+    // end, as their I/O tests ask); a whip button on each side of the head, left
+    // on player 1's button 1 and right on Start 2
+    const int rock = atRest ? 0x80 : std::clamp(int(m_inputs->analogJoyY->value), 0, 255);
+    const int head = atRest ? 0x80 : std::clamp(int(m_inputs->analogJoyX->value), 0, 255);
     in.analog[0] = uint16_t((rock << 2) | (rock >> 6));
-    in.analog[1] = uint16_t(0x2C0 - head * (0x2C0 - 0x140) / 255);
+    in.analog[1] = uint16_t(0x200 - (head - 0x80) * 0xC0 / 0x80);
     in.start1 = sw(m_inputs->analogJoyTrigger1);
     in.start2 = sw(m_inputs->analogJoyTrigger2);
   }
@@ -1938,7 +1941,7 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   // (Gunmen Wars and Race On! have an ASCA-5. Without its program they get the
   // ASCA-3A's: the same hardware, and Namco's own test board for all of these
   // games, the ASCA-4A, is an ASCA-3A but for the ROM's package)
-  const bool asca5 = m_gmen && rom_set.GetROM("asca5").size;
+  const bool asca5 = m_gmen && !m_horse && rom_set.GetROM("asca5").size;
   const char *ioRegion = asca5 ? "asca5" : tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : m_gorgon ? "asca1" : "asca3a";
   m_jvsLog = getenv("SUPERMODEL_NAMCOSYSTEM23_JVSLOG") != nullptr;
   if (m_fcaPresent)
@@ -2011,8 +2014,9 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
     return game.name == name || game.parent == name;
   };
   m_raceOn = isGame("raceon");
-  m_gmen = m_raceOn || isGame("gunwars");
+  m_gmen = m_raceOn || isGame("gunwars") || isGame("finfurl2");
   m_gorgon = game.stepping == Game::Stepping::NAMCOSYSTEM22_5;
+  m_horse = m_gorgon || isGame("finfurl2");
   // (MAME: Crisis Zone's BUSCLOCK * 6, System 22.5's * 4)
   m_mainClock = m_evo2 ? 16934400 * 2 * 6 : m_gorgon ? 16934400 * 2 * 4 : MAIN_CLOCK;
   if (!LoadROMs(rom_set))
