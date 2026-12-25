@@ -90,7 +90,7 @@ static const char *fragmentShaderR3D = R"glsl(
 
 #version 410 core
 
-uniform usampler2D textureBank[2];			// entire texture sheet
+uniform usampler2D textureBank[2];			// entire texture sheet: [0] the polygon's page, [1] the other (microtextures)
 
 // texturing
 uniform bool	textureEnabled;
@@ -105,7 +105,6 @@ uniform bool	alphaTest;
 uniform bool	transLayer;			// the mesh's transparency layer (transLSelect)
 uniform bool	transEdge;			// edge on translucency: a contour texture's edge is translucent (WriteOutputs())
 uniform ivec2	textureWrapMode;
-uniform int		texturePage;
 
 // general
 uniform vec3	fogColour;
