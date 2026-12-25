@@ -225,7 +225,7 @@ private:
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
   static float SortDepth(const Vertex *pv, int n, uint32_t header);
-  int PlaceKey(int layer, int key) const;
+  static int PlaceKey(int layer, int key);
   static float FarthestDepth(const Vertex *pv, int n);
   bool ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth);
   void MatrixMatrixMul();

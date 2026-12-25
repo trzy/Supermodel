@@ -818,13 +818,13 @@ namespace
     return int((depthWord >> 18) & 7);
   }
 
-  // The key from a depth, the polygon's depth word, its entry's priority and
+  // The key from a depth, the polygon's depth word and
   // the depth offset in force (state entry 0009). Model and direct polygons
   // keep the depth to 0..0x1FFFFF after the bias; immediate polygons don't.
-  int SortKey(int depth, uint32_t depthWord, uint16_t entryPriority, int32_t depthOffset, bool clampDepth)
+  int SortKey(int depth, uint32_t depthWord, int32_t depthOffset, bool clampDepth)
   {
     depth = std::min(depth, kMaxDepth);
-    int priority = entryPriority & 7;
+    int priority = 0;
     if (HasAbsoluteDepth(depthWord))
       depth = int(depthWord & kMaxDepth);
     else
@@ -881,31 +881,28 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 }
 
 /*
- * A polygon's place in the drawing order: its layer (the viewport's, or a direct
- * polygon's own) and its priority added together, over its depth; the highest
- * are drawn first. Seen on boards:
- * - Race On!'s photo demo: a backdrop (layer 0, priority 13), then the figures
- *   (2, 10) and the titles (4, 7) in front of it.
- * - Downhill Bikers' controls pages: the race video (0, 8 and 9) in front of the
- *   frame's pieces (4, 6), and those in front of the handlebar (4, 7), which
- *   shows only through the hole in them.
- * - Panic Park's lettering (0, 6) passes in front of its runners (7, 6), and
- *   500 GP's bars (7, 7) are in front of the scene (7, 10).
+ * A polygon's place in the drawing order, 24 bits as on System 22: its layer (the
+ * viewport's) and its depth word's raise added together in the top 3, which
+ * wrap, over 21 of depth. The highest are drawn first. A direct polygon's two
+ * words are its whole key. Seen on boards, by the top 3 bits:
+ * - Race On!'s photo demo: a backdrop (0 + 7), then the figures (2 + 4) and the
+ *   titles (4 + 1) in front of it.
+ * - Downhill Bikers' controls pages: the race video (0 + 2 and 3) in front of the
+ *   frame's pieces (4), and those in front of the handlebar (4 + 1), which shows
+ *   only through the hole in them.
+ * - Panic Park's lettering (0) passes in front of its runners (7).
+ * - 500 GP's bars (7 + 1 = 0) are in front of the scene (7 + 4 = 3).
+ * - Final Furlong 2's riders and the tiles behind them (7 + 4 = 3) have the
+ *   panels (3) between them, by their depths.
+ * - The parts of the island in Final Furlong's opening (7 + 7, 6 and 4) are each
+ *   nearer than the sea (7).
  *
- * System 22.5 has only System 22's 24 bits: 3 for the sum, which wraps, and 21
- * of depth. Two things follow, both seen in Final Furlong:
- * - The parts of the island in its opening add 7, 6 and 4 to priority 6, which
- *   is the same as -1, -2 and -4: each is nearer than the sea. MAME lets the sum
- *   go past 7, and the sea covers the island.
- * - A direct polygon's two words are its key. The pictures under STAND and SIT
- *   have FFEFF0 and the green tiles FFF000, so the pictures are just in front,
- *   and both are behind the horses. MAME takes the words for a bias on a depth
- *   of 0, which leaves both at 0, and the tiles cover the pictures.
+ * The priority that command 4.1 sets isn't in it: every game sends 6 once, and
+ * never changes it. MAME adds it, and lets the sum go past 7.
  */
-int CNamcoSystem23Poly::PlaceKey(int layer, int key) const
+int CNamcoSystem23Poly::PlaceKey(int layer, int key)
 {
-  key += layer << kDepthBits;
-  return m_spriteROM ? (key & 0xFFFFFF) : key;
+  return (key + (layer << kDepthBits)) & 0xFFFFFF;
 }
 
 // Clips a model's or immediate polygon's n corners (in view space), takes the
@@ -1172,7 +1169,7 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
     int depth;
     if (ClipAndProject(p, ne, pv, h, re, depth))
     {
-      p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, true));
+      p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.depthOffset, true));
       p.index = m_polyCount;
       FillCommon(p.rd, re);
       p.rd.stencil = stencil;
@@ -1221,7 +1218,7 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
   int depth;
   if (!ClipAndProject(p, ne, pv, h, re, depth))
     return;
-  p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.absolutePriority, re.depthOffset, false));
+  p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.depthOffset, false));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = (h >> 11) & 1;
@@ -1239,7 +1236,6 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
 void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
 {
   const uint16_t *d = re.direct;
-  const uint32_t polyshift = (uint32_t(d[1] & 0x1FF) << 12) | (d[0] & 0xFFF);
   if (m_polyCount >= MAX_POLYS)
     return;
   Poly &p = m_polys[m_polyCount];
@@ -1274,19 +1270,9 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
   // the screen at the farthest distance, so all in fog: the background's colour
   const int fogType = m_spriteROM ? (d[3] & 3) : 0;   // (System 22.5)
   p.rd.fog = (d[2] & 0x8000) ? uint8_t(0) : Fog(fogType, (d[3] >> 2) & 0x1FFF);
-  // Depth 0 and no depth offset, as in MAME; only the depth word moves them.
-  // Bits 9-11 of word 1, above the depth word's: the polygon's own layer,
-  // not the viewport's. Downhill Bikers' controls pages draw the backdrop
-  // with 0x0FFF (layer 7, behind all), the cream frame around the panels
-  // with 0x0800 (layer 4, over the handlebar models in layer 4 and under
-  // the banner and the race video in layer 0), and the race's progress bar
-  // with 0x0801 while layer 4 is set. MAME masks them off, and the frame
-  // pieces covered the banner and the video.
-  // On System 22.5 the two words are the whole key instead (see PlaceKey)
-  if (m_spriteROM)
-    p.zkey = int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF));
-  else
-    p.zkey = PlaceKey((d[1] >> 9) & 7, SortKey(0, polyshift, re.absolutePriority, 0, true));
+  // The two words are the whole key (see PlaceKey). MAME takes them for a bias on
+  // a depth of 0, and masks off bits 9-11 of word 1, the top 3 of the key
+  p.zkey = int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
   p.rd.stencil = false;
