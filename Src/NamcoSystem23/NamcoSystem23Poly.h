@@ -54,6 +54,7 @@ struct NamcoSystem23GPUVertex
 struct NamcoSystem23GPUList
 {
   std::vector<NamcoSystem23GPUVertex> vertices;   // triangles
+  uint32_t fogColor = 0;                     // 0xRRGGBB
   std::vector<float> corners;                // 8 a corner: x, y, 0, 0, then 1/z and (u, v, intensity) - base, over z (Vertex::p)
 };
 
@@ -95,6 +96,10 @@ public:
   // << 29 (MAME's decoded tilemap), and the tile id's mask for the v part
   const std::vector<uint32_t> &GPUTilemap() const { return m_gpuTilemap; }
   uint32_t TileIdMask() const { return m_tileIdMask; }
+
+  // The fog of the frame about to be drawn: the C412's table in use (256
+  // distances), or nullptr for none
+  void SetFog(const uint16_t *distances) { m_fogDistances = distances; }
 
   // Wide screen (the GPU renderer): viewports at the screen's left and right
   // edges reach this many native pixels further (CNamcoSystem23Render::WideExtension)
@@ -152,6 +157,7 @@ private:
     int32_t polyR, polyG, polyB;
     int32_t alpha, alphaInv;
     uint8_t alphaPen;
+    uint8_t fog;          // how much of the fog colour: 0 none, 0xFF all
   };
 
   // A polygon's 15 corners at most (4 bits in its header) and one more from each
@@ -175,6 +181,7 @@ private:
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
   static float SortDepth(const Vertex *pv, int n, uint32_t header);
+  static float FarthestDepth(const Vertex *pv, int n);
   bool ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth);
   void MatrixMatrixMul();
   void MatrixVectorMul();
@@ -196,6 +203,7 @@ private:
   static int Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
   ClipWindow WideWindow(const ClipWindow &w, int vpOffsetX) const;
   void FillCommon(RenderData &rd, const RenderEntry &re);
+  void MakeFogTable();
   void RenderModel(const RenderEntry &re);
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
@@ -211,6 +219,8 @@ private:
   size_t m_texSize = 0;
   const uint16_t *m_c412SRAM = nullptr;
   const uint16_t *m_c404 = nullptr;
+  const uint16_t *m_fogDistances = nullptr;   // see SetFog()
+  uint8_t m_fogTable[0x2000] = {};            // from m_fogDistances: the fog at each distance
   std::vector<uint32_t> m_tileDecoded;
   std::vector<uint8_t> m_tileAttr;
   std::vector<uint32_t> m_gpuTilemap;

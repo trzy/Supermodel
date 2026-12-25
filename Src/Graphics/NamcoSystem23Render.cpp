@@ -129,6 +129,7 @@ uniform sampler2D  corners;   // 1024 a row, two a corner: (x, y), (1/z, u, v, i
 uniform uint textileSize;
 uniform uint tileIdMask;
 uniform vec4 area;            // the frame buffer's x, y, width, height of the 640 x 480 picture
+uniform ivec3 fogColor;
 uniform bool nativeChecker;   // the half blend's checkerboard: on the native pixels, else on the output's
 
 flat in vec3  fsBase;
@@ -239,6 +240,11 @@ void main(void)
   uint d1 = fsData.y;
   if ((d0 & (1u << 26)) != 0u)
     c = (c * ivec3(int(d1 & 0xFFu), int((d1 >> 8) & 0xFFu), int((d1 >> 16) & 0xFFu))) >> 8;
+
+  // the fog
+  int fog = int((fsData.w >> 8) & 0xFFu);
+  if (fog != 0)
+    c = (c * (0xFF - fog) + fogColor * (fog + 1)) >> 8;
 
   // the fade
   uint d2 = fsData.z;
@@ -427,6 +433,8 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     glUniform1ui(m_polyShader.GetUniformLocation("textileSize"), GLuint(frame.textileSize));
     glUniform1ui(m_polyShader.GetUniformLocation("tileIdMask"), GLuint(frame.tileIdMask));
     glUniform4f(m_polyShader.GetUniformLocation("area"), float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
+    const uint32_t fogColor = frame.polygons->fogColor;
+    glUniform3i(m_polyShader.GetUniformLocation("fogColor"), GLint((fogColor >> 16) & 0xFF), GLint((fogColor >> 8) & 0xFF), GLint(fogColor & 0xFF));
     glUniform1i(m_polyShader.GetUniformLocation("nativeChecker"), m_nativeChecker ? 1 : 0);
     // with wide screen the viewport is the whole width, and the 4:3 area is
     // m_xOffset - m_wideX into it, m_xPixels wide

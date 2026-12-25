@@ -869,21 +869,70 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 
 // Clips a model's or immediate polygon's n corners (in view space), takes the
 // sort depth of what's left and projects it into p. False if nothing is.
+// The farthest corner's depth, in the same units as SortDepth()
+float CNamcoSystem23Poly::FarthestDepth(const Vertex *pv, int n)
+{
+  float farZ = 0.f;
+  for (int i = 0; i < n; i++)
+    farZ = std::max(farZ, pv[i].p[0] * kDepthScale);
+
+  return farZ;
+}
+
+/*
+ * The fog. The C412's PCZ RAM holds two tables of 256 distances (13 bits, in
+ * rising order), one in use at a time. A polygon's fog is how many of them are
+ * nearer than it is, so a table can shape it freely: Crisis Zone's values are
+ * -255 ln(1 - fog), exponential fog. 0x1FFF is as far as a polygon can be, and
+ * so is never nearer: Time Crisis II, which has no fog, fills its table with it,
+ * and in Gunmen Wars it keeps the farthest buildings to a tint.
+ *
+ * The distance is the depth's top 13 bits of 21, as on System 22. Checked with
+ * board footage: Panic Park's rocket tunnel pales just before it meets the sky
+ * (half the distance shows no fog, and double pales half the tunnel).
+ *
+ * One value for the whole polygon, from its farthest corner. This is System
+ * 22's way, and a direct polygon has just the one distance in its data; the
+ * footage is too soft to show the steps between polygons.
+ *
+ * The colour is the C404's registers 5 to 7. It goes on after the poly fade:
+ * Angler King tints its polygons A0A0FF under water, and what is all fog still
+ * matches the background.
+ */
+void CNamcoSystem23Poly::MakeFogTable()
+{
+  if (!m_fogDistances)
+    return;
+
+  int nearer = 0;
+  for (int distance = 0; distance < 0x2000; distance++)
+  {
+    while (nearer < 0xFF && (m_fogDistances[nearer] & 0x1FFF) < distance)
+      nearer++;
+    m_fogTable[distance] = uint8_t(nearer);
+  }
+}
+
 bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
 {
   p.vertexCount = Clip(n, pv, p.pv, m_curWindow, re.vpFov);
   float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header) : -1.f;
+  float farZ = FarthestDepth(p.pv, p.vertexCount);
   if (m_gpu && m_wideExtension > 0)
   {
     // the picture goes on past the window; the sort goes by the board's, unless
     // the polygon is all outside it
     p.vertexCount = Clip(n, pv, p.pv, WideWindow(m_curWindow, re.vpOffsetX), re.vpFov);
     if (z < 0.f && p.vertexCount)
+    {
       z = SortDepth(p.pv, p.vertexCount, header);
+      farZ = FarthestDepth(p.pv, p.vertexCount);
+    }
   }
   if (p.vertexCount == 0)
     return false;
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
+  p.rd.fog = m_fogDistances ? m_fogTable[int(std::min(farZ, float(kMaxDepth))) >> 8] : 0;
 
   // (texture coordinates and shade are interpolated from the polygon's own first
   // corner, not one the clipping makes)
@@ -1062,8 +1111,12 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
       // the C404's poly fade. Time Crisis II tints its Wild Dog scene
       // lavender; a real board leaves the caption, the muzzle flash and the
       // light beam (all with the bit) white and grey, and tints the rest
+      // It keeps it out of the fog too (Angler King's title, all in fog)
       if (h & 0x80000000)
+      {
         p.rd.polyFade = false;
+        p.rd.fog = 0;
+      }
       m_polyCount++;
     }
     if (type & 0x00010000)
@@ -1099,6 +1152,8 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
   FillCommon(p.rd, re);
   p.rd.stencil = (h >> 11) & 1;
   p.rd.palBase = re.immediate.pal & 0x7F00;
+  if (re.immediate.pal & 0x8000)   // no fog, as a model's bit 31
+    p.rd.fog = 0;
   p.rd.shade = true;
   p.rd.tbase = 0;
   p.rd.cmode = 0;
@@ -1142,6 +1197,10 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
   }
   // Depth 0 and no depth offset, as in MAME; only the depth word moves them
   p.zkey = SortKey(0, polyshift, re.absolutePriority, 0, true);
+  // Its distance for the fog is in word 3 (bits 2-14), unless bit 15 of the
+  // palette's word is set. Angler King draws a dummy square in the middle of
+  // the screen at the farthest distance, so all in fog: the background's colour
+  p.rd.fog = (m_fogDistances && !(d[2] & 0x8000)) ? m_fogTable[(d[3] >> 2) & 0x1FFF] : 0;
   // Bits 9-11 of word 1, above the depth word's: the polygon's own layer,
   // not the viewport's. Downhill Bikers' controls pages draw the backdrop
   // with 0x0FFF (layer 7, behind all), the cream frame around the panels
@@ -1200,6 +1259,9 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
   const uint32_t *pens = m_pens + palBase;
   const bool colorFade = rd.fadeFactor != 0xFF;
   const bool polyAlpha = rd.alpha != 0xFF;
+  const int32_t fogR = m_c404[0x05] & 0xFF;
+  const int32_t fogG = m_c404[0x06] & 0xFF;
+  const int32_t fogB = m_c404[0x07] & 0xFF;
 
   for (int x = x0; x < x1; x++)
   {
@@ -1245,6 +1307,13 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       r = (r * rd.polyR) >> 8;
       g = (g * rd.polyG) >> 8;
       b = (b * rd.polyB) >> 8;
+    }
+    if (rd.fog)
+    {
+      const int32_t unfogged = 0xFF - rd.fog;
+      r = ((r * unfogged) + (fogR * (0x100 - unfogged))) >> 8;
+      g = ((g * unfogged) + (fogG * (0x100 - unfogged))) >> 8;
+      b = ((b * unfogged) + (fogB * (0x100 - unfogged))) >> 8;
     }
     if (colorFade)
     {
@@ -1349,7 +1418,7 @@ void CNamcoSystem23Poly::EmitGPU(const Poly &p)
             | (rd.stencil ? (1u << 25) : 0) | (rd.polyFade ? (1u << 26) : 0) | (rd.alphaEnabled ? (1u << 27) : 0) | (rd.blend ? (1u << 28) : 0);
   g.data[1] = uint32_t(rd.polyR & 0xFF) | (uint32_t(rd.polyG & 0xFF) << 8) | (uint32_t(rd.polyB & 0xFF) << 16) | (uint32_t(rd.alphaPen) << 24);
   g.data[2] = uint32_t(rd.fadeFactor & 0xFF) | (uint32_t(rd.fadeR & 0xFF) << 8) | (uint32_t(rd.fadeG & 0xFF) << 16) | (uint32_t(rd.fadeB & 0xFF) << 24);
-  g.data[3] = uint32_t(rd.alpha & 0xFF);
+  g.data[3] = uint32_t(rd.alpha & 0xFF) | (uint32_t(rd.fog) << 8);
   const int n = p.vertexCount;
   g.corners[0] = uint32_t(m_gpu->corners.size() / 8);
   g.corners[1] = uint32_t(n);
@@ -1399,7 +1468,9 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   {
     gpu->vertices.clear();
     gpu->corners.clear();
+    gpu->fogColor = uint32_t(((m_c404[0x05] & 0xFF) << 16) | ((m_c404[0x06] & 0xFF) << 8) | (m_c404[0x07] & 0xFF));
   }
+  MakeFogTable();
   const bool polys = (m_c404[0x1F] & 1) != 0;   // the C404's layer flags: 3D on
   m_polyCount = 0;
   if (polys)

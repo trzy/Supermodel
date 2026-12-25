@@ -427,7 +427,12 @@ void CNamcoSystem23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
   {
     switch (addr & 0x1F)
     {
-    case 0x04: return;    // flags (bit 0: depth cueing on)
+    // The control register's bit 2 picks the half of the PCZ RAM in use, the
+    // fog's table. Panic Park fills the other half for each new scene and
+    // then changes the bit; the other games seen stay with the second half.
+    case 0x00: combine(m_c412Control); return;
+    // Bit 0 turns the fog on. Crisis Zone turns it off for its attract
+    case 0x04: combine(m_c412Flags); return;
     case 0x10: m_c412Addr = (m_c412Addr & ~uint32_t(mask)) | (data & mask); return;
     case 0x12: m_c412Addr = (m_c412Addr & ~(uint32_t(mask) << 16)) | (uint32_t(data & mask) << 16); return;
     case 0x14:
@@ -1254,6 +1259,8 @@ void CNamcoSystem23::MakeImage()
     m_pens[n] = uint32_t((BEByte(m_paletteRAM, 2 * n + 1) << 16) | (BEByte(m_paletteRAM, 0x10000 + 2 * n + 1) << 8) | BEByte(m_paletteRAM, 0x20000 + 2 * n + 1));
 
   // 3D (on the GPU, its triangles and the stencil as it is now)
+  const uint16_t *fogTable = &m_c412PCZ[(m_c412Control & 4) ? 0x100 : 0];
+  m_poly.SetFog((m_c412Flags & 1) ? fogTable : nullptr);
   if (gpu)
   {
     m_poly.SetWideExtension(m_render ? int(std::ceil(m_render->WideExtension())) : 0);
@@ -1424,6 +1431,8 @@ void CNamcoSystem23::Reset(void)
   m_c417Addr = 0;
   m_c417PointAddr = 0;
   m_c412Addr = m_c421Addr = 0;
+  m_c412Control = 0;
+  m_c412Flags = 0;
   m_link.Reset();
   m_subRunning = false;
   m_sub.Reset();
@@ -1504,6 +1513,8 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_c417PointAddr);
   SaveState->Write(m_c417TestMode);
   SaveState->Write(m_c412Status);
+  SaveState->Write(m_c412Control);
+  SaveState->Write(m_c412Flags);
 }
 
 void CNamcoSystem23::LoadState(CBlockFile *SaveState)
@@ -1568,6 +1579,8 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
     SaveState->Read(m_c417PointAddr);
     SaveState->Read(m_c417TestMode);
     SaveState->Read(m_c412Status);
+    SaveState->Read(m_c412Control);
+    SaveState->Read(m_c412Flags);
   }
   UpdateIRQs();
 }
