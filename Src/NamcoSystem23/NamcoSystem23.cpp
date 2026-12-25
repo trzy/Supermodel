@@ -1188,6 +1188,30 @@ void CNamcoSystem23::UpdateInputs()
     in.analog[2] = pedal(m_inputs->brake->value);
     in.start1 = sw(m_inputs->viewChange);
   }
+  else if (m_gmen)
+  {
+    // Gunmen Wars: the slide the player stands on, right to left then back to
+    // forward, on ADC channels 0 and 1; the gun's turn, left to right, on 2;
+    // its trigger on player 1's button 8 (Downhill Bikers' right brake).
+    //
+    // The game takes their middle from where they are when it first reads the
+    // I/O board, some 11 seconds after power on, so until then they are at rest:
+    // a mouse on the stick would leave it anywhere. Its gun test shows them, good
+    // from about 380 to each side, and turning round at 512.
+    const bool atRest = m_restFrames > 0;
+    if (atRest)
+      m_restFrames--;
+    auto adc = [atRest](int value)
+    {
+      const int middle = 0x80;
+      const int v = atRest ? 0 : std::clamp(value, 0, 255) - middle;
+      return 0x200 + v * 400 / middle;
+    };
+    in.analog[0] = uint16_t(0x400 - adc(m_inputs->analogJoyX->value));
+    in.analog[1] = uint16_t(0x400 - adc(m_inputs->analogJoyY->value));
+    in.analog[2] = uint16_t(adc(m_inputs->analogJoy2X->value));
+    in.brakeR = sw(m_inputs->analogJoyTrigger1);
+  }
   else if (m_gorgon)
   {
     // Final Furlong: the horse rocks (the whole of ADC channel 0) and its head
@@ -1271,6 +1295,7 @@ void CNamcoSystem23::UpdateInputs()
       else if (name == "coin2") in.coin2 = true;
       else if (name == "start") in.start = true;
       else if (name == "brake") in.brakeL = in.brakeR = true;
+      else if (name == "fire") in.brakeR = true;
       else if (sscanf(name.c_str(), "rock=%u", &gx) == 1 && gx) in.analog[0] = uint16_t(512 + 500 * std::sin(6.2832 * double(m_frameNumber) / gx));   // (gx: frames a swing)
       else if (sscanf(name.c_str(), "wheel=%u", &gx) == 1) in.analog[0] = uint16_t(gx);
       else if (sscanf(name.c_str(), "gas=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
@@ -1659,6 +1684,7 @@ void CNamcoSystem23::Reset(void)
   if (m_fcaPresent)
     m_fca.Reset();
   m_gmenBoard.Reset();
+  m_restFrames = REST_FRAMES;
   m_ioOwed = 0;
   m_c352.Reset();
   ResetAudio();
@@ -1724,6 +1750,7 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_c412Control);
   SaveState->Write(m_c412Flags);
   SaveState->Write(m_reelCount);
+  SaveState->Write(m_restFrames);
   SaveState->Write(m_spriteAttr);
   SaveState->Write(m_spriteAttrIndex);
   SaveState->Write(m_czAttr);
@@ -1796,6 +1823,7 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_c412Control);
   SaveState->Read(m_c412Flags);
   SaveState->Read(m_reelCount);
+  SaveState->Read(m_restFrames);
   SaveState->Read(m_spriteAttr);
   SaveState->Read(m_spriteAttrIndex);
   SaveState->Read(m_czAttr);

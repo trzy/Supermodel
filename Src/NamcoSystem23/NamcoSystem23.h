@@ -178,6 +178,8 @@ private:
   bool m_testSwitch = false, m_testKeyWas = false;
   static constexpr unsigned kReelCountsPerFrame = 8;   // Angler King's reel at full speed (a guess)
   uint16_t m_reelCount = 0;               // its encoder
+  static constexpr int REST_FRAMES = 900; // Gunmen Wars' controls stay in the middle for this long after a reset
+  int m_restFrames = 0;
   bool m_asca3 = false;       // the I/O board is an ASCA-3 (Downhill Bikers)
   double m_pedalCount = 0;    // (the ASCA-3) the pedal's rotary encoder
   // (the encoder's counts a frame with the accelerator full down: MAME's key

@@ -15288,6 +15288,8 @@
       <stepping>Super 23</stepping>
       <inputs>
         <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
       </inputs>
     </hardware>
     <roms>
@@ -15337,6 +15339,8 @@
       <stepping>Super 23</stepping>
       <inputs>
         <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
       </inputs>
     </hardware>
     <roms>
