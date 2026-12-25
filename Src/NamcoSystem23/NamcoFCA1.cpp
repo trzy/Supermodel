@@ -38,7 +38,10 @@ namespace
   constexpr uint8_t REPORT_NORMAL = 1, REPORT_PARAMETER_COUNT = 2, REPORT_INVALID_PARAMETER = 3;
 
   // the board (MAME's namco_fca_11_device and namco_fca_10_device)
-  const char ID[] = "FCA-1;Ver1.00;JPN,Multipurpose + Rotary Encoder";
+  // (MAME's string has no "namco ltd.;", but the dumped Namco boards' all do,
+  // and Angler King stops with "Please connect FCA-1 PCB" without it. The main
+  // board sends Namco's own command, 70, to the boards that have it.)
+  const char ID[] = "namco ltd.;FCA-1;Ver1.00;JPN,Multipurpose + Rotary Encoder";
   constexpr int PLAYERS = 1, SWITCHES = 16, COIN_SLOTS = 2, ANALOG_CHANNELS = 7, ANALOG_BITS = 0;
   constexpr int ROTARY_CHANNELS = 2, OUTPUT_SLOTS = 6, ANALOG_OUTPUTS = 4;
 }
@@ -373,7 +376,7 @@ void CNamcoFCA1::Execute()
     }
     break;
 
-  case 0x23:    // the rotary encoders (nothing on them)
+  case 0x23:    // the rotary encoders
     if (Consume(1, p))
     {
       const int count = p[0];
@@ -383,7 +386,10 @@ void CNamcoFCA1::Execute()
         {
           r[0] = REPORT_NORMAL;
           for (int i = 0; i < count; i++)
-            r[1 + i * 2] = r[2 + i * 2] = 0;
+          {
+            r[1 + i * 2] = uint8_t(m_in.rotary[i] >> 8);
+            r[2 + i * 2] = uint8_t(m_in.rotary[i]);
+          }
         }
       }
       else if (Produce(1, r))
@@ -489,6 +495,46 @@ void CNamcoFCA1::Execute()
       }
       else if (Produce(1, r))
         r[0] = REPORT_INVALID_PARAMETER;
+    }
+    break;
+
+  // Namco's own commands: 70, then which one. The replies are those of the
+  // boards whose programs are dumped (TSS-I/O, ASCA-3 and MIU-I/O).
+  case 0x70:
+    if (Consume(1, p))
+    {
+      switch (p[0])
+      {
+      case 0x02:  // the date and time of the board's program, in BCD: year,
+      {           // month, day, day of the week, hour, minute, second
+        // (not known, as the program isn't dumped: a date in 1998)
+        static const uint8_t date[8] = { 0x19, 0x98, 0x04, 0x01, 0x03, 0x12, 0x00, 0x00 };
+        if (Produce(1 + int(sizeof(date)), r))
+        {
+          r[0] = REPORT_NORMAL;
+          std::memcpy(&r[1], date, sizeof(date));
+        }
+        break;
+      }
+      case 0x04:
+        if (Produce(3, r))
+        {
+          r[0] = REPORT_NORMAL;
+          r[1] = 0xFF;
+          r[2] = 0xFF;
+        }
+        break;
+      case 0x18:  // "PL" and two bytes
+        if (Consume(4, p) && Produce(2, r))
+        {
+          r[0] = REPORT_NORMAL;
+          r[1] = 1;
+        }
+        break;
+      default:
+        m_tx[2] = STATUS_UNKNOWN_COMMAND;
+        break;
+      }
     }
     break;
 

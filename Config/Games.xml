@@ -15107,6 +15107,63 @@
       </region>
     </roms>
   </game>
+  <game name="aking">
+    <identity>
+      <title>Angler King</title>
+      <version>Japan, AG1 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="fishing" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ag1vera.ic2" crc32="0xDC98FEFB" size="0x200000" />
+        <file offset="1" name="ag1vera.ic1" crc32="0xF1A08D5C" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="ag1vera.ic3" crc32="0x266AC71C" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="ag1mtah.2j" crc32="0xF2D8CA9D" size="0x800000" />
+        <file offset="1" name="ag1mtal.2h" crc32="0x7FACBFD4" size="0x800000" />
+        <file offset="0x1000000" name="ag1mtbh.2m" crc32="0x890BDB52" size="0x800000" />
+        <file offset="0x1000001" name="ag1mtbl.2f" crc32="0x62D771C9" size="0x800000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="ag1cgll.4m" crc32="0x9DB7E939" size="0x800000" />
+        <file offset="0x800000" name="ag1cglm.4k" crc32="0x17792DBA" size="0x800000" />
+        <file offset="0x1000000" name="ag1cgum.4j" crc32="0x5DFA863D" size="0x800000" />
+        <file offset="0x1800000" name="ag1cguu.4f" crc32="0x86396786" size="0x800000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="ag1ccrl.7f" crc32="0x86BBE1F9" size="0x400000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="ag1ccrh.7e" crc32="0xABE2AAB1" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="ag1pt0h.7a" crc32="0xB5582CA7" size="0x400000" />
+        <file offset="2" name="ag1pt0l.7c" crc32="0x10E7F54F" size="0x400000" />
+        <file offset="0x800000" name="ag1pt1h.5a" crc32="0x25E4776A" size="0x400000" />
+        <file offset="0x800002" name="ag1pt1l.5c" crc32="0x5D3D7099" size="0x400000" />
+        <file offset="0x1000000" name="ag1pt2h.4a" crc32="0xF0EB9012" size="0x400000" />
+        <file offset="0x1000002" name="ag1pt2l.4c" crc32="0xBF92C054" size="0x400000" />
+        <file offset="0x1800000" name="ag1pt3h.3a" crc32="0xE11A12CE" size="0x400000" />
+        <file offset="0x1800002" name="ag1pt3l.3c" crc32="0x04B475DB" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="ag1wavel.2c" crc32="0xD7FEFBD4" size="0x800000" />
+        <file offset="0x800000" name="ag1waveh.2a" crc32="0x37A61DAA" size="0x800000" />
+      </region>
+    </roms>
+  </game>
   <game name="gunwars">
     <identity>
       <title>Gunmen Wars</title>

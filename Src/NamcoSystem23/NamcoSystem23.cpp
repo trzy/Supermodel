@@ -1079,7 +1079,8 @@ void CNamcoSystem23::UpdateInputs()
   m_io.SetInputs(in);
 }
 
-// 500 GP's controls, on the FCA-1 board (MAME's 500gp ports)
+// 500 GP's and Angler King's controls, on the FCA-1 board (MAME's 500gp and
+// aking ports)
 void CNamcoSystem23::UpdateFCA1Inputs()
 {
   auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
@@ -1100,6 +1101,19 @@ void CNamcoSystem23::UpdateFCA1Inputs()
   in.analog[0] = analog(m_inputs->accelerator ? unsigned(m_inputs->accelerator->value) : 0);     // the throttle
   in.analog[1] = analog(m_inputs->brake ? unsigned(m_inputs->brake->value) : 0);                 // the brake
   in.analog[2] = analog(m_inputs->steering ? unsigned(m_inputs->steering->value) : 0x80);        // the bank
+  const bool fishing = (m_game.inputs & Game::INPUT_FISHING) != 0;
+  unsigned reel = 0;
+  if (fishing)
+  {
+    // the arm that holds the rod, then the rod (0 is left or up)
+    in.analog[0] = analog(255 - std::min(unsigned(m_inputs->fishingStickX->value), 255u));
+    in.analog[1] = analog(unsigned(m_inputs->fishingStickY->value));
+    in.analog[2] = analog(unsigned(m_inputs->fishingRodX->value));
+    in.analog[3] = analog(unsigned(m_inputs->fishingRodY->value));
+    reel = unsigned(m_inputs->fishingReel->value);
+    start = start || sw(m_inputs->fishingCast);   // Enter
+    down = down || sw(m_inputs->fishingSelect);   // Select Down
+  }
   // TEMP: scripted inputs for tests, "name@first-last,..." in frames (names:
   // coin, start, test, service, up, down, view; thr=N, brk=N, bank=N set the
   // analog inputs, 0-255)
@@ -1131,12 +1145,21 @@ void CNamcoSystem23::UpdateFCA1Inputs()
       else if (sscanf(name.c_str(), "thr=%u", &v) == 1) in.analog[0] = analog(v);
       else if (sscanf(name.c_str(), "brk=%u", &v) == 1) in.analog[1] = analog(v);
       else if (sscanf(name.c_str(), "bank=%u", &v) == 1) in.analog[2] = analog(v);
+      else if (sscanf(name.c_str(), "rody=%u", &v) == 1) in.analog[3] = analog(v);
+      else if (sscanf(name.c_str(), "reel=%u", &v) == 1) reel = v;
     }
   }
   in.system = m_testSwitch ? 0x80 : 0;
-  // Start (button 1), Select Up and Down, service, View (button 9), and the
-  // cabinet (button 10: set for the standard one)
-  in.player = (start ? 0x02 : 0) | (down ? 0x10 : 0) | (up ? 0x20 : 0) | (service ? 0x40 : 0) | (view ? 0x200 : 0) | 0x100;
+  // Start (button 1), Select Up and Down, service, and 500 GP's View (button
+  // 9) and cabinet (button 10: set for the standard one)
+  in.player = (start ? 0x02 : 0) | (down ? 0x10 : 0) | (up ? 0x20 : 0) | (service ? 0x40 : 0);
+  if (fishing)
+  {
+    m_reelCount = uint16_t(m_reelCount + reel * kReelCountsPerFrame / 255);
+    in.rotary[0] = m_reelCount;
+  }
+  else
+    in.player |= (view ? 0x200 : 0) | 0x100;
   m_fca.SetInputs(in);
 }
 
@@ -1628,12 +1651,12 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   if (const size_t n = rom_set.GetROM("textilemapl").size; n && n < m_tilemapLROM.size())
     m_tilemapLROM.resize(n);
   // The JVS I/O board: the gun games' TSS-I/O, Downhill Bikers' ASCA-3 (MAME's
-  // namco_asca3: the bike's handlebar and pedal), the driving games' FCA-1
-  // (500 GP's; at the packet level, needing no ROM), else an ASCA-3A (MAME's
+  // namco_asca3: the bike's handlebar and pedal), 500 GP's and
+  // Angler King's FCA-1 (at the packet level, needing no ROM), else an ASCA-3A (MAME's
   // namco_asca3a, Panic Park's)
   const bool tssio = (m_game.inputs & Game::INPUT_GUN1) != 0;
   m_asca3 = m_game.name == "downhill" || m_game.parent == "downhill";
-  m_fcaPresent = !tssio && !m_asca3 && (m_game.inputs & Game::INPUT_VEHICLE) != 0;
+  m_fcaPresent = !tssio && !m_asca3 && (m_game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_FISHING)) != 0;
   // (Crisis Zone's CSZ1 MIU-I/O: a TSS-I/O with its own program)
   const char *ioRegion = tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : "asca3a";
   m_jvsLog = getenv("SUPERMODEL_NAMCOSYSTEM23_JVSLOG") != nullptr;

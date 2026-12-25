@@ -21,7 +21,7 @@
 /*
  * NamcoFCA1.h
  *
- * Namco's FCA-1 JVS I/O board (500 GP's FCA-10): switches, two coin slots,
+ * Namco's FCA-1 JVS I/O board (500 GP's and Angler King's FCA-10): switches, two coin slots,
  * seven analog inputs, two rotary encoders, outputs. Its MB90F574's program
  * isn't dumped, so the board is emulated at the JVS packet level, as MAME's
  * namco_fca10 (bus/jvs/jvshle.cpp and namcoio.cpp; BSD-3-Clause) does.
@@ -51,6 +51,7 @@ public:
     uint32_t player = 0;      // player 1's switches, as MAME's JVS_PLAYER1
     bool coin[2] = {};
     uint16_t analog[7] = { 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000 };
+    uint16_t rotary[2] = {};  // the encoders' counts
   };
 
   void Init(INamcoTSSIOHost *host) { m_host = host; }
