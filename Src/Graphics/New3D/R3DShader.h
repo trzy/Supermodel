@@ -61,7 +61,6 @@ private:
 	GLint m_locTextureBank[2];		// 2 banks
 	GLint m_locTexture1Enabled;		// base texture
 	GLint m_locTexture2Enabled;		// micro texture
-	GLint m_locTexturePage;
 	GLint m_locTextureAlpha;
 	GLint m_locAlphaTest;
 	GLint m_locTransEdge = -1;
