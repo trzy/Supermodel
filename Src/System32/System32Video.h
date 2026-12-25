@@ -152,14 +152,20 @@ private:
   // The sprite list's progress, kept while it waits on a jump to itself, and as it
   // goes on from there at the engine's speed (a guess, pixels drawn per line)
   static constexpr int32_t SPRITE_PIXELS_PER_LINE = 1024;
+  enum class ListState : uint32_t   // the values are in save states
+  {
+    Running       = 0,            // drawn at once, or finished
+    WaitingForCPU = 1,            // on a jump to itself, until the CPU changes that entry
+    Drawing       = 2             // going on after such a wait, at the engine's speed
+  };
   struct SpriteList
   {
-    uint32_t waiting = 0;         // 1 while waiting on a jump to itself, 2 while drawing at the engine's speed
+    ListState state = ListState::Running;
     uint32_t spritenum = 0;       // the entry it waits on, or the next one
     uint32_t numentries = 0;      // entries processed
     int32_t clipIn[4] = {}, clipOut[4] = {};
     int32_t xoffs = 0, yoffs = 0;
-    int32_t budget = 0;           // pixels it may draw this line (2)
+    int32_t budget = 0;           // pixels it may draw this line (Drawing)
   } m_list;
   bool m_record = false;
   bool m_resync[2] = { true, true };  // the renderer starts over from the engine's buffers

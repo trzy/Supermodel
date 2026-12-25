@@ -735,19 +735,18 @@ void CSystem32Video::RenderSpriteList()
 // rotor). Lists are drawn at once otherwise.
 void CSystem32Video::PollSpriteList()
 {
-  if (m_list.waiting == 1)
+  if (m_list.state == ListState::WaitingForCPU)
   {
     const uint16_t *entry = &m_mem.spriteRAM[8 * (m_list.spritenum & 0x1FFF)];
     if ((entry[0] >> 14) == 2 && (entry[0] & 0x1FFF) == (m_list.spritenum & 0x1FFF))
       return;
     m_list.budget = 0;
   }
-  else if (m_list.waiting != 2)
+  else if (m_list.state != ListState::Drawing)
     return;
+  // Draw for a line, or wait until there's time again
   m_list.budget += SPRITE_PIXELS_PER_LINE;
-  if (m_list.budget <= 0)
-    return;
-  m_list.waiting = 0;
+  m_list.state = ListState::Running;
   if (RunSpriteList(true) && m_record)
     for (int s = 0; s < Screens(); s++)
       LinkSprites(s);
@@ -757,9 +756,9 @@ void CSystem32Video::PollSpriteList()
 // before its buffer is shown)
 void CSystem32Video::FinishSpriteList()
 {
-  if (m_list.waiting != 2)
+  if (m_list.state != ListState::Drawing)
     return;
-  m_list.waiting = 0;
+  m_list.state = ListState::Running;
   if (RunSpriteList(false) && m_record)
     for (int s = 0; s < Screens(); s++)
       LinkSprites(s);
@@ -866,7 +865,7 @@ bool CSystem32Video::RunSpriteList(bool timed)
   {
     if (timed && m_list.budget <= 0)   // out of time for this line (PollSpriteList)
     {
-      m_list.waiting = 2;
+      m_list.state = ListState::Drawing;
       return opened;
     }
     const uint16_t *sprite = &ram[8 * (spritenum & 0x1FFF)];
@@ -907,7 +906,7 @@ bool CSystem32Video::RunSpriteList(bool timed)
       }
       if ((sprite[0] & 0x1FFF) == (spritenum & 0x1FFF))   // to itself: wait (PollSpriteList)
       {
-        m_list.waiting = 1;
+        m_list.state = ListState::WaitingForCPU;
         return opened;
       }
       spritenum = sprite[0] & 0x1FFF;
@@ -1393,7 +1392,7 @@ void CSystem32Video::SaveState(CBlockFile *StateFile, const std::string &prefix)
       StateFile->Write(b.data(), uint32_t(b.size() * sizeof(uint16_t)));
   }
   StateFile->NewBlock((prefix + "System 32 sprite list").c_str(), __FILE__);
-  StateFile->Write(&m_list, uint32_t(sizeof(m_list)));
+  StateFile->Write(m_list);
   StateFile->NewBlock((prefix + "System 32 sprite blend").c_str(), __FILE__);
   for (int s = 0; s < Screens(); s++)
     for (auto &b : m_spriteBlend[s])
@@ -1416,8 +1415,8 @@ void CSystem32Video::LoadState(CBlockFile *StateFile, const std::string &prefix)
   // (older states don't have it: not waiting)
   m_list = SpriteList();
   if (Result::OKAY == StateFile->FindBlock((prefix + "System 32 sprite list").c_str()))
-    StateFile->Read(&m_list, uint32_t(sizeof(m_list)));
-  if (m_list.waiting != 2)
+    StateFile->Read(m_list);
+  if (m_list.state != ListState::Drawing)
     m_list.budget = 0;
   // (older states don't have it: no sprite blends until the buffers are drawn again)
   for (auto &screen : m_spriteBlend)
