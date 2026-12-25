@@ -501,46 +501,46 @@ void CNamcoFCA1::Execute()
 void CNamcoFCA1::SaveState(CBlockFile *file)
 {
   file->NewBlock("Namco FCA-1", __FILE__);
-  file->Write(m_coinWas, sizeof(m_coinWas));
-  file->Write(m_coinCount, sizeof(m_coinCount));
-  file->Write(&m_address, sizeof(m_address));
-  file->Write(&m_output, sizeof(m_output));
-  file->Write(m_rx, sizeof(m_rx));
-  file->Write(&m_rxLength, sizeof(m_rxLength));
-  file->Write(&m_rxIndex, sizeof(m_rxIndex));
-  file->Write(&m_rxSync, sizeof(m_rxSync));
-  file->Write(&m_rxEscape, sizeof(m_rxEscape));
-  file->Write(m_retransmit, sizeof(m_retransmit));
-  file->Write(&m_retransmitLength, sizeof(m_retransmitLength));
-  file->Write(m_wire, sizeof(m_wire));
-  file->Write(&m_wireLength, sizeof(m_wireLength));
-  file->Write(&m_wireIndex, sizeof(m_wireIndex));
-  file->Write(&m_bitsToNext, sizeof(m_bitsToNext));
-  file->Write(&m_driving, sizeof(m_driving));
-  file->Write(&m_senseInit, sizeof(m_senseInit));
+  file->Write(m_coinWas);
+  file->Write(m_coinCount);
+  file->Write(m_address);
+  file->Write(m_output);
+  file->Write(m_rx);
+  file->Write(m_rxLength);
+  file->Write(m_rxIndex);
+  file->Write(m_rxSync);
+  file->Write(m_rxEscape);
+  file->Write(m_retransmit);
+  file->Write(m_retransmitLength);
+  file->Write(m_wire);
+  file->Write(m_wireLength);
+  file->Write(m_wireIndex);
+  file->Write(m_bitsToNext);
+  file->Write(m_driving);
+  file->Write(m_senseInit);
 }
 
 void CNamcoFCA1::LoadState(CBlockFile *file)
 {
   if (file->FindBlock("Namco FCA-1") != Result::OKAY)
     return;
-  file->Read(m_coinWas, sizeof(m_coinWas));
-  file->Read(m_coinCount, sizeof(m_coinCount));
-  file->Read(&m_address, sizeof(m_address));
-  file->Read(&m_output, sizeof(m_output));
-  file->Read(m_rx, sizeof(m_rx));
-  file->Read(&m_rxLength, sizeof(m_rxLength));
-  file->Read(&m_rxIndex, sizeof(m_rxIndex));
-  file->Read(&m_rxSync, sizeof(m_rxSync));
-  file->Read(&m_rxEscape, sizeof(m_rxEscape));
-  file->Read(m_retransmit, sizeof(m_retransmit));
-  file->Read(&m_retransmitLength, sizeof(m_retransmitLength));
-  file->Read(m_wire, sizeof(m_wire));
-  file->Read(&m_wireLength, sizeof(m_wireLength));
-  file->Read(&m_wireIndex, sizeof(m_wireIndex));
-  file->Read(&m_bitsToNext, sizeof(m_bitsToNext));
-  file->Read(&m_driving, sizeof(m_driving));
-  file->Read(&m_senseInit, sizeof(m_senseInit));
+  file->Read(m_coinWas);
+  file->Read(m_coinCount);
+  file->Read(m_address);
+  file->Read(m_output);
+  file->Read(m_rx);
+  file->Read(m_rxLength);
+  file->Read(m_rxIndex);
+  file->Read(m_rxSync);
+  file->Read(m_rxEscape);
+  file->Read(m_retransmit);
+  file->Read(m_retransmitLength);
+  file->Read(m_wire);
+  file->Read(m_wireLength);
+  file->Read(m_wireIndex);
+  file->Read(m_bitsToNext);
+  file->Read(m_driving);
+  file->Read(m_senseInit);
   // (lengths from a damaged state kept inside the buffers)
   m_rxLength = std::clamp(m_rxLength, 0, int(sizeof(m_rx)) - 1);
   m_rxIndex = std::clamp(m_rxIndex, 0, int(sizeof(m_rx)) - 1);

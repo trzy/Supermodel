@@ -178,13 +178,13 @@ void CNamcoTSSIO::SaveState(CBlockFile *file)
   m_cpu.SaveState(file, "Namco TSS-I/O");
   file->NewBlock("Namco TSS-I/O Board", __FILE__);
   file->Write(m_ram.data(), uint32_t(m_ram.size()));
-  file->Write(&m_rts, sizeof(m_rts));
-  file->Write(&m_senseInit, sizeof(m_senseInit));
-  file->Write(&m_output, sizeof(m_output));
+  file->Write(m_rts);
+  file->Write(m_senseInit);
+  file->Write(m_output);
   if (m_board != Board::TSSIO)   // (the TSS-I/O's block as before)
-    file->Write(&m_ascaOutput, sizeof(m_ascaOutput));
+    file->Write(m_ascaOutput);
   if (m_board == Board::ASCA3)   // (the ASCA-3A's as before)
-    file->Write(m_rotaryPrev, sizeof(m_rotaryPrev));
+    file->Write(m_rotaryPrev);
 }
 
 void CNamcoTSSIO::LoadState(CBlockFile *file)
@@ -193,11 +193,11 @@ void CNamcoTSSIO::LoadState(CBlockFile *file)
   if (file->FindBlock("Namco TSS-I/O Board") != Result::OKAY)
     return;
   file->Read(m_ram.data(), uint32_t(m_ram.size()));
-  file->Read(&m_rts, sizeof(m_rts));
-  file->Read(&m_senseInit, sizeof(m_senseInit));
-  file->Read(&m_output, sizeof(m_output));
+  file->Read(m_rts);
+  file->Read(m_senseInit);
+  file->Read(m_output);
   if (m_board != Board::TSSIO)
-    file->Read(&m_ascaOutput, sizeof(m_ascaOutput));
+    file->Read(m_ascaOutput);
   if (m_board == Board::ASCA3)
-    file->Read(m_rotaryPrev, sizeof(m_rotaryPrev));
+    file->Read(m_rotaryPrev);
 }

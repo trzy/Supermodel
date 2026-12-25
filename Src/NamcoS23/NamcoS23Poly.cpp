@@ -1462,45 +1462,45 @@ void CNamcoS23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoS23GPULis
 void CNamcoS23Poly::SaveState(CBlockFile *file)
 {
   file->NewBlock("Namco System 23 C435", __FILE__);
-  file->Write(m_buffer, sizeof(m_buffer));
-  file->Write(&m_bufferPos, sizeof(m_bufferPos));
-  file->Write(m_matrices, sizeof(m_matrices));
-  file->Write(m_vectors, sizeof(m_vectors));
-  file->Write(m_lightVector, sizeof(m_lightVector));
-  file->Write(&m_scaling, sizeof(m_scaling));
-  file->Write(&m_tx, sizeof(m_tx));
-  file->Write(&m_ty, sizeof(m_ty));
-  file->Write(&m_absolutePriority, sizeof(m_absolutePriority));
-  file->Write(&m_modelBlendFactor, sizeof(m_modelBlendFactor));
-  file->Write(&m_lightPower, sizeof(m_lightPower));
-  file->Write(&m_lightAmbient, sizeof(m_lightAmbient));
-  file->Write(&m_vpSizeX, sizeof(m_vpSizeX));
-  file->Write(&m_vpSizeY, sizeof(m_vpSizeY));
-  file->Write(&m_vpOffsetX, sizeof(m_vpOffsetX));
-  file->Write(&m_vpOffsetY, sizeof(m_vpOffsetY));
-  file->Write(m_clipData, sizeof(m_clipData));
-  file->Write(&m_clipDataLine, sizeof(m_clipDataLine));
-  file->Write(m_directBuf, sizeof(m_directBuf));
-  file->Write(&m_directBufPos, sizeof(m_directBufPos));
-  file->Write(&m_directBufOpen, sizeof(m_directBufOpen));
-  file->Write(&m_directBufNonEmpty, sizeof(m_directBufNonEmpty));
-  file->Write(&m_entryCount, sizeof(m_entryCount));
+  file->Write(m_buffer);
+  file->Write(m_bufferPos);
+  file->Write(m_matrices);
+  file->Write(m_vectors);
+  file->Write(m_lightVector);
+  file->Write(m_scaling);
+  file->Write(m_tx);
+  file->Write(m_ty);
+  file->Write(m_absolutePriority);
+  file->Write(m_modelBlendFactor);
+  file->Write(m_lightPower);
+  file->Write(m_lightAmbient);
+  file->Write(m_vpSizeX);
+  file->Write(m_vpSizeY);
+  file->Write(m_vpOffsetX);
+  file->Write(m_vpOffsetY);
+  file->Write(m_clipData);
+  file->Write(m_clipDataLine);
+  file->Write(m_directBuf);
+  file->Write(m_directBufPos);
+  file->Write(m_directBufOpen);
+  file->Write(m_directBufNonEmpty);
+  file->Write(m_entryCount);
   if (m_entryCount)
     file->Write(m_entries.data(), uint32_t(sizeof(RenderEntry) * size_t(m_entryCount)));
-  file->Write(&m_shownCount, sizeof(m_shownCount));
+  file->Write(m_shownCount);
   if (m_shownCount)
     file->Write(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
 
   // Kept out of RenderEntry so that older save states still load
   file->NewBlock("Namco System 23 C435 depth offsets", __FILE__);
-  file->Write(&m_depthOffset, sizeof(m_depthOffset));
+  file->Write(m_depthOffset);
   if (m_entryCount)
     file->Write(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
   if (m_shownCount)
     file->Write(m_shownDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_shownCount)));
 
   file->NewBlock("Namco System 23 C435 clip windows", __FILE__);
-  file->Write(&m_window, sizeof(m_window));
+  file->Write(m_window);
   if (m_entryCount)
     file->Write(m_entryWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_entryCount)));
   if (m_shownCount)
@@ -1511,33 +1511,33 @@ void CNamcoS23Poly::LoadState(CBlockFile *file)
 {
   if (file->FindBlock("Namco System 23 C435") != Result::OKAY)
     return;
-  file->Read(m_buffer, sizeof(m_buffer));
-  file->Read(&m_bufferPos, sizeof(m_bufferPos));
-  file->Read(m_matrices, sizeof(m_matrices));
-  file->Read(m_vectors, sizeof(m_vectors));
-  file->Read(m_lightVector, sizeof(m_lightVector));
-  file->Read(&m_scaling, sizeof(m_scaling));
-  file->Read(&m_tx, sizeof(m_tx));
-  file->Read(&m_ty, sizeof(m_ty));
-  file->Read(&m_absolutePriority, sizeof(m_absolutePriority));
-  file->Read(&m_modelBlendFactor, sizeof(m_modelBlendFactor));
-  file->Read(&m_lightPower, sizeof(m_lightPower));
-  file->Read(&m_lightAmbient, sizeof(m_lightAmbient));
-  file->Read(&m_vpSizeX, sizeof(m_vpSizeX));
-  file->Read(&m_vpSizeY, sizeof(m_vpSizeY));
-  file->Read(&m_vpOffsetX, sizeof(m_vpOffsetX));
-  file->Read(&m_vpOffsetY, sizeof(m_vpOffsetY));
-  file->Read(m_clipData, sizeof(m_clipData));
-  file->Read(&m_clipDataLine, sizeof(m_clipDataLine));
-  file->Read(m_directBuf, sizeof(m_directBuf));
-  file->Read(&m_directBufPos, sizeof(m_directBufPos));
-  file->Read(&m_directBufOpen, sizeof(m_directBufOpen));
-  file->Read(&m_directBufNonEmpty, sizeof(m_directBufNonEmpty));
-  file->Read(&m_entryCount, sizeof(m_entryCount));
+  file->Read(m_buffer);
+  file->Read(m_bufferPos);
+  file->Read(m_matrices);
+  file->Read(m_vectors);
+  file->Read(m_lightVector);
+  file->Read(m_scaling);
+  file->Read(m_tx);
+  file->Read(m_ty);
+  file->Read(m_absolutePriority);
+  file->Read(m_modelBlendFactor);
+  file->Read(m_lightPower);
+  file->Read(m_lightAmbient);
+  file->Read(m_vpSizeX);
+  file->Read(m_vpSizeY);
+  file->Read(m_vpOffsetX);
+  file->Read(m_vpOffsetY);
+  file->Read(m_clipData);
+  file->Read(m_clipDataLine);
+  file->Read(m_directBuf);
+  file->Read(m_directBufPos);
+  file->Read(m_directBufOpen);
+  file->Read(m_directBufNonEmpty);
+  file->Read(m_entryCount);
   m_entryCount = std::clamp(m_entryCount, 0, int(MAX_ENTRIES));
   if (m_entryCount)
     file->Read(m_entries.data(), uint32_t(sizeof(RenderEntry) * size_t(m_entryCount)));
-  file->Read(&m_shownCount, sizeof(m_shownCount));
+  file->Read(m_shownCount);
   m_shownCount = std::clamp(m_shownCount, 0, int(MAX_ENTRIES));
   if (m_shownCount)
     file->Read(m_shown.data(), uint32_t(sizeof(RenderEntry) * size_t(m_shownCount)));
@@ -1557,7 +1557,7 @@ void CNamcoS23Poly::LoadState(CBlockFile *file)
   m_window = rect(m_vpSizeX, m_vpSizeY);
   if (file->FindBlock("Namco System 23 C435 clip windows") == Result::OKAY)
   {
-    file->Read(&m_window, sizeof(m_window));
+    file->Read(m_window);
     if (m_entryCount)
       file->Read(m_entryWindow.data(), uint32_t(sizeof(ClipWindow) * size_t(m_entryCount)));
     if (m_shownCount)
@@ -1569,7 +1569,7 @@ void CNamcoS23Poly::LoadState(CBlockFile *file)
   m_depthOffset = 0;
   if (file->FindBlock("Namco System 23 C435 depth offsets") != Result::OKAY)
     return;
-  file->Read(&m_depthOffset, sizeof(m_depthOffset));
+  file->Read(m_depthOffset);
   if (m_entryCount)
     file->Read(m_entryDepthOffset.data(), uint32_t(sizeof(int32_t) * size_t(m_entryCount)));
   if (m_shownCount)
