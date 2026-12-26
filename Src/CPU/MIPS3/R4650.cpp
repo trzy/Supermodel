@@ -105,12 +105,18 @@ inline bool CR4650::Load8(uint32_t addr, uint8_t &v)
   return true;
 }
 
+// The halfword of a word of memory at a: the first is the word's high half
+static inline int HalfShift(uint32_t a)
+{
+  return (a & 2) ? 0 : 16;
+}
+
 inline bool CR4650::Load16(uint32_t addr, uint16_t &v)
 {
   if (addr & 1) { AddressError(addr, false); return false; }
   const uint32_t a = addr & m_addrMask;
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
-    v = reinterpret_cast<const uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1];
+    v = uint16_t(p[(a & 0xFFFF) >> 2] >> HalfShift(a));
   else
   {
     v = m_bus->Read16(a);
@@ -175,9 +181,11 @@ inline bool CR4650::Store16(uint32_t addr, uint16_t v)
   const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
   {
-    uint16_t &data = reinterpret_cast<uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1];
-    m_idleSpoiled |= data != v;
-    data = v;
+    const int shift = HalfShift(a);
+    uint32_t &data = p[(a & 0xFFFF) >> 2];
+    const uint32_t word = (data & ~(0xFFFFu << shift)) | (uint32_t(v) << shift);
+    m_idleSpoiled |= data != word;
+    data = word;
   }
   else
   {
@@ -395,20 +403,60 @@ void CR4650::Cop0(uint32_t op)
  COP1 (FPU)
 ******************************************************************************/
 
-inline uint32_t &CR4650::FW32(int n)
+inline uint32_t CR4650::FW32(int n) const
 {
   if (m_cp0[C0_STATUS] & SR_FR)
-    return reinterpret_cast<uint32_t *>(&m_f[n])[0];
-  return reinterpret_cast<uint32_t *>(&m_f[n & ~1])[n & 1];
+    return uint32_t(m_f[n]);
+  return uint32_t(m_f[n & ~1] >> (32 * (n & 1)));
 }
 
-inline uint64_t &CR4650::FL64(int n)
+inline void CR4650::SetFW32(int n, uint32_t v)
+{
+  const bool fr = (m_cp0[C0_STATUS] & SR_FR) != 0;
+  const int shift = fr ? 0 : 32 * (n & 1);
+  uint64_t &reg = m_f[fr ? n : n & ~1];
+  reg = (reg & ~(uint64_t(0xFFFFFFFF) << shift)) | (uint64_t(v) << shift);
+}
+
+inline uint64_t CR4650::FL64(int n) const
 {
   return (m_cp0[C0_STATUS] & SR_FR) ? m_f[n] : m_f[n & ~1];
 }
 
-inline float &CR4650::FS32(int n) { return reinterpret_cast<float &>(FW32(n)); }
-inline double &CR4650::FD64(int n) { return reinterpret_cast<double &>(FL64(n)); }
+inline void CR4650::SetFL64(int n, uint64_t v)
+{
+  m_f[(m_cp0[C0_STATUS] & SR_FR) ? n : n & ~1] = v;
+}
+
+inline float CR4650::FS32(int n) const
+{
+  const uint32_t bits = FW32(n);
+  float v;
+  std::memcpy(&v, &bits, sizeof(v));
+  return v;
+}
+
+inline void CR4650::SetFS32(int n, float v)
+{
+  uint32_t bits;
+  std::memcpy(&bits, &v, sizeof(bits));
+  SetFW32(n, bits);
+}
+
+inline double CR4650::FD64(int n) const
+{
+  const uint64_t bits = FL64(n);
+  double v;
+  std::memcpy(&v, &bits, sizeof(v));
+  return v;
+}
+
+inline void CR4650::SetFD64(int n, double v)
+{
+  uint64_t bits;
+  std::memcpy(&bits, &v, sizeof(bits));
+  SetFL64(n, bits);
+}
 
 inline bool CR4650::FPUsable()
 {
@@ -450,10 +498,10 @@ void CR4650::Cop1(uint32_t op)
     if (RTREG) m_r[RTREG] = SX32(fs == 31 ? m_fcr31 : fs == 0 ? 0x2200 : 0);
     return;
   case 0x04:    // MTC1
-    FW32(fs) = RT32;
+    SetFW32(fs, RT32);
     return;
   case 0x05:    // DMTC1
-    FL64(fs) = RT64;
+    SetFL64(fs, RT64);
     return;
   case 0x06:    // CTC1
     if (fs == 31) m_fcr31 = RT32;
@@ -490,25 +538,25 @@ void CR4650::Cop1(uint32_t op)
     const float a = FS32(fs), b = FS32(ft);
     switch (func)
     {
-    case 0x00: FS32(fd) = a + b; break;
-    case 0x01: FS32(fd) = a - b; break;
-    case 0x02: FS32(fd) = a * b; break;
-    case 0x03: FS32(fd) = a / b; break;
-    case 0x04: FS32(fd) = std::sqrt(a); break;
-    case 0x05: FS32(fd) = std::fabs(a); break;
-    case 0x06: FW32(fd) = FW32(fs); break;
-    case 0x07: FS32(fd) = -a; break;
-    case 0x08: FL64(fd) = uint64_t(RoundF(a, 0)); break;
-    case 0x09: FL64(fd) = uint64_t(RoundF(a, 1)); break;
-    case 0x0A: FL64(fd) = uint64_t(RoundF(a, 2)); break;
-    case 0x0B: FL64(fd) = uint64_t(RoundF(a, 3)); break;
-    case 0x0C: FW32(fd) = uint32_t(int32_t(RoundF(a, 0))); break;
-    case 0x0D: FW32(fd) = uint32_t(int32_t(RoundF(a, 1))); break;
-    case 0x0E: FW32(fd) = uint32_t(int32_t(RoundF(a, 2))); break;
-    case 0x0F: FW32(fd) = uint32_t(int32_t(RoundF(a, 3))); break;
-    case 0x21: FD64(fd) = double(a); break;
-    case 0x24: FW32(fd) = uint32_t(int32_t(RoundF(a, rm))); break;
-    case 0x25: FL64(fd) = uint64_t(RoundF(a, rm)); break;
+    case 0x00: SetFS32(fd, a + b); break;
+    case 0x01: SetFS32(fd, a - b); break;
+    case 0x02: SetFS32(fd, a * b); break;
+    case 0x03: SetFS32(fd, a / b); break;
+    case 0x04: SetFS32(fd, std::sqrt(a)); break;
+    case 0x05: SetFS32(fd, std::fabs(a)); break;
+    case 0x06: SetFW32(fd, FW32(fs)); break;
+    case 0x07: SetFS32(fd, -a); break;
+    case 0x08: SetFL64(fd, uint64_t(RoundF(a, 0))); break;
+    case 0x09: SetFL64(fd, uint64_t(RoundF(a, 1))); break;
+    case 0x0A: SetFL64(fd, uint64_t(RoundF(a, 2))); break;
+    case 0x0B: SetFL64(fd, uint64_t(RoundF(a, 3))); break;
+    case 0x0C: SetFW32(fd, uint32_t(int32_t(RoundF(a, 0)))); break;
+    case 0x0D: SetFW32(fd, uint32_t(int32_t(RoundF(a, 1)))); break;
+    case 0x0E: SetFW32(fd, uint32_t(int32_t(RoundF(a, 2)))); break;
+    case 0x0F: SetFW32(fd, uint32_t(int32_t(RoundF(a, 3)))); break;
+    case 0x21: SetFD64(fd, double(a)); break;
+    case 0x24: SetFW32(fd, uint32_t(int32_t(RoundF(a, rm)))); break;
+    case 0x25: SetFL64(fd, uint64_t(RoundF(a, rm))); break;
     default: Exception(EXC_RI); break;
     }
   }
@@ -517,25 +565,25 @@ void CR4650::Cop1(uint32_t op)
     const double a = FD64(fs), b = FD64(ft);
     switch (func)
     {
-    case 0x00: FD64(fd) = a + b; break;
-    case 0x01: FD64(fd) = a - b; break;
-    case 0x02: FD64(fd) = a * b; break;
-    case 0x03: FD64(fd) = a / b; break;
-    case 0x04: FD64(fd) = std::sqrt(a); break;
-    case 0x05: FD64(fd) = std::fabs(a); break;
-    case 0x06: FL64(fd) = FL64(fs); break;
-    case 0x07: FD64(fd) = -a; break;
-    case 0x08: FL64(fd) = uint64_t(RoundF(a, 0)); break;
-    case 0x09: FL64(fd) = uint64_t(RoundF(a, 1)); break;
-    case 0x0A: FL64(fd) = uint64_t(RoundF(a, 2)); break;
-    case 0x0B: FL64(fd) = uint64_t(RoundF(a, 3)); break;
-    case 0x0C: FW32(fd) = uint32_t(int32_t(RoundF(a, 0))); break;
-    case 0x0D: FW32(fd) = uint32_t(int32_t(RoundF(a, 1))); break;
-    case 0x0E: FW32(fd) = uint32_t(int32_t(RoundF(a, 2))); break;
-    case 0x0F: FW32(fd) = uint32_t(int32_t(RoundF(a, 3))); break;
-    case 0x20: FS32(fd) = float(a); break;
-    case 0x24: FW32(fd) = uint32_t(int32_t(RoundF(a, rm))); break;
-    case 0x25: FL64(fd) = uint64_t(RoundF(a, rm)); break;
+    case 0x00: SetFD64(fd, a + b); break;
+    case 0x01: SetFD64(fd, a - b); break;
+    case 0x02: SetFD64(fd, a * b); break;
+    case 0x03: SetFD64(fd, a / b); break;
+    case 0x04: SetFD64(fd, std::sqrt(a)); break;
+    case 0x05: SetFD64(fd, std::fabs(a)); break;
+    case 0x06: SetFL64(fd, FL64(fs)); break;
+    case 0x07: SetFD64(fd, -a); break;
+    case 0x08: SetFL64(fd, uint64_t(RoundF(a, 0))); break;
+    case 0x09: SetFL64(fd, uint64_t(RoundF(a, 1))); break;
+    case 0x0A: SetFL64(fd, uint64_t(RoundF(a, 2))); break;
+    case 0x0B: SetFL64(fd, uint64_t(RoundF(a, 3))); break;
+    case 0x0C: SetFW32(fd, uint32_t(int32_t(RoundF(a, 0)))); break;
+    case 0x0D: SetFW32(fd, uint32_t(int32_t(RoundF(a, 1)))); break;
+    case 0x0E: SetFW32(fd, uint32_t(int32_t(RoundF(a, 2)))); break;
+    case 0x0F: SetFW32(fd, uint32_t(int32_t(RoundF(a, 3)))); break;
+    case 0x20: SetFS32(fd, float(a)); break;
+    case 0x24: SetFW32(fd, uint32_t(int32_t(RoundF(a, rm)))); break;
+    case 0x25: SetFL64(fd, uint64_t(RoundF(a, rm))); break;
     default: Exception(EXC_RI); break;
     }
   }
@@ -544,8 +592,8 @@ void CR4650::Cop1(uint32_t op)
     const int32_t a = int32_t(FW32(fs));
     switch (func)
     {
-    case 0x20: FS32(fd) = float(a); break;
-    case 0x21: FD64(fd) = double(a); break;
+    case 0x20: SetFS32(fd, float(a)); break;
+    case 0x21: SetFD64(fd, double(a)); break;
     default: Exception(EXC_RI); break;
     }
   }
@@ -554,8 +602,8 @@ void CR4650::Cop1(uint32_t op)
     const int64_t a = int64_t(FL64(fs));
     switch (func)
     {
-    case 0x20: FS32(fd) = float(a); break;
-    case 0x21: FD64(fd) = double(a); break;
+    case 0x20: SetFS32(fd, float(a)); break;
+    case 0x21: SetFD64(fd, double(a)); break;
     default: Exception(EXC_RI); break;
     }
   }
@@ -607,7 +655,7 @@ void CR4650::CheckIdle()
 
   if (m_idleWatch)
   {
-    const bool same = !m_idleSpoiled && !m_checkIRQ && !memcmp(m_idleState.r, m_r, sizeof(m_r)) &&
+    const bool same = !m_idleSpoiled && !m_checkIRQ && !std::memcmp(m_idleState.r, m_r, sizeof(m_r)) &&
       m_idleState.hi == m_hi && m_idleState.lo == m_lo;
     if (same)
     {
@@ -633,7 +681,7 @@ void CR4650::CheckIdle()
   m_idleWatch = true;
   m_idleSpoiled = false;
   m_idleCycle = m_totalCycles;
-  memcpy(m_idleState.r, m_r, sizeof(m_r));
+  std::memcpy(m_idleState.r, m_r, sizeof(m_r));
   m_idleState.hi = m_hi;
   m_idleState.lo = m_lo;
 }
@@ -1008,10 +1056,10 @@ void CR4650::Execute(uint32_t op)
   }
   case 0x2F: break;                                                                           // CACHE
   case 0x30: { uint32_t v; if (Load32(ea, v)) { if (rt) m_r[rt] = SX32(v); m_llBit = true; SpoilIdle(); } break; }   // LL
-  case 0x31: { uint32_t v; if (FPUsable() && Load32(ea, v)) FW32(rt) = v; break; }           // LWC1
+  case 0x31: { uint32_t v; if (FPUsable() && Load32(ea, v)) SetFW32(rt, v); break; }           // LWC1
   case 0x33: break;                                                                           // PREF
   case 0x34: { uint64_t v; if (Load64(ea, v)) { if (rt) m_r[rt] = v; m_llBit = true; SpoilIdle(); } break; }         // LLD
-  case 0x35: { uint64_t v; if (FPUsable() && Load64(ea, v)) FL64(rt) = v; break; }           // LDC1
+  case 0x35: { uint64_t v; if (FPUsable() && Load64(ea, v)) SetFL64(rt, v); break; }           // LDC1
   case 0x37: { uint64_t v; if (Load64(ea, v) && rt) m_r[rt] = v; break; }                     // LD
   case 0x38:                                                                                  // SC
     if (m_llBit) { if (Store32(ea, RT32) && rt) m_r[rt] = 1; }
@@ -1085,11 +1133,11 @@ void CR4650::Init(IR4650Bus *bus)
 
 void CR4650::Reset()
 {
-  memset(m_r, 0, sizeof(m_r));
+  std::memset(m_r, 0, sizeof(m_r));
   m_hi = m_lo = 0;
-  memset(m_f, 0, sizeof(m_f));
+  std::memset(m_f, 0, sizeof(m_f));
   m_fcr31 = 0;
-  memset(m_cp0, 0, sizeof(m_cp0));
+  std::memset(m_cp0, 0, sizeof(m_cp0));
   m_cp0[C0_STATUS] = SR_BEV | SR_ERL;
   m_cp0[C0_COMPARE] = 0xFFFFFFFF;
   m_cp0[C0_PRID] = 0x2200;

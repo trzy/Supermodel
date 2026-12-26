@@ -29,6 +29,7 @@
 #ifndef INCLUDED_NAMCOSYSTEM22VIDEO_H
 #define INCLUDED_NAMCOSYSTEM22VIDEO_H
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <vector>

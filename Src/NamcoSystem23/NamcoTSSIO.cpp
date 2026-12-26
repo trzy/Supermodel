@@ -38,6 +38,7 @@
 
 #include "NamcoTSSIO.h"
 #include "BlockFile.h"
+#include <algorithm>
 #include <cstring>
 
 void CNamcoTSSIO::Init(INamcoTSSIOHost *host, Board board, const uint8_t *rom, size_t romSize)

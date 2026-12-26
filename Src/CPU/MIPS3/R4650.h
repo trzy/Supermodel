@@ -134,10 +134,14 @@ private:
   void Stall(int n) { m_cycles -= n; m_totalCycles += uint64_t(n); }
 
   // FPU registers in the FR mode of the moment
-  float &FS32(int n);
-  double &FD64(int n);
-  uint32_t &FW32(int n);
-  uint64_t &FL64(int n);
+  float FS32(int n) const;
+  double FD64(int n) const;
+  uint32_t FW32(int n) const;
+  uint64_t FL64(int n) const;
+  void SetFS32(int n, float v);
+  void SetFD64(int n, double v);
+  void SetFW32(int n, uint32_t v);
+  void SetFL64(int n, uint64_t v);
   bool FPUsable();
   int64_t RoundF(double v, int mode);
 

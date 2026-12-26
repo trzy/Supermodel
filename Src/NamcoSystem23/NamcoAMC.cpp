@@ -32,6 +32,7 @@
 
 #include "NamcoAMC.h"
 #include "BlockFile.h"
+#include <algorithm>
 
 void CNamcoAMC::Init(INamcoTSSIOHost *host, const uint8_t *rom, size_t romSize)
 {

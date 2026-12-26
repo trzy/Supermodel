@@ -28,6 +28,7 @@
 #include "BlockFile.h"
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace NamcoSystem21
 {

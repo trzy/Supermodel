@@ -2716,7 +2716,6 @@ CNamcoSystem22::CNamcoSystem22(Util::Config::Node &config, CInputs *inputs, COut
     m_outputs(outputs),
     m_server(server)
 {
-  memset(&m_68K, 0, sizeof(m_68K));
 }
 
 /*

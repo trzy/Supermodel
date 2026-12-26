@@ -81,6 +81,7 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#include <utility>
 
 static inline uint32_t BE32(const uint8_t *p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
 
@@ -720,7 +721,7 @@ uint16_t CNamcoSystem23::SubRead16(uint32_t addr)
   if (addr < 0x80000)
     return uint16_t((m_subROM[addr] << 8) | m_subROM[addr + 1]);
   if (addr >= 0x80000 && addr < 0x90000)
-    return reinterpret_cast<const uint16_t *>(m_sharedRAM.data())[((addr & 0xFFFF) ^ 2) >> 1];
+    return uint16_t(m_sharedRAM[(addr & 0xFFFF) >> 2] >> ((addr & 2) ? 0 : 16));
   if (addr >= 0x280000 && addr < 0x288000)
   {
     UpdateSound();
@@ -740,8 +741,10 @@ void CNamcoSystem23::SubWrite16(uint32_t addr, uint16_t data, uint16_t mask)
 {
   if (addr >= 0x80000 && addr < 0x90000)
   {
-    uint16_t &w = reinterpret_cast<uint16_t *>(m_sharedRAM.data())[((addr & 0xFFFF) ^ 2) >> 1];
-    w = uint16_t((w & ~mask) | (data & mask));
+    const int shift = (addr & 2) ? 0 : 16;
+    const uint32_t wordMask = uint32_t(mask) << shift;
+    uint32_t &word = m_sharedRAM[(addr & 0xFFFF) >> 2];
+    word = (word & ~wordMask) | ((uint32_t(data) << shift) & wordMask);
     return;
   }
   if (addr >= 0x280000 && addr < 0x288000)
@@ -1503,9 +1506,9 @@ void CNamcoSystem23::MakeImage()
       const uint32_t scrollX = uint32_t(m_rowScroll[std::max(0, y - 7)] - 0x35C) & 0x3FF;
       uint32_t *dst = &m_image[size_t(y) * CNamcoSystem23Render::WIDTH];
       uint32_t *layer = &m_textLayer[size_t(y) * CNamcoSystem23Render::WIDTH];
-      for (int x = 0; x < CNamcoSystem23Render::WIDTH; x++)
+      for (uint32_t x = 0; x < CNamcoSystem23Render::WIDTH; x++)
       {
-        const uint32_t sx = (uint32_t(x) + scrollX) & 0x3FF;
+        const uint32_t sx = (x + scrollX) & 0x3FF;
         const uint16_t tile = BEHalf(m_textRAM, 0x1E000 + 2 * ((tmy << 6) | ((sx >> 4) & 0x3F)));
         const uint32_t row = (tile & 0x800) ? (15 - ty) : ty;
         const uint32_t col = (tile & 0x400) ? (15 - (sx & 15)) : (sx & 15);

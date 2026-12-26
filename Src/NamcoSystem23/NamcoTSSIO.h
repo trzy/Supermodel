@@ -40,6 +40,7 @@
 #define INCLUDED_NAMCOTSSIO_H
 
 #include "CPU/H8/H83334.h"
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 

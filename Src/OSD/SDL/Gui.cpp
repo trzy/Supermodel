@@ -18,6 +18,9 @@
  ** with Supermodel.  If not, see <http://www.gnu.org/licenses/>.
  **/
 
+#ifndef NOMINMAX
+#define NOMINMAX    // windows.h: no min and max macros
+#endif
 #include "SDLIncludes.h"
 #include <GL/glew.h>
 #include <cmath>
@@ -35,6 +38,8 @@
 #include <cctype>
 #include <system_error>
 #include <sstream>
+#include <limits>
+#include <chrono>
 #include "GameLoader.h"
 #include "../Pkgs/imgui/imgui.h"
 #include "../Pkgs/imgui/imgui_internal.h"
@@ -944,7 +949,7 @@ static void DrawButtonOptions(Util::Config::Node& config, int& selectedGameIndex
             ImGui::Text("%s (%s): settings that differ from the global ones", perGame.title.c_str(), perGame.game.c_str());
             // three lines high, it scrolls when there are more
             const float boxHeight = ImGui::GetTextLineHeight() * 3 + ImGui::GetStyle().FramePadding.y * 2;
-            ImGui::InputTextMultiline("##PerGameSettings", text.data(), text.size() + 1, ImVec2(-FLT_MIN, boxHeight), ImGuiInputTextFlags_ReadOnly);
+            ImGui::InputTextMultiline("##PerGameSettings", text.data(), text.size() + 1, ImVec2(-std::numeric_limits<float>::min(), boxHeight), ImGuiInputTextFlags_ReadOnly);
         }
     }
 }
@@ -1300,7 +1305,7 @@ static void GUI(const ImGuiIO& io, Util::Config::Node& globalConfig, const std::
             }
 
             ImGui::TableSetColumnIndex(2);
-            ImGui::TextAligned(0.0f, -FLT_MIN, "%s", g.second.version.c_str());     // an ellipsis and a tooltip if it doesn't fit
+            ImGui::TextAligned(0.0f, -std::numeric_limits<float>::min(), "%s", g.second.version.c_str());     // an ellipsis and a tooltip if it doesn't fit
             ImGui::TableSetColumnIndex(3);
             ImGui::Text("%d", g.second.year);
             ImGui::TableSetColumnIndex(4);

@@ -33,6 +33,7 @@
 #define INCLUDED_C140_H
 
 #include "BlockFile.h"
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <vector>

@@ -28,6 +28,7 @@
 #include "BlockFile.h"
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 
 namespace
 {
@@ -180,7 +181,7 @@ void CNamcoFCA1::PacketReceived()
       m_retransmitLength = m_txLength;
     }
   }
-  if (!m_txLength)
+  if (m_txLength <= 0)
     return;
   m_tx[1] = uint8_t(m_txLength - 1);
   sum = 0;

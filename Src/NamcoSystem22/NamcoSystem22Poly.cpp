@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 namespace NamcoSystem22
 {
@@ -963,7 +964,7 @@ namespace NamcoSystem22
     if (clipLeft > clipRight || clipTop > clipBottom)
       return;
 
-    RVertex corners[MAX_CORNERS];
+    RVertex corners[MAX_CORNERS] = {};
     for (int i = 0; i < q.corners; i++)
     {
       const ScreenCorner &corner = q.corner[i];

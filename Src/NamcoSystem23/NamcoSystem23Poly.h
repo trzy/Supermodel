@@ -32,6 +32,7 @@
 #ifndef INCLUDED_NAMCOSYSTEM23POLY_H
 #define INCLUDED_NAMCOSYSTEM23POLY_H
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>

@@ -45,6 +45,7 @@
 #include "New3D/GLSLShader.h"
 #include "NamcoSystem23/NamcoSystem23Poly.h"
 #include <GL/glew.h>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>

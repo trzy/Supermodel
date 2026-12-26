@@ -29,8 +29,10 @@
 #include "BlockFile.h"
 #include "OSD/Logger.h"
 #include "OSD/Thread.h"
+#include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <utility>
 
 namespace NamcoSystem22
 {
