@@ -878,15 +878,15 @@ void CMB90611A::SaveState(CBlockFile *file, const char *name)
 {
   m_cpu.SaveState(file, name);
   file->NewBlock(std::string(name) + " MB90611A", __FILE__);
-  file->Write(m_ram, sizeof(m_ram));
-  file->Write(m_port, sizeof(m_port));
-  file->Write(m_uart, sizeof(m_uart));
-  file->Write(m_timer, sizeof(m_timer));
-  file->Write(&m_adc, sizeof(m_adc));
-  file->Write(m_ppgc, sizeof(m_ppgc));
-  file->Write(m_prll, sizeof(m_prll));
-  file->Write(m_prlh, sizeof(m_prlh));
-  file->Write(m_duty, sizeof(m_duty));
+  file->Write(m_ram);
+  file->Write(m_port);
+  file->Write(m_uart);
+  file->Write(m_timer);
+  file->Write(m_adc);
+  file->Write(m_ppgc);
+  file->Write(m_prll);
+  file->Write(m_prlh);
+  file->Write(m_duty);
   file->Write(m_ckscr);
   file->Write(m_lpmcr);
   file->Write(m_tbtc);
@@ -899,13 +899,13 @@ void CMB90611A::SaveState(CBlockFile *file, const char *name)
   file->Write(m_oscillationPart);
   file->Write(m_sleep);
   file->Write(m_resetRequest);
-  file->Write(m_icr, sizeof(m_icr));
-  file->Write(m_ics, sizeof(m_ics));
+  file->Write(m_icr);
+  file->Write(m_ics);
   file->Write(m_irqs);
   file->Write(m_activeIRQ);
   file->Write(m_dirr);
   file->Write(m_enir);
-  file->Write(m_cs, sizeof(m_cs));
+  file->Write(m_cs);
 }
 
 void CMB90611A::LoadState(CBlockFile *file, const char *name)
@@ -913,15 +913,15 @@ void CMB90611A::LoadState(CBlockFile *file, const char *name)
   m_cpu.LoadState(file, name);
   if (file->FindBlock(std::string(name) + " MB90611A") != Result::OKAY)
     return;
-  file->Read(m_ram, sizeof(m_ram));
-  file->Read(m_port, sizeof(m_port));
-  file->Read(m_uart, sizeof(m_uart));
-  file->Read(m_timer, sizeof(m_timer));
-  file->Read(&m_adc, sizeof(m_adc));
-  file->Read(m_ppgc, sizeof(m_ppgc));
-  file->Read(m_prll, sizeof(m_prll));
-  file->Read(m_prlh, sizeof(m_prlh));
-  file->Read(m_duty, sizeof(m_duty));
+  file->Read(m_ram);
+  file->Read(m_port);
+  file->Read(m_uart);
+  file->Read(m_timer);
+  file->Read(m_adc);
+  file->Read(m_ppgc);
+  file->Read(m_prll);
+  file->Read(m_prlh);
+  file->Read(m_duty);
   file->Read(m_ckscr);
   file->Read(m_lpmcr);
   file->Read(m_tbtc);
@@ -934,11 +934,11 @@ void CMB90611A::LoadState(CBlockFile *file, const char *name)
   file->Read(m_oscillationPart);
   file->Read(m_sleep);
   file->Read(m_resetRequest);
-  file->Read(m_icr, sizeof(m_icr));
-  file->Read(m_ics, sizeof(m_ics));
+  file->Read(m_icr);
+  file->Read(m_ics);
   file->Read(m_irqs);
   file->Read(m_activeIRQ);
   file->Read(m_dirr);
   file->Read(m_enir);
-  file->Read(m_cs, sizeof(m_cs));
+  file->Read(m_cs);
 }
