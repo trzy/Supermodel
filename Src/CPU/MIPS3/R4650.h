@@ -88,16 +88,8 @@ public:
   int Run(int cycles);                // returns the cycles used
   void SetIRQLine(int line, bool asserted);   // line 0-5 = IP2-IP7
   uint32_t GetPC() const { return m_pc; }
-  uint64_t GetTotalCycles() const { return m_totalCycles; }
-  uint64_t GetGPR(int n) const { return m_r[n]; }
   void SaveState(CBlockFile *file, const char *name);
   void LoadState(CBlockFile *file, const char *name);
-
-  // a one-line disassembly of the instruction op at pc
-  static std::string Disassemble(uint32_t pc, uint32_t op);
-
-  // tests: an instruction trace to stderr while > 0 (counts down)
-  int m_trace = 0;
 
 private:
   enum Exc { EXC_INT = 0, EXC_ADEL = 4, EXC_ADES = 5, EXC_SYS = 8, EXC_BP = 9, EXC_RI = 10, EXC_CPU = 11, EXC_OV = 12, EXC_TR = 13, EXC_FPE = 15 };

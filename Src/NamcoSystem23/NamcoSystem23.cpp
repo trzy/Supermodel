@@ -790,8 +790,6 @@ void CNamcoSystem23::SubPortWrite(int port, uint8_t data, uint8_t ddr)
 void CNamcoSystem23::SubSCITransmit(int ch, uint8_t data)
 {
   // SCI0: the JVS bus, when this end drives it (port B bit 0: RTS)
-  if (m_jvsLog && ch == 0)
-    fprintf(stderr, "JVS host->io %02X%s\n", data, (m_subPortB & 1) ? "" : " (host not driving: lost)");
   if (ch == 0 && m_ioPresent && (m_subPortB & 1))
     m_io.JVSToIO(data);
   if (ch == 0 && m_amcPresent && (m_subPortB & 1))
@@ -867,8 +865,6 @@ uint8_t CNamcoSystem23::SubSCISync(int ch, int tx)
       if (++m_settingsBit == 16)
       {
         m_settingsBit = 0;
-        if (getenv("SUPERMODEL_NAMCOSYSTEM23_LOG"))
-          DebugLog("Namco System 23: settings %02X = %02X\n", m_settingsAddr, m_settingsValue);
       }
     }
   }
@@ -986,7 +982,7 @@ void CNamcoSystem23::MixAudio()
     m_outRL[k] = m_outL[k];
     m_outRR[k] = m_outR[k];
   }
-  // TEMP: the output as raw 16-bit stereo at 44.1 kHz
+  // Debugging aid: the output as raw 16-bit stereo at 44.1 kHz
   if (const char *wav = getenv("SUPERMODEL_NAMCOSYSTEM23_AUDIO"))
   {
     static FILE *fp = fopen(wav, "wb");
@@ -1333,61 +1329,6 @@ void CNamcoSystem23::UpdateInputs()
     in.gunX = uint16_t(91 + (x - 150) * 733 / (651 - 150));
     in.gunY = uint16_t(38 + (y - 80) * 247 / (465 - 80));
   }
-  // TEMP: scripted inputs for tests, "name@first-last,..." in frames (names:
-  // coin, trigger, pedal, test, service, enter, up, down; gun=x:y moves the gun)
-  if (const char *script = getenv("SUPERMODEL_NAMCOSYSTEM23_FAKEINPUT"))
-  {
-    in.offscreen = false;
-    in.gunX = 91 + 733 / 2;
-    in.gunY = 38 + 247 / 2;
-    std::string sc(script);
-    size_t pos = 0;
-    while (pos < sc.size())
-    {
-      size_t end = sc.find(',', pos);
-      if (end == std::string::npos) end = sc.size();
-      const std::string tok = sc.substr(pos, end - pos);
-      pos = end + 1;
-      const size_t at = tok.find('@');
-      if (at == std::string::npos) continue;
-      const std::string name = tok.substr(0, at);
-      unsigned first = 0, last = 0, gx = 0, gy = 0;
-      if (name.rfind("gun=", 0) == 0)
-        sscanf(name.c_str() + 4, "%u:%u", &gx, &gy);
-      if (sscanf(tok.c_str() + at + 1, "%u-%u", &first, &last) < 2)
-        last = first;
-      if (m_frameNumber < first || m_frameNumber > last) continue;
-      if (name == "coin") in.coin = true;
-      else if (name == "trigger") in.trigger = true;
-      else if (name == "pedal") in.pedal = true;
-      else if (name == "test") in.test = true;
-      else if (name == "service") in.service = true;
-      else if (name == "enter") in.enter = true;
-      else if (name == "up") in.up = true;
-      else if (name == "down") in.down = true;
-      else if (name == "start1") in.start1 = true;
-      else if (name == "start2") in.start2 = true;
-      else if (name == "coin2") in.coin2 = true;
-      else if (name == "start") in.start = true;
-      else if (name == "brake") in.brakeL = in.brakeR = true;
-      else if (name == "fire") in.brakeR = true;
-      else if (sscanf(name.c_str(), "rock=%u", &gx) == 1 && gx) in.analog[0] = uint16_t(512 + 500 * std::sin(6.2832 * double(m_frameNumber) / gx));   // (gx: frames a swing)
-      else if (sscanf(name.c_str(), "row=%u:%u", &gx, &gy) == 2 && gx)   // (gx: frames a turn; gy: 1 the other way)
-      {
-        const double turn = 6.2832 * double(m_frameNumber) / gx;
-        in.analog[0] = uint16_t(int(190 * std::sin(turn)) & 0x3FF);
-        in.analog[1] = uint16_t(int((gy ? -190 : 190) * std::cos(turn)) & 0x3FF);
-      }
-      else if (sscanf(name.c_str(), "wheel=%u", &gx) == 1) in.analog[0] = uint16_t(gx);
-      else if (sscanf(name.c_str(), "gas=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
-      else if (sscanf(name.c_str(), "brk=%u", &gx) == 1) in.analog[2] = uint16_t(gx);
-      else if (sscanf(name.c_str(), "bank=%u", &gx) == 1) in.analog[3] = uint16_t(gx);
-      else if (sscanf(name.c_str(), "head=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
-      else if (sscanf(name.c_str(), "steer=%u", &gx) == 1) in.analog[6] = uint16_t(std::min(gx, 255u) << 2);
-      else if (sscanf(name.c_str(), "pedal=%u", &gx) == 1) { m_pedalCount += kPedalCountsPerFrame * std::min(gx, 255u) / 255.0; in.rotary[0] = uint8_t(int64_t(m_pedalCount)); }
-      else if (name.rfind("gun=", 0) == 0) { in.gunX = uint16_t(gx); in.gunY = uint16_t(gy); }
-    }
-  }
   m_io.SetInputs(in);
 }
 
@@ -1426,41 +1367,6 @@ void CNamcoSystem23::UpdateFCA1Inputs()
     start = start || sw(m_inputs->fishingCast);   // Enter
     down = down || sw(m_inputs->fishingSelect);   // Select Down
   }
-  // TEMP: scripted inputs for tests, "name@first-last,..." in frames (names:
-  // coin, start, test, service, up, down, view; thr=N, brk=N, bank=N set the
-  // analog inputs, 0-255)
-  if (const char *script = getenv("SUPERMODEL_NAMCOSYSTEM23_FAKEINPUT"))
-  {
-    std::string sc(script);
-    size_t pos = 0;
-    while (pos < sc.size())
-    {
-      size_t end = sc.find(',', pos);
-      if (end == std::string::npos) end = sc.size();
-      const std::string tok = sc.substr(pos, end - pos);
-      pos = end + 1;
-      const size_t at = tok.find('@');
-      if (at == std::string::npos) continue;
-      const std::string name = tok.substr(0, at);
-      unsigned first = 0, last = 0;
-      if (sscanf(tok.c_str() + at + 1, "%u-%u", &first, &last) < 2)
-        last = first;
-      if (m_frameNumber < first || m_frameNumber > last) continue;
-      unsigned v = 0;
-      if (name == "coin") in.coin[0] = true;
-      else if (name == "start") start = true;
-      else if (name == "test") m_testSwitch = true;
-      else if (name == "service") service = true;
-      else if (name == "up") up = true;
-      else if (name == "down") down = true;
-      else if (name == "view") view = true;
-      else if (sscanf(name.c_str(), "thr=%u", &v) == 1) in.analog[0] = analog(v);
-      else if (sscanf(name.c_str(), "brk=%u", &v) == 1) in.analog[1] = analog(v);
-      else if (sscanf(name.c_str(), "bank=%u", &v) == 1) in.analog[2] = analog(v);
-      else if (sscanf(name.c_str(), "rody=%u", &v) == 1) in.analog[3] = analog(v);
-      else if (sscanf(name.c_str(), "reel=%u", &v) == 1) reel = v;
-    }
-  }
   in.system = m_testSwitch ? 0x80 : 0;
   // Start (button 1), Select Up and Down, service, and 500 GP's View (button
   // 9) and cabinet (button 10: set for the standard one)
@@ -1488,26 +1394,9 @@ void CNamcoSystem23::RunFrame(void)
   }
   m_frameNumber++;
   MixAudio();
+  // Debugging aid: where the CPUs are, each second
   if (getenv("SUPERMODEL_NAMCOSYSTEM23_LOG") && (m_frameNumber % 60) == 0)
     DebugLog("Namco System 23 frame %llu: PC=%08X causes=%02X sub=%d subPC=%06X\n", (unsigned long long) m_frameNumber, m_main.GetPC(), m_irqCause, m_subRunning ? 1 : 0, m_sub.CPU().GetPC());
-  if (const char *trace = getenv("SUPERMODEL_NAMCOSYSTEM23_TRACE"))
-  {
-    unsigned frame = 0, count = 0;
-    if (sscanf(trace, "%u:%u", &frame, &count) == 2 && m_frameNumber == frame)
-      m_main.m_trace = int(count);
-  }
-  if (const char *trace = getenv("SUPERMODEL_NAMCOSYSTEM23_SUBTRACE"))
-  {
-    unsigned frame = 0, count = 0;
-    if (sscanf(trace, "%u:%u", &frame, &count) == 2 && m_frameNumber == frame)
-      m_sub.CPU().m_trace = int(count);
-  }
-  if (const char *regs = getenv("SUPERMODEL_NAMCOSYSTEM23_SUBREGS"))
-  {
-    unsigned frame = 0, count = 0;
-    if (sscanf(regs, "%u:%u", &frame, &count) == 2 && m_frameNumber == frame)
-      m_sub.m_logRegs = int(count);
-  }
   WriteDump();
   RenderFrame();
 }
@@ -1666,9 +1555,6 @@ void CNamcoSystem23::WriteDump()
   char prefix[1000] = { 0 };
   if (sscanf(every, "%u:%999s", &n, prefix) != 2 || !n || (m_frameNumber % n) != 0)
     return;
-  if (const char *from = getenv("SUPERMODEL_NAMCOSYSTEM23_DUMP_FROM"))   // TEMP
-    if (m_frameNumber < unsigned(atoi(from)))
-      return;
   char file[1024];
   snprintf(file, sizeof(file), "%s_%05u.bmp", prefix, unsigned(m_frameNumber));
   if (!m_softwareRender)
@@ -2041,7 +1927,6 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   // games, the ASCA-4A, is an ASCA-3A but for the ROM's package)
   const bool asca5 = m_gmen && !m_horse && rom_set.GetROM("asca5").size;
   const char *ioRegion = asca5 ? "asca5" : tssio ? (m_evo2 ? "csz1" : "tssio") : m_asca3 ? "asca3" : m_gorgon ? "asca1" : "asca3a";
-  m_jvsLog = getenv("SUPERMODEL_NAMCOSYSTEM23_JVSLOG") != nullptr;
   if (m_fcaPresent)
     m_fca.Init(&m_ioHost);
   else
@@ -2063,8 +1948,6 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
     else
     {
       m_ioPresent = true;
-      if (const char *n = getenv("SUPERMODEL_NAMCOSYSTEM23_IOREGS"))
-        m_io.Chip().m_logRegs = atoi(n);
       m_io.Init(&m_ioHost, tssio ? CNamcoTSSIO::Board::TSSIO : m_asca3 ? CNamcoTSSIO::Board::ASCA3 : m_gorgon ? CNamcoTSSIO::Board::ASCA1 : CNamcoTSSIO::Board::ASCA3A, m_ioROM.data(), m_ioROM.size());
     }
   }

@@ -162,7 +162,6 @@ private:
     CIOHost(CNamcoSystem23 &board): b(board) {}
     void JVSFromIO(uint8_t data) override
     {
-      if (b.m_jvsLog) fprintf(stderr, "JVS io->host %02X%s\n", data, (b.m_subPortB & 1) ? " (host driving: lost)" : "");
       if (!(b.m_subPortB & 1)) b.m_sub.SCIReceive(0, data);
       if (b.m_amcPresent) b.m_amc.JVSToIO(data);
     }
@@ -179,7 +178,6 @@ private:
     CAMCHost(CNamcoSystem23 &board): b(board) {}
     void JVSFromIO(uint8_t data) override
     {
-      if (b.m_jvsLog) fprintf(stderr, "JVS amc->host %02X%s\n", data, (b.m_subPortB & 1) ? " (host driving: lost)" : "");
       if (!(b.m_subPortB & 1)) b.m_sub.SCIReceive(0, data);
       if (b.m_ioPresent) b.m_io.JVSToIO(data);
     }
@@ -194,7 +192,6 @@ private:
   CNamcoFCA1 m_fca;           // (in place of m_io)
   bool m_fcaPresent = false;
   void UpdateFCA1Inputs();
-  bool m_jvsLog = false;      // TEMP: SUPERMODEL_NAMCOSYSTEM23_JVSLOG
   double m_ioOwed = 0;
   bool m_testSwitch = false, m_testKeyWas = false;
   static constexpr unsigned kReelCountsPerFrame = 8;   // Angler King's reel at full speed (a guess)

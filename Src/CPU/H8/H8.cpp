@@ -28,7 +28,7 @@
 
 #include "H8.h"
 #include "BlockFile.h"
-#include <cstdio>
+#include "OSD/Logger.h"
 
 void CH8::Init(IH8Bus *bus, bool advanced)
 {
@@ -303,12 +303,6 @@ int CH8::Run(int states)
     }
     m_curPC = m_pc;
     const uint16_t op = Fetch();
-    if (m_trace > 0)
-    {
-      --m_trace;
-      fprintf(stderr, "H8 %06X: %04X ccr=%02X er0=%08X er1=%08X er2=%08X er3=%08X er4=%08X er5=%08X er6=%08X sp=%08X\n",
-        m_curPC, op, m_ccr, m_er[0], m_er[1], m_er[2], m_er[3], m_er[4], m_er[5], m_er[6], m_er[7]);
-    }
     Execute(op);
   }
   return m_states;
@@ -639,7 +633,7 @@ void CH8::Execute(uint16_t op)
   case 0xE: { const uint8_t v = R8(r) & lo; NZV8(v); W8(r, v); return; }
   case 0xF: NZV8(lo); W8(r, lo); return;
   }
-  fprintf(stderr, "H8: unknown opcode %04X at %06X\n", op, m_curPC);
+  DebugLog("H8: unknown opcode %04X at %06X\n", op, m_curPC);
 }
 
 void CH8::Execute6A6B(uint16_t op)
@@ -652,7 +646,7 @@ void CH8::Execute6A6B(uint16_t op)
   case 0x00: case 0x80: a = Abs16(Fetch()); break;
   case 0x20: case 0xA0: a = Mask(Fetch32()); break;
   default:
-    fprintf(stderr, "H8: unknown opcode %04X at %06X\n", op, m_curPC);
+    DebugLog("H8: unknown opcode %04X at %06X\n", op, m_curPC);
     return;
   }
   if (op & 0x80)
@@ -676,7 +670,7 @@ void CH8::Execute7C7F(uint16_t op)
   int kind, bit;
   if (!DecodeBit(uint8_t(op2 >> 8), uint8_t(op2), R8((op2 >> 4) & 15), kind, bit))
   {
-    fprintf(stderr, "H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
+    DebugLog("H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
     return;
   }
   uint8_t v = Rd8(a);
@@ -716,7 +710,7 @@ void CH8::Execute01(uint16_t op)
       return;
     }
     default:
-      fprintf(stderr, "H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
+      DebugLog("H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
       return;
     }
     if (op2 & 0x80) { const uint32_t v = m_er[r]; NZV32(v); Wr32(a, v); }
@@ -753,7 +747,7 @@ void CH8::Execute01(uint16_t op)
       return;
     }
     default:
-      fprintf(stderr, "H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
+      DebugLog("H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
       return;
     }
     if (op2 & 0x80) Wr16(a, uint16_t(m_ccr << 8));
@@ -831,7 +825,7 @@ void CH8::Execute01(uint16_t op)
     case 0x6500: v = m_er[erd] ^ m_er[ers]; break;
     case 0x6600: v = m_er[erd] & m_er[ers]; break;
     default:
-      fprintf(stderr, "H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
+      DebugLog("H8: unknown opcode %04X %04X at %06X\n", op, op2, m_curPC);
       return;
     }
     NZV32(v);
@@ -839,7 +833,7 @@ void CH8::Execute01(uint16_t op)
     return;
   }
   default:
-    fprintf(stderr, "H8: unknown opcode %04X at %06X\n", op, m_curPC);
+    DebugLog("H8: unknown opcode %04X at %06X\n", op, m_curPC);
     return;
   }
 }
@@ -857,7 +851,7 @@ void CH8::LoadState(CBlockFile *file, const char *name)
 {
   if (file->FindBlock(name) != Result::OKAY)
   {
-    fprintf(stderr, "Unable to load %s state. Save state file is corrupt.\n", name);
+    ErrorLog("Unable to load %s state. Save state file is corrupt.", name);
     return;
   }
   file->Read(m_er, sizeof(m_er));

@@ -57,7 +57,7 @@
  * namcos21_dsp: see its section) and the two MB87077 volume controls, as
  * MAME's namcos21_de.cpp. It has three of these board stacks, one a screen,
  * linked by their C139s: the centre's sends, the sides' receive. Here each is
- * an instance (SUPERMODEL_NAMCOSYSTEM21_SCREEN=left or right for now), the link
+ * an instance (SUPERMODEL_NAMCOSYSTEM21_SCREEN=left or right for a side), the link
  * NamcoSystem22::CLink over the network.
  */
 
@@ -88,7 +88,6 @@ namespace
   constexpr double SLICE_HZ = FRAME_HZ * TOTAL_LINES * SLICES_PER_LINE;
   constexpr double M68K_HZ = 49152000.0 / 4;
   constexpr double DSP_HZ = 40000000.0;           // (the TMS320C25 core counts input clocks)
-  constexpr double SLAVE_DSP_HZ = DSP_HZ * 4;     // (one slave doing the work of four)
   constexpr double C68_HZ = 49152000.0 / 6 / 4;   // the M37450's cycles (its input clock / 4, MAME's m3745x)
   constexpr double SOUND_HZ = 49152000.0 / 24;    // the 6809E's E clock
   constexpr unsigned C140_CLOCK = 49152000 / 8 / 288;
@@ -2039,8 +2038,8 @@ Result CNamcoSystem21::Init(const Game &game, const ROMSet &rom_set)
   const std::string &name = game.parent.empty() ? game.name : game.parent;
   m_gameType = name == "solvalou" ? SOLVALOU : name == "cybsled" ? CYBERSLED : name == "aircomb" ? AIRCOMBAT
     : name == "driveyes" ? DRIVEYES : STARBLADE;
-  // (temporary) the Driver's Eyes screen (left, right, else the centre) until
-  // there's a setting for the DIP switches
+  // Driver's Eyes: the screen that this machine is (a DIP switch on the board).
+  // The centre one, unless an environment variable asks for a side
   m_screen = SCREEN_CENTRE;
   if (const char *screen = getenv("SUPERMODEL_NAMCOSYSTEM21_SCREEN"); screen && m_gameType == DRIVEYES)
     m_screen = !strcmp(screen, "left") ? SCREEN_LEFT : !strcmp(screen, "right") ? SCREEN_RIGHT : SCREEN_CENTRE;

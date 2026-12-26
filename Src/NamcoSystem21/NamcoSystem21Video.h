@@ -66,7 +66,6 @@ namespace NamcoSystem21
     // depthReverse: the depth cue adds to the pen (Winning Run) instead of
     // subtracting from the palette's top
     void Init(int numPalettes, bool rasterize, bool depthReverse = false);
-    void SetRasterize(bool rasterize) { m_rasterize = rasterize; }
     void Swap();                          // the work buffer becomes the visible one; the new work buffer is cleared
     void DrawDirectQuad(const uint16_t *source, uint16_t color);
     int DrawQuads(const uint16_t *source, const uint8_t *pointRAM, uint32_t ptramSize, uint32_t quadIndex);

@@ -35,6 +35,7 @@
 
 #include "H83002.h"
 #include "BlockFile.h"
+#include "OSD/Logger.h"
 #include <algorithm>
 #include <cstdio>
 
@@ -305,22 +306,12 @@ uint8_t CH83002::RegRead8(uint32_t a)
     default: v = m_other[r]; break;
     }
   }
-  if (m_logRegs > 0)
-  {
-    --m_logRegs;
-    fprintf(stderr, "H8/3002 %06X: read  %06X = %02X\n", m_cpu.GetPC(), a, v);
-  }
   return v;
 }
 
 void CH83002::RegWrite8(uint32_t a, uint8_t data)
 {
   const uint8_t r = uint8_t(a);
-  if (m_logRegs > 0)
-  {
-    --m_logRegs;
-    fprintf(stderr, "H8/3002 %06X: write %06X = %02X\n", m_cpu.GetPC(), a, data);
-  }
   bool isDDR;
   if (SH8Port *p = Port(a, isDDR))
   {
@@ -506,7 +497,7 @@ void CH83002::LoadState(CBlockFile *file, const char *name)
   const std::string chip = std::string(name) + " Chip";
   if (file->FindBlock(chip.c_str()) != Result::OKAY)
   {
-    fprintf(stderr, "Unable to load %s state. Save state file is corrupt.\n", chip.c_str());
+    ErrorLog("Unable to load %s state. Save state file is corrupt.", chip.c_str());
     return;
   }
   file->Read(m_ram, sizeof(m_ram));

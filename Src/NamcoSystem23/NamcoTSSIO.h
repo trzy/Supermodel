@@ -93,7 +93,6 @@ public:
   void SaveState(CBlockFile *file);
   void LoadState(CBlockFile *file);
 
-  CH83334 &Chip() { return m_cpu; }
 
 private:
   class CChipHost: public IH83334Host

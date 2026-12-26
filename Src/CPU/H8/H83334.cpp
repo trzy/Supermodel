@@ -32,6 +32,7 @@
 
 #include "H83334.h"
 #include "BlockFile.h"
+#include "OSD/Logger.h"
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -250,21 +251,11 @@ uint8_t CH83334::RegRead8(uint8_t r)
     default: v = m_other[r & 0x7F]; break;
     }
   }
-  if (m_logRegs > 0)
-  {
-    m_logRegs--;
-    fprintf(stderr, "H8/3334 PC=%04X read FF%02X = %02X\n", unsigned(m_cpu.GetPC()), r, v);
-  }
   return v;
 }
 
 void CH83334::RegWrite8(uint8_t r, uint8_t data)
 {
-  if (m_logRegs > 0)
-  {
-    m_logRegs--;
-    fprintf(stderr, "H8/3334 PC=%04X write FF%02X = %02X\n", unsigned(m_cpu.GetPC()), r, data);
-  }
   bool isDDR;
   int number = 0;
   if (SH8Port *p = Port(r, isDDR, number))
@@ -389,7 +380,7 @@ void CH83334::LoadState(CBlockFile *file, const char *name)
   const std::string chip = std::string(name) + " Chip";
   if (file->FindBlock(chip.c_str()) != Result::OKAY)
   {
-    fprintf(stderr, "Unable to load %s state. Save state file is corrupt.\n", chip.c_str());
+    ErrorLog("Unable to load %s state. Save state file is corrupt.", chip.c_str());
     return;
   }
   file->Read(m_ram, sizeof(m_ram));

@@ -75,14 +75,8 @@ public:
   int Run(int states);                  // whole instructions; returns the states used
   void RequestIRQ() { m_checkIRQ = true; }
   uint32_t GetPC() const { return m_pc; }
-  uint8_t GetCCR() const { return m_ccr; }
-  uint32_t GetER(int n) const { return m_er[n]; }
-  bool IsSleeping() const { return m_sleeping; }
   void SaveState(CBlockFile *file, const char *name);
   void LoadState(CBlockFile *file, const char *name);
-
-  // tests: an instruction trace to stderr while > 0 (counts down)
-  int m_trace = 0;
 
 private:
   // registers: r8 0-7 = R0H-R7H, 8-15 = R0L-R7L; r16 0-7 = R0-R7, 8-15 = E0-E7

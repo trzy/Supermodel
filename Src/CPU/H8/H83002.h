@@ -77,9 +77,6 @@ public:
   void IRQTaken(int vector) override;
   uint8_t ExceptionMask() override { return (m_syscr & 0x08) ? CH8::F_I : uint8_t(CH8::F_I | CH8::F_UI); }
 
-  // logging of the registers the program uses (tests)
-  int m_logRegs = 0;
-
 private:
   uint8_t RegRead8(uint32_t a);
   void RegWrite8(uint32_t a, uint8_t data);

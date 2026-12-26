@@ -73,8 +73,6 @@ public:
   int PendingIRQ(uint8_t ccr) override;
   void IRQTaken(int vector) override {}
 
-  int m_logRegs = 0;
-
 private:
   uint8_t RegRead8(uint8_t r);
   void RegWrite8(uint8_t r, uint8_t data);

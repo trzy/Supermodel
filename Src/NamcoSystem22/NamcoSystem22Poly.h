@@ -23,8 +23,8 @@
  *
  * Namco System 22 polygons: the slave DSP's work (the display list into
  * transformed, lit quads: MAME simulates it) and the render device (quads
- * sorted by depth, drawn back to front with texture, fog and shading). A
- * software renderer for now. See NamcoSystem22Poly.cpp.
+ * sorted by depth, drawn back to front with texture, fog and shading), in
+ * software or as lists for the GPU renderer. See NamcoSystem22Poly.cpp.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM22POLY_H

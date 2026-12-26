@@ -196,7 +196,6 @@ private:
   uint8_t m_held[NUM_68K] = {};
   int m_irqLevel[NUM_68K] = {};
   bool m_subHeld = true;                  // the slave, the GPU and the C65 held in reset (master C148 ext2)
-  bool m_subResetPending = false;         // (released while the master ran: applied after it)
   bool m_subResetRequest = false;
   int m_activeCPU = -1;
 
@@ -267,7 +266,7 @@ private:
   bool m_frameValid = false;
 
   // Scheduling
-  int m_line = 0, m_slice = 0;            // the scan line running (0: the first visible)
+  int m_line = 0;                         // the scan line running (0: the first visible)
   uint64_t m_frameNumber = 0;
   double m_frac[6] = {};
   bool m_testSwitch = false, m_testKeyWas = false;
