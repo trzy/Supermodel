@@ -94,6 +94,7 @@ private:
     void Write8(uint32_t addr, uint8_t data) override;
     void Write16(uint32_t addr, uint16_t data) override { b.Write16(addr, data, 0xFFFF); }
     void Write32(uint32_t addr, uint32_t data) override;
+    bool IsSteady(uint32_t addr) override;
   private:
     CNamcoSystem23 &b;
   };

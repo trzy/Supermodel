@@ -1670,6 +1670,7 @@ Util::Config::Node DefaultConfig()
   config.Set("MultiThreaded", true,"Core");
   config.Set("GPUMultiThreaded", true, "Core");
   config.Set("IdleSkip", true, "Core");
+  config["IdleSkip"].GetValue()->GetValueRange()->SetNote("Model 3 and System 23 only");
   // CModel1, CModel2: the video board's geometrizer simulated (high level,
   // fast), else its DSP programs run (low level, more accurate). Model 2:
   // only 2B has the low level one (2A/2C are always simulated)
@@ -2078,8 +2079,9 @@ static void Help(void)
   puts("  -no-threads             Disable multi-threading entirely");
   puts("  -gpu-multi-threaded     Run graphics rendering in separate thread [Default]");
   puts("  -no-gpu-thread          Run graphics rendering in main thread");
-  puts("  -idle-skip              Skip PowerPC idle loops [Default]");
-  puts("  -no-idle-skip           Execute PowerPC idle loops in full");
+  puts("  -idle-skip              Skip the main CPU's idle loops (Model 3 and System 23)");
+  puts("                          [Default]");
+  puts("  -no-idle-skip           Execute idle loops in full");
   puts("  -high-level-geometrizer  Model 1/2 only: simulate the geometrizer (fast)");
   puts("                          [Default]");
   puts("  -no-high-level-geometrizer  Model 1/2 only: run the geometrizer DSP programs");

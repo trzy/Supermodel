@@ -1238,11 +1238,13 @@ not.  All options are case sensitive.
 
     Option:         -no-idle-skip
 
-    Description:    Executes PowerPC idle loops (loops that only wait for an
-                    interrupt to change memory) in full.  By default they are
-                    detected and skipped up to the next event, which saves host
-                    CPU time without changing emulated timing.  Use this option
-                    if a game behaves differently with idle skipping enabled.
+    Description:    Executes the main CPU's idle loops (loops that only wait for
+                    an interrupt to change memory, or for a line of the screen)
+                    in full.  By default they are detected and skipped up to the
+                    next event, which saves host CPU time without changing
+                    emulated timing.  Use this option if a game behaves
+                    differently with idle skipping enabled.  Applies to Model 3
+                    and Namco System 23 only.
 
     ----------------
 
@@ -1419,8 +1421,9 @@ All settings are case sensitive.
 
     Argument:       Integer.
 
-    Description:    If set to 1 (the default), PowerPC idle loops are skipped;
-                    if set to 0, they are executed in full.  Equivalent to the
+    Description:    If set to 1 (the default), the main CPU's idle loops are
+                    skipped; if set to 0, they are executed in full.  Applies to
+                    Model 3 and Namco System 23 only.  Equivalent to the
                     '-idle-skip' and '-no-idle-skip' command line options.
 
     ----------------

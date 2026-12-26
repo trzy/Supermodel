@@ -47,6 +47,8 @@
  * physical space (whole 64 KB pages), held as native 32-bit words, word i =
  * the big-endian word at byte address 4i (MAME's BYTE_XOR_BE layout). Reads
  * and, where allowed, writes there don't call the bus.
+ *
+ * Idle loops can be skipped (SetIdleSkip): see CheckIdle.
  */
 
 #ifndef INCLUDED_R4650_H
@@ -67,6 +69,11 @@ public:
   virtual void Write8(uint32_t addr, uint8_t data) = 0;
   virtual void Write16(uint32_t addr, uint16_t data) = 0;
   virtual void Write32(uint32_t addr, uint32_t data) = 0;
+
+  // for the idle skip: true if, during one Run(), reading addr again gives the
+  // same value and changes nothing
+  virtual bool IsSteady(uint32_t addr) { return false; }
+
   virtual ~IR4650Bus() {}
 };
 
@@ -88,6 +95,7 @@ public:
   int Run(int cycles);                // returns the cycles used
   void SetIRQLine(int line, bool asserted);   // line 0-5 = IP2-IP7
   uint32_t GetPC() const { return m_pc; }
+  void SetIdleSkip(bool skip) { m_idleSkip = skip; }
   void SaveState(CBlockFile *file, const char *name);
   void LoadState(CBlockFile *file, const char *name);
 
@@ -117,6 +125,9 @@ private:
   void Cop1(uint32_t op);
   void Idt(uint32_t op);
   void Branch(bool taken, uint32_t target, bool likely);
+  void Jump(uint32_t target);
+  void CheckIdle();
+  void SpoilIdle() { m_idleSpoiled = true; }
   void SetCop0(int reg, uint32_t v);
   uint32_t GetCop0(int reg);
   void UpdateCompare();
@@ -153,6 +164,23 @@ private:
   uint64_t m_countBase = 0;           // m_totalCycles when Count was 0
   uint64_t m_compareCycle = ~0ull;    // m_totalCycles when Count reaches Compare
   int m_cycles = 0;
+
+  // the idle skip (not in save states: it changes nothing that the program can see)
+  struct IdleState
+  {
+    uint64_t r[32];
+    uint64_t hi;
+    uint64_t lo;
+  };
+  bool m_idleSkip = false;
+  bool m_idleWatch = false;           // m_idleState is from this Run()
+  bool m_idleSpoiled = false;         // since then, something was done that can make the next pass different
+  bool m_idleFound = false;           // the last looks at the loop found it idle
+  uint32_t m_idlePC = 0;              // the branch back of the loop being watched
+  uint32_t m_idleWait = 0;            // the passes until it's looked at
+  int m_idleTries = 0;                // looks in a row that found it not idle
+  uint64_t m_idleCycle = 0;           // m_totalCycles at m_idleState
+  IdleState m_idleState = {};
   bool m_warnedUser = false;
 };
 

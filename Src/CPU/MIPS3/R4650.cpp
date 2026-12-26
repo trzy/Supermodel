@@ -28,6 +28,7 @@
 #include "BlockFile.h"
 #include "OSD/Logger.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -96,7 +97,11 @@ inline bool CR4650::Load8(uint32_t addr, uint8_t &v)
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     v = reinterpret_cast<const uint8_t *>(p)[(a & 0xFFFF) ^ 3];
   else
+  {
     v = m_bus->Read8(a);
+    if (m_idleWatch && !m_bus->IsSteady(a))
+      SpoilIdle();
+  }
   return true;
 }
 
@@ -107,7 +112,11 @@ inline bool CR4650::Load16(uint32_t addr, uint16_t &v)
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     v = reinterpret_cast<const uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1];
   else
+  {
     v = m_bus->Read16(a);
+    if (m_idleWatch && !m_bus->IsSteady(a))
+      SpoilIdle();
+  }
   return true;
 }
 
@@ -118,7 +127,11 @@ inline bool CR4650::Load32(uint32_t addr, uint32_t &v)
   if (const uint32_t *p = m_readPage[a >> PAGE_SHIFT])
     v = p[(a & 0xFFFF) >> 2];
   else
+  {
     v = m_bus->Read32(a);
+    if (m_idleWatch && !m_bus->IsSteady(a))
+      SpoilIdle();
+  }
   return true;
 }
 
@@ -132,7 +145,10 @@ inline bool CR4650::Load64(uint32_t addr, uint64_t &v)
     v = (uint64_t(p[i]) << 32) | p[i + 1];
   }
   else
+  {
     v = (uint64_t(m_bus->Read32(a)) << 32) | m_bus->Read32(a + 4);
+    SpoilIdle();
+  }
   return true;
 }
 
@@ -140,9 +156,16 @@ inline bool CR4650::Store8(uint32_t addr, uint8_t v)
 {
   const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
-    reinterpret_cast<uint8_t *>(p)[(a & 0xFFFF) ^ 3] = v;
+  {
+    uint8_t &data = reinterpret_cast<uint8_t *>(p)[(a & 0xFFFF) ^ 3];
+    m_idleSpoiled |= data != v;
+    data = v;
+  }
   else
+  {
     m_bus->Write8(a, v);
+    SpoilIdle();
+  }
   return true;
 }
 
@@ -151,9 +174,16 @@ inline bool CR4650::Store16(uint32_t addr, uint16_t v)
   if (addr & 1) { AddressError(addr, true); return false; }
   const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
-    reinterpret_cast<uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1] = v;
+  {
+    uint16_t &data = reinterpret_cast<uint16_t *>(p)[((a & 0xFFFF) ^ 2) >> 1];
+    m_idleSpoiled |= data != v;
+    data = v;
+  }
   else
+  {
     m_bus->Write16(a, v);
+    SpoilIdle();
+  }
   return true;
 }
 
@@ -162,9 +192,16 @@ inline bool CR4650::Store32(uint32_t addr, uint32_t v)
   if (addr & 3) { AddressError(addr, true); return false; }
   const uint32_t a = addr & m_addrMask;
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
-    p[(a & 0xFFFF) >> 2] = v;
+  {
+    uint32_t &data = p[(a & 0xFFFF) >> 2];
+    m_idleSpoiled |= data != v;
+    data = v;
+  }
   else
+  {
     m_bus->Write32(a, v);
+    SpoilIdle();
+  }
   return true;
 }
 
@@ -175,11 +212,13 @@ inline bool CR4650::Store64(uint32_t addr, uint64_t v)
   if (uint32_t *p = m_writePage[a >> PAGE_SHIFT])
   {
     const uint32_t i = (a & 0xFFFF) >> 2;
+    SpoilIdle();
     p[i] = uint32_t(v >> 32);
     p[i + 1] = uint32_t(v);
   }
   else
   {
+    SpoilIdle();
     m_bus->Write32(a, uint32_t(v >> 32));
     m_bus->Write32(a + 4, uint32_t(v));
   }
@@ -192,6 +231,7 @@ inline bool CR4650::Store64(uint32_t addr, uint64_t v)
 
 void CR4650::Exception(int code, int cop)
 {
+  SpoilIdle();
   uint32_t &cause = m_cp0[C0_CAUSE];
   uint32_t &sr = m_cp0[C0_STATUS];
   const uint32_t bd = cause & 0x80000000;
@@ -303,6 +343,10 @@ void CR4650::SetCop0(int reg, uint32_t v)
 
 void CR4650::Cop0(uint32_t op)
 {
+  const uint32_t WAIT = 0x42000020;
+  if (op != WAIT)
+    SpoilIdle();   // (Count, or a change of state)
+
   switch (RSREG)
   {
   case 0x00:    // MFC0
@@ -388,6 +432,8 @@ int64_t CR4650::RoundF(double v, int mode)
 
 void CR4650::Cop1(uint32_t op)
 {
+  SpoilIdle();   // (its registers aren't in IdleState)
+
   if (!FPUsable())
     return;
   const int ft = RTREG, fs = RDREG, fd = SHIFT;
@@ -521,12 +567,91 @@ void CR4650::Cop1(uint32_t op)
  Integer instructions
 ******************************************************************************/
 
+/*
+ * The idle skip. Much of a frame, a game waits for the next in a loop: for a word
+ * in RAM that an interrupt will change, or for a line of the screen. Nothing but
+ * this CPU runs during Run(), so such a loop can't end before the next Run()
+ * or the timer's interrupt, and its passes until then needn't be executed.
+ *
+ * It isn't looked for by its instructions, but by what a pass does. If the
+ * registers are the same after it as before it, and nothing was done on the way
+ * that could make the next one different (memory changed, a register of the
+ * board read that isn't steady, Count read, an exception), then the next
+ * pass does the same, and so do all after it. This takes in calls, writes of
+ * what's there already, and the WAIT instruction.
+ *
+ * Whole passes are skipped, with their cycles, so everything is as if they had
+ * been executed. An idle loop's first pass or two in a Run() can still differ (it
+ * reads the new line), so it gets a few tries; one that isn't idle is then
+ * looked at less and less.
+ *
+ * A debugger must turn it off while it's attached, as the PowerPC's does.
+ */
+void CR4650::CheckIdle()
+{
+  if (m_curPC != m_idlePC)
+  {
+    m_idlePC = m_curPC;
+    m_idleWait = 4;
+    m_idleTries = 0;
+    m_idleWatch = false;
+    m_idleFound = false;
+    return;
+  }
+
+  if (m_idleWait > 0)
+  {
+    m_idleWait--;
+    return;
+  }
+
+  if (m_idleWatch)
+  {
+    const bool same = !m_idleSpoiled && !m_checkIRQ && !memcmp(m_idleState.r, m_r, sizeof(m_r)) &&
+      m_idleState.hi == m_hi && m_idleState.lo == m_lo;
+    if (same)
+    {
+      m_idleFound = true;
+      m_idleTries = 0;
+
+      // (this branch's own cycle isn't counted yet)
+      const uint64_t length = m_totalCycles - m_idleCycle;
+      const uint64_t toSliceEnd = uint64_t(std::max(m_cycles - 1, 0));
+      const uint64_t toTimer = m_compareCycle > m_totalCycles ? m_compareCycle - m_totalCycles - 1 : 0;
+      Stall(int(std::min(toSliceEnd, toTimer) / length * length));
+    }
+    else if (++m_idleTries >= 3)
+    {
+      m_idleFound = false;
+      m_idleWatch = false;
+      m_idleWait = 1u << std::min(2 * m_idleTries, 24);
+      return;
+    }
+  }
+
+  // from here to the next time
+  m_idleWatch = true;
+  m_idleSpoiled = false;
+  m_idleCycle = m_totalCycles;
+  memcpy(m_idleState.r, m_r, sizeof(m_r));
+  m_idleState.hi = m_hi;
+  m_idleState.lo = m_lo;
+}
+
+inline void CR4650::Jump(uint32_t target)
+{
+  m_npc = target;
+  m_inDelay = true;
+}
+
 inline void CR4650::Branch(bool taken, uint32_t target, bool likely)
 {
   if (taken)
   {
     m_npc = target;
     m_inDelay = true;
+    if (m_idleSkip && target <= m_curPC)
+      CheckIdle();
   }
   else if (likely)                    // the delay slot is skipped
   {
@@ -578,12 +703,12 @@ void CR4650::Special(uint32_t op)
   case 0x04: if (rd) m_r[rd] = SX32(RT32 << (RS32 & 31)); break;                      // SLLV
   case 0x06: if (rd) m_r[rd] = SX32(RT32 >> (RS32 & 31)); break;                      // SRLV
   case 0x07: if (rd) m_r[rd] = SX32(uint32_t(int32_t(RT32) >> (RS32 & 31))); break;   // SRAV
-  case 0x08: Branch(true, RS32, false); break;                                        // JR
+  case 0x08: Jump(RS32); break;                                        // JR
   case 0x09:                                                                          // JALR
   {
     const uint32_t target = RS32;
     if (rd) m_r[rd] = SX32(m_curPC + 8);
-    Branch(true, target, false);
+    Jump(target);
     break;
   }
   case 0x0C: Exception(EXC_SYS); break;                                               // SYSCALL
@@ -744,7 +869,7 @@ void CR4650::Execute(uint32_t op)
   case 0x02: Branch(true, (m_curPC & 0xF0000000) | ((op & 0x03FFFFFF) << 2), false); break;   // J
   case 0x03:                                                                                  // JAL
     m_r[31] = SX32(m_curPC + 8);
-    Branch(true, (m_curPC & 0xF0000000) | ((op & 0x03FFFFFF) << 2), false);
+    Jump((m_curPC & 0xF0000000) | ((op & 0x03FFFFFF) << 2));
     break;
   case 0x04: Branch(RS64 == RT64, m_curPC + 4 + (SIMM << 2), false); break;                  // BEQ
   case 0x05: Branch(RS64 != RT64, m_curPC + 4 + (SIMM << 2), false); break;                  // BNE
@@ -882,10 +1007,10 @@ void CR4650::Execute(uint32_t op)
     break;
   }
   case 0x2F: break;                                                                           // CACHE
-  case 0x30: { uint32_t v; if (Load32(ea, v)) { if (rt) m_r[rt] = SX32(v); m_llBit = true; } break; }   // LL
+  case 0x30: { uint32_t v; if (Load32(ea, v)) { if (rt) m_r[rt] = SX32(v); m_llBit = true; SpoilIdle(); } break; }   // LL
   case 0x31: { uint32_t v; if (FPUsable() && Load32(ea, v)) FW32(rt) = v; break; }           // LWC1
   case 0x33: break;                                                                           // PREF
-  case 0x34: { uint64_t v; if (Load64(ea, v)) { if (rt) m_r[rt] = v; m_llBit = true; } break; }         // LLD
+  case 0x34: { uint64_t v; if (Load64(ea, v)) { if (rt) m_r[rt] = v; m_llBit = true; SpoilIdle(); } break; }         // LLD
   case 0x35: { uint64_t v; if (FPUsable() && Load64(ea, v)) FL64(rt) = v; break; }           // LDC1
   case 0x37: { uint64_t v; if (Load64(ea, v) && rt) m_r[rt] = v; break; }                     // LD
   case 0x38:                                                                                  // SC
@@ -914,6 +1039,11 @@ void CR4650::Execute(uint32_t op)
 
 int CR4650::Run(int cycles)
 {
+  // The others have run since the last time: what a pass read then may have changed
+  m_idleWatch = false;
+  if (m_idleFound)
+    m_idleTries = 0;
+
   m_cycles = cycles;
   while (m_cycles > 0)
   {

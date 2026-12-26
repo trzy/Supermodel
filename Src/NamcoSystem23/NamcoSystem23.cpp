@@ -122,6 +122,15 @@ void CNamcoSystem23::CMainBus::Write32(uint32_t addr, uint32_t data)
   b.Write32Slow(addr, data);
 }
 
+// The C361's beam position and vblank, which only change from line to line
+bool CNamcoSystem23::CMainBus::IsSteady(uint32_t addr)
+{
+  uint32_t a = addr & 0x0FFFFFFF;
+  if (b.m_gorgon)
+    a = GorgonToSystem23(a);
+  return a == 0x0682000A || a == 0x0682000C;
+}
+
 uint32_t CNamcoSystem23::Read32Slow(uint32_t addr)
 {
   if (m_evo2)
@@ -2029,6 +2038,7 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_softwareRender = m_config["SoftwareRendering"].ValueAsDefault<bool>(false);
 
   m_main.Init(&m_mainBus);
+  m_main.SetIdleSkip(m_config["IdleSkip"].ValueAsDefault<bool>(true));
   // (Evolution 2: 29-bit addresses, all but the main RAM 0x10000000 up, the
   // program ROM 8 MB at 0x1F800000)
   const uint32_t up = m_evo2 ? 0x10000000 : 0;
