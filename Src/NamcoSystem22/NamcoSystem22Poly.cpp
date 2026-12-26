@@ -56,8 +56,7 @@ namespace NamcoSystem22
      * pixel exactly: the 3 priority bits and the 21-bit depth, a tie going to
      * the polygon. The video test's PRIORITY screen shows it on PCB: direct
      * polygons and sprites whose depths differ by 1 still go in the right
-     * order. (3D polygons' depths are a little nearer than MAME's formula,
-     * see SimulateSlave's depth.)
+     * order.
      */
     inline uint32_t MixerDepth(uint32_t depth) { return depth & 0xFFFFFF; }
     inline int32_t Signed12(int32_t v) { return int32_t(uint32_t(v) << 20) >> 20; }
@@ -392,6 +391,85 @@ namespace NamcoSystem22
     }
   }
 
+  /*
+   * The nearest and farthest depth of the part of a polygon that is in the
+   * viewport's window, which is what the render chips sort by. v: the corners in
+   * view space. False if none of it is in the window.
+   */
+  bool CPolygons::VisibleDepths(const Vertex (&v)[4], int wideExtension, float &nearZ, float &farZ) const
+  {
+    struct Point
+    {
+      double x, y, z;
+    };
+
+    // The window's distances from the point the viewport looks at. Its sides on
+    // the screen's own edges can go further out, for wide screen
+    double left = -m_cameraVL;
+    double right = -m_cameraVR;
+    if (320 + m_cameraVX + m_cameraVL <= 0)
+      left += wideExtension;
+    if (320 + m_cameraVX - m_cameraVR >= SCREEN_WIDTH)
+      right += wideExtension;
+
+    // The near plane, which only keeps the corners off the eye, and the window's
+    // sides, planes through the eye: a x + b y + c z >= d
+    const double zoom = m_cameraZoom;
+    const double planes[5][4] =
+    {
+      { 0.0, 0.0, 1.0, 0.00001 },
+      { zoom, 0.0, left, 0.0 },
+      { -zoom, 0.0, right, 0.0 },
+      { 0.0, -zoom, double(-m_cameraVU), 0.0 },
+      { 0.0, zoom, double(-m_cameraVD), 0.0 }
+    };
+
+    // Each plane adds one corner at the most
+    Point points[2][4 + 5];
+    int count = 4;
+    for (int i = 0; i < 4; i++)
+      points[0][i] = { v[i].x, v[i].y, v[i].z };
+
+    int current = 0;
+    for (const auto &plane : planes)
+    {
+      const Point *in = points[current];
+      Point *out = points[current ^ 1];
+      auto distance = [&plane](const Point &p) { return plane[0] * p.x + plane[1] * p.y + plane[2] * p.z - plane[3]; };
+
+      int kept = 0;
+      for (int i = 0; i < count; i++)
+      {
+        const Point &a = in[i];
+        const Point &b = in[(i + 1) % count];
+        const double da = distance(a);
+        const double db = distance(b);
+
+        if (da >= 0.0)
+          out[kept++] = a;
+        if ((da >= 0.0) != (db >= 0.0))
+        {
+          const double t = da / (da - db);
+          out[kept++] = { a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a.z + t * (b.z - a.z) };
+        }
+      }
+
+      count = kept;
+      current ^= 1;
+      if (count == 0)
+        return false;
+    }
+
+    nearZ = float(points[current][0].z);
+    farZ = nearZ;
+    for (int i = 1; i < count; i++)
+    {
+      nearZ = std::min(nearZ, float(points[current][i].z));
+      farZ = std::max(farZ, float(points[current][i].z));
+    }
+    return true;
+  }
+
   void CPolygons::BlitSingleQuad(uint32_t color, uint32_t addr, float m[4][4], int polyshift, int flags, int packetFormat)
   {
     // flags: bit 5 = backface culling, bits 8-9 = the representative z, bits 10-11 = the depth cueing table
@@ -405,11 +483,10 @@ namespace NamcoSystem22
       TransformPoint(&v[i].x, &v[i].y, &v[i].z, m);
     }
 
-    float zmin = 0.0f, zmax = 0.0f;
+    float zmax = 0.0f;
     for (int i = 0; i < 4; i++)
     {
       if (i == 0 || v[i].z > zmax) zmax = v[i].z;
-      if (i == 0 || v[i].z < zmin) zmin = v[i].z;
     }
     if (zmax < 0.0f)   // (all behind the camera)
       return;
@@ -429,25 +506,51 @@ namespace NamcoSystem22
         return;
     }
 
-    // Bit 4 of the viewport's priority word halves the depth, but not the shifts
-    // below. The slave DSP passes it on to the render chips as bit 6 of the
-    // viewport packet's word 5 (see StateSet in NamcoSystem23Poly.cpp). Only Air
-    // Combat 22 sets it: in its attract, as the plane takes off, the airfield's
-    // dark ground (middle 44693, shift 1000) lies over the pale floor of the
-    // base (farthest 10315, shift 20000), as in the footage on Namco's
-    // laserdisc. With the whole depth the floor covers the ground.
-    const float scale = BIT(unsigned(m_absolutePriority), 4) ? 0.5f : 1.0f;
-    int zsort = 0;
-    if (zmin < 0.0f)
-      zmin = 0.0f;
+    /*
+     * The depth to sort by, as on System 23 (see SortDepth in
+     * NamcoSystem23Poly.cpp): the nearest or farthest of what is in the window, or
+     * the middle as the screen sees it, whose 1/z is halfway between theirs.
+     * MAME takes the corners before the window cuts them, and the plain average.
+     *
+     * Checked with captures from boards, by the pixels where the two differ. In
+     * attract, frames that this fits better and worse: Time Crisis 329 and 8,
+     * Ridge Racer 45 and 2, Ridge Racer 2 83 and 1, Rave Racer 72 and 5. Some of
+     * what it puts right: the foot of Ridge Racer's orange booth, which sand
+     * covered; the rock under Ridge Racer 2's bridge; Time Crisis's tower, whose
+     * near corner hides a fireball. With the window but the average, the fireball
+     * covers the corner. (The board's 3D is 3 frames behind its sprites, which
+     * isn't emulated: another fireball there passes the corner that much later.)
+     *
+     * Bit 4 of the viewport's priority word halves the depth, but not the shifts
+     * below, and makes the middle the plain average. The slave DSP passes it on to
+     * the render chips as bit 6 of the viewport packet's word 5 (see StateSet in
+     * NamcoSystem23Poly.cpp). Only Air Combat 22 sets it: in its attract, as the
+     * plane takes off, the airfield's dark ground (middle 46285, shift 1000) lies
+     * over the pale floor of the base (farthest 9008, shift 20000), as in the
+     * footage on its laserdisc. With the whole depth the floor covers the ground.
+     * The average is from Rapid River, on System 22.5; it looks the same here.
+     */
+    float nearZ;
+    float farZ;
+    if (!VisibleDepths(v, 0, nearZ, farZ))
+    {
+      // wide screen shows more than the board's window: what is only there sorts by that
+      if (m_wideExtension <= 0 || !VisibleDepths(v, m_wideExtension, nearZ, farZ))
+        return;
+    }
+
+    const bool halfDepth = BIT(unsigned(m_absolutePriority), 4);
+    float depth;
     switch (flags & 0x300)
     {
-    case 0x000: zsort = int(zmin * scale + 0.5f); break;
-    case 0x100: zsort = int(zmax * scale + 0.5f); break;
-    default:    zsort = int((zmin + zmax) / 2.0f * scale + 0.5f); break;
+    case 0x000: depth = nearZ; break;
+    case 0x100: depth = farZ; break;
+    default:    depth = halfDepth ? (nearZ + farZ) / 2.0f : 2.0f * nearZ * farZ / (nearZ + farZ); break;
     }
-    if (zsort > 0x1FFFFF)
-      zsort = 0x1FFFFF;
+    if (halfDepth)
+      depth /= 2.0f;
+
+    int zsort = int(std::min(depth, float(0x1FFFFF)) + 0.5f);
     int absolutePriority = m_absolutePriority & 7;
 
     // the shifts: bit 21 = a fixed z; else bits 18-20 add to the priority, 0-17 to z
@@ -466,16 +569,6 @@ namespace NamcoSystem22
       absolutePriority += (m_objectShift & 0x1C0000) >> 18;
     }
     zsort = std::clamp(zsort, 0, 0x1FFFFF);
-    // The depth the render chips give a 3D polygon (not emulated: the formula
-    // above is MAME's guess) is about 1/128 nearer than this. Not documented:
-    // it fits Time Crisis's attract against PCB footage (the tower explosion,
-    // where fireballs 1720 nearer than a wall at depth 453000 stay behind it
-    // and 4000 nearer go in front; the hero in the fire) with the mixer's
-    // exact compare. Direct polygons don't go through the render chips' depth,
-    // and the video test's PRIORITY screen shows theirs exact. (Only seen on
-    // Super 22, which has the sprites to compare with.)
-    if (m_mem.super)
-      zsort = int(int64_t(zsort) * 128 / 129);
     absolutePriority &= 7;
     zsort |= absolutePriority << 21;
 

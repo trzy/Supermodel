@@ -140,6 +140,7 @@ namespace NamcoSystem22
     void HandlePrimitive(const int32_t *src, int code);  // 200002
     void BlitPolyObject(int code, float m[4][4]);
     void BlitQuads(int addr, int len, float m[4][4]);
+    bool VisibleDepths(const Vertex (&v)[4], int wideExtension, float &nearZ, float &farZ) const;
     void BlitSingleQuad(uint32_t color, uint32_t addr, float m[4][4], int polyshift, int flags, int packetFormat);
     void RegisterNormals(int addr, float m[4][4]);
     void ApplyReflection(float m[4][4]) const;
