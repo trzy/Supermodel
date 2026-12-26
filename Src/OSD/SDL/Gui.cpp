@@ -37,6 +37,7 @@
 #include <sstream>
 #include "GameLoader.h"
 #include "../Pkgs/imgui/imgui.h"
+#include "../Pkgs/imgui/imgui_internal.h"
 #include "../Pkgs/imgui/imgui_impl_sdl2.h"
 #include "../Pkgs/imgui/imgui_impl_opengl3.h"
 #include "../Src/Util/NewConfig.h"
@@ -1263,7 +1264,7 @@ static void GUI(const ImGuiIO& io, Util::Config::Node& globalConfig, const std::
     {
         ImGui::TableSetupColumn("Title");
         ImGui::TableSetupColumn("Rom Name");
-        ImGui::TableSetupColumn("Version");
+        ImGui::TableSetupColumn("Version", ImGuiTableColumnFlags_WidthStretch);     // what the others leave
         ImGui::TableSetupColumn("Year");
         ImGui::TableSetupColumn("Hardware");
 
@@ -1299,7 +1300,7 @@ static void GUI(const ImGuiIO& io, Util::Config::Node& globalConfig, const std::
             }
 
             ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%s", g.second.version.c_str());
+            ImGui::TextAligned(0.0f, -FLT_MIN, "%s", g.second.version.c_str());     // an ellipsis and a tooltip if it doesn't fit
             ImGui::TableSetColumnIndex(3);
             ImGui::Text("%d", g.second.year);
             ImGui::TableSetColumnIndex(4);
