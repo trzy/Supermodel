@@ -1119,6 +1119,8 @@ void CNamcoSystem23::RunLine(int line)
     m_ioOwed += ioStatesPerLine;
     const int n = int(m_ioOwed);
     m_ioOwed -= n;
+    if (m_raft)
+      UpdateRaft();
     m_io.Run(n);
   }
   // the AMC board
@@ -1139,6 +1141,35 @@ void CNamcoSystem23::RunLine(int line)
     const int n = int(m_ioOwed);
     m_ioOwed -= n;
     m_fca.Run(n);
+  }
+}
+
+// Rapid River's seat stands on a base with an actuator at each corner, one to
+// an output, and a sensor for each: front right and left, rear right and left
+// on ADC channels 2 to 5. The game waits for the sensors to follow. How fast
+// they do, and how far, are MAME's
+void CNamcoSystem23::UpdateRaft()
+{
+  constexpr int kLinesPerStep = 79;   // 200 steps a second
+  constexpr int kStep = 0x280;
+  constexpr int kDown = 0x40;
+  constexpr int kUp = 0x1100;
+  if (++m_raftLines >= kLinesPerStep)
+  {
+    m_raftLines = 0;
+    for (int i = 0; i < RAFT_CORNERS; i++)
+    {
+      const bool up = (m_io.Output() >> (7 - i)) & 1;
+      const int pressure = m_raftPressure[i];
+      m_raftPressure[i] = uint16_t(up ? std::min(kUp, pressure + kStep) : std::max(kDown, pressure - kStep));
+    }
+  }
+  for (int i = 0; i < RAFT_CORNERS; i++)
+  {
+    // (two of them are the other way round)
+    const bool negative = i == 1 || i == 2;
+    const uint16_t value = negative ? uint16_t(-m_raftPressure[i]) : m_raftPressure[i];
+    m_io.SetAnalog(2 + i, value >> 6);
   }
 }
 
@@ -1240,6 +1271,21 @@ void CNamcoSystem23::UpdateInputs()
     in.analog[2] = uint16_t(adc(m_inputs->analogJoy2X->value));
     in.brakeR = sw(m_inputs->analogJoyTrigger1);
   }
+  else if (m_raft)
+  {
+    // Rapid River: the paddle's yaw and pitch on ADC channels 0 and 1, signed,
+    // so 0 in the middle; Start on player 1's button 2, and the operator's
+    // Enter on button 1
+    auto paddle = [](int value)
+    {
+      const int v = std::clamp(value, 0, 255) - 0x80;
+      return uint16_t((v * 0xCD / 0x80) & 0x3FF);
+    };
+    in.analog[0] = paddle(0x100 - int(m_inputs->analogJoyY->value));
+    in.analog[1] = paddle(m_inputs->analogJoyX->value);
+    in.start1 = sw(m_inputs->start[0]);
+    in.enter = sw(m_inputs->start[1]);
+  }
   else if (m_horse)
   {
     // The Final Furlongs: the horse rocks (the whole of ADC channel 0) and its
@@ -1326,6 +1372,12 @@ void CNamcoSystem23::UpdateInputs()
       else if (name == "brake") in.brakeL = in.brakeR = true;
       else if (name == "fire") in.brakeR = true;
       else if (sscanf(name.c_str(), "rock=%u", &gx) == 1 && gx) in.analog[0] = uint16_t(512 + 500 * std::sin(6.2832 * double(m_frameNumber) / gx));   // (gx: frames a swing)
+      else if (sscanf(name.c_str(), "row=%u:%u", &gx, &gy) == 2 && gx)   // (gx: frames a turn; gy: 1 the other way)
+      {
+        const double turn = 6.2832 * double(m_frameNumber) / gx;
+        in.analog[0] = uint16_t(int(190 * std::sin(turn)) & 0x3FF);
+        in.analog[1] = uint16_t(int((gy ? -190 : 190) * std::cos(turn)) & 0x3FF);
+      }
       else if (sscanf(name.c_str(), "wheel=%u", &gx) == 1) in.analog[0] = uint16_t(gx);
       else if (sscanf(name.c_str(), "gas=%u", &gx) == 1) in.analog[1] = uint16_t(gx);
       else if (sscanf(name.c_str(), "brk=%u", &gx) == 1) in.analog[2] = uint16_t(gx);
@@ -1720,6 +1772,8 @@ void CNamcoSystem23::Reset(void)
     m_fca.Reset();
   m_gmenBoard.Reset();
   m_restFrames = REST_FRAMES;
+  std::fill(std::begin(m_raftPressure), std::end(m_raftPressure), uint16_t(0));
+  m_raftLines = 0;
   m_ioOwed = 0;
   m_amcOwed = 0;
   m_c352.Reset();
@@ -1787,6 +1841,8 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
   SaveState->Write(m_c412Flags);
   SaveState->Write(m_reelCount);
   SaveState->Write(m_restFrames);
+  SaveState->Write(m_raftPressure);
+  SaveState->Write(m_raftLines);
   SaveState->Write(m_spriteAttr);
   SaveState->Write(m_spriteAttrIndex);
   SaveState->Write(m_czAttr);
@@ -1862,6 +1918,8 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_c412Flags);
   SaveState->Read(m_reelCount);
   SaveState->Read(m_restFrames);
+  SaveState->Read(m_raftPressure);
+  SaveState->Read(m_raftLines);
   SaveState->Read(m_spriteAttr);
   SaveState->Read(m_spriteAttrIndex);
   SaveState->Read(m_czAttr);
@@ -2063,7 +2121,8 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_motocross = isGame("motoxgo");
   m_gmen = m_raceOn || isGame("gunwars") || isGame("finfurl2");
   m_gorgon = game.stepping == Game::Stepping::NAMCOSYSTEM22_5;
-  m_horse = m_gorgon || isGame("finfurl2");
+  m_raft = isGame("rapidrvr");
+  m_horse = (m_gorgon && !m_raft) || isGame("finfurl2");
   // (MAME: Crisis Zone's BUSCLOCK * 6, System 22.5's * 4)
   m_mainClock = m_evo2 ? 16934400 * 2 * 6 : m_gorgon ? 16934400 * 2 * 4 : MAIN_CLOCK;
   if (!LoadROMs(rom_set))

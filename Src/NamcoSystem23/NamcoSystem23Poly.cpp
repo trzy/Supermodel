@@ -1729,11 +1729,18 @@ void CNamcoSystem23Poly::ReadSprites()
       w[k] = SpriteWord(0x2000 + unsigned(i) * 8 + unsigned(k));
     const uint16_t *attr = &m_spriteAttr[i * 4];
 
+    // A position is 11 bits and a size 8. Rapid River leaves whatever was in
+    // memory in the bits above them, and in the ones above the other fields. MAME
+    // reads all 16: the title's picture, that a real machine shows every time,
+    // is off the screen after the first, and a sprite can cover all of it
+    constexpr int kPositionMask = 0x7FF;
+    constexpr int kSizeMask = 0xFF;
+
     Sprite s;
-    s.x = int16_t(w[0]) - offsetX;
-    s.y = int16_t(w[1]) - offsetY;
-    s.sizeX = int16_t(w[2]);
-    s.sizeY = int16_t(w[3]);
+    s.x = (w[0] & kPositionMask) - offsetX;
+    s.y = (w[1] & kPositionMask) - offsetY;
+    s.sizeX = w[2] & kSizeMask;
+    s.sizeY = w[3] & kSizeMask;
     s.link = w[4] & 0xFF;
     s.rows = (w[5] & 7) ? (w[5] & 7) : 8;
     s.cols = ((w[5] >> 4) & 7) ? ((w[5] >> 4) & 7) : 8;

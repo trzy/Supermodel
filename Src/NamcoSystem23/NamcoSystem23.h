@@ -255,6 +255,11 @@ private:
   bool m_raceOn = false;
   bool m_motocross = false;               // Motocross Go!: it has an AMC board too
   bool m_horse = false;                   // the Final Furlongs' controls
+  bool m_raft = false;                    // Rapid River: the paddle, and the seat's motion base
+  static constexpr int RAFT_CORNERS = 4;
+  uint16_t m_raftPressure[RAFT_CORNERS] = {};   // the base's sensors, 16 bits
+  int m_raftLines = 0;                    // lines since they last changed
+  void UpdateRaft();
   CNamcoGMEN m_gmenBoard;                 // (only Race On! uses it)
   int m_mainClock = MAIN_CLOCK;
 

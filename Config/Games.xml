@@ -15157,6 +15157,67 @@
       </region>
     </roms>
   </game>
+  <game name="rapidrvr">
+    <identity>
+      <title>Rapid River</title>
+      <version>US, RD3 Ver. C</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>22.5</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="rd3verc.ic2" crc32="0xC15C0F30" size="0x200000" />
+        <file offset="1" name="rd3verc.ic1" crc32="0x9D7F4411" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="rd3verc.ic3" crc32="0x6E26FBAF" size="0x80000" />
+      </region>
+      <region name="data" stride="2" chunk_size="1">
+        <file offset="0" name="rd1mtah.3j" crc32="0xD8FA0F3D" size="0x400000" />
+        <file offset="1" name="rd1mtal.1j" crc32="0x8F0EFA86" size="0x400000" />
+      </region>
+      <region name="textile" stride="1" chunk_size="1">
+        <file offset="0" name="rd1cgll.8b" crc32="0xB58B92AC" size="0x800000" />
+        <file offset="0x800000" name="rd1cglm.7b" crc32="0x447067FA" size="0x800000" />
+        <file offset="0x1000000" name="rd1cgum.6b" crc32="0xC50DE2EF" size="0x800000" />
+        <file offset="0x1800000" name="rd1cguu.5b" crc32="0x611BAB41" size="0x800000" />
+      </region>
+      <region name="sprites" stride="1" chunk_size="1">
+        <file offset="0" name="rd1sprll.12t" crc32="0x8D450259" size="0x400000" />
+        <file offset="0x400000" name="rd1sprlm.11p" crc32="0x6C8DB3A5" size="0x400000" />
+        <file offset="0x800000" name="rd1sprum.10p" crc32="0x8E08B2C6" size="0x400000" />
+        <file offset="0xC00000" name="rd1spruu.9p" crc32="0xF20A9673" size="0x400000" />
+      </region>
+      <region name="textilemapl" stride="1" chunk_size="1">
+        <file offset="0" name="rd1ccrl.11a" crc32="0xB0EA2B32" size="0x200000" />
+      </region>
+      <region name="textilemaph" stride="1" chunk_size="1">
+        <file offset="0" name="rd1ccrh.11b" crc32="0xFAFFFB86" size="0x200000" />
+      </region>
+      <region name="pointrom" stride="4" chunk_size="2">
+        <file offset="0" name="rd1pt0h.9l" crc32="0x6F280EFF" size="0x400000" />
+        <file offset="2" name="rd1pt0l.9j" crc32="0x47B1C5A5" size="0x400000" />
+        <file offset="0x800000" name="rd1pt1h.10l" crc32="0x37BD9BDF" size="0x400000" />
+        <file offset="0x800002" name="rd1pt1l.10j" crc32="0x91131CB3" size="0x400000" />
+        <file offset="0x1000000" name="rd1pt2h.11l" crc32="0xFA601E83" size="0x400000" />
+        <file offset="0x1000002" name="rd1pt2l.11j" crc32="0x3423FF9F" size="0x400000" />
+        <file offset="0x1800000" name="rd1pt3h.12l" crc32="0xE82FF66A" size="0x400000" />
+        <file offset="0x1800002" name="rd1pt3l.12j" crc32="0x7216D63E" size="0x400000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0" name="rd1wavel.2s" crc32="0xBF52C08C" size="0x800000" />
+        <file offset="0x800000" name="rd1waveh.3s" crc32="0xEF0136B5" size="0x800000" />
+      </region>
+    </roms>
+  </game>
   <game name="500gp">
     <identity>
       <title>500 GP</title>

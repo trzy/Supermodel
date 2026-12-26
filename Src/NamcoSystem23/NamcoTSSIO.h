@@ -77,6 +77,8 @@ public:
   void Reset();
   void Run(int states) { m_cpu.Run(states); }
   void SetInputs(const SInputs &in) { m_in = in; }
+  void SetAnalog(int ch, uint16_t value) { m_in.analog[ch] = value; }
+  uint16_t Output() const { return m_ascaOutput; }   // (the ASCAs) the outputs
 
   // the JVS bus
   void JVSToIO(uint8_t data);                 // a byte from the host
