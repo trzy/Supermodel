@@ -165,6 +165,10 @@ private:
     ClipWindow window;
     int32_t depthOffset;   // added to the sort keys (state packet 0009)
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
+    bool flipX;   // the viewport's picture mirrored
+    bool flipY;
+    bool averageDepth;   // the viewport's sort modes: see SortDepth
+    bool halfDepth;
     float vpFov;
     struct { uint16_t model, model2; int16_t m[9]; int32_t v[3]; float scaling; bool transpose; int32_t lightVector[3]; } model;
     uint16_t direct[28];
@@ -224,7 +228,7 @@ private:
   static float F24ToF32(uint32_t v);
   static int StateEntrySize(uint16_t type);
   RenderEntry *NewEntry(int type);
-  static float SortDepth(const Vertex *pv, int n, uint32_t header);
+  static float SortDepth(const Vertex *pv, int n, uint32_t header, const RenderEntry &re);
   static int PlaceKey(int layer, int key);
   static float FarthestDepth(const Vertex *pv, int n);
   bool ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth);
@@ -292,6 +296,10 @@ private:
   uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_palette = 0, m_lightPower = 0, m_lightAmbient = 0;
   int16_t m_vpOffsetX = 0, m_vpOffsetY = 0;
   uint8_t m_vpLayer = 0;
+  bool m_vpFlipX = false;
+  bool m_vpFlipY = false;
+  bool m_vpAverageDepth = false;
+  bool m_vpHalfDepth = false;
   int m_wideExtension = 0;     // see SetWideExtension()
   int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
   float m_clipData[24] = {};

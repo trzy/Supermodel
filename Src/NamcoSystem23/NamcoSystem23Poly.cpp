@@ -114,6 +114,10 @@ void CNamcoSystem23Poly::Reset()
   m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_palette = m_lightPower = m_lightAmbient = 0;
   m_vpOffsetX = m_vpOffsetY = 0;
   m_vpLayer = 0;
+  m_vpFlipX = false;
+  m_vpFlipY = false;
+  m_vpAverageDepth = false;
+  m_vpHalfDepth = false;
   m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
   m_clipDataLine = 0;
@@ -395,6 +399,10 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->vpOffsetX = m_vpOffsetX;
   re->vpOffsetY = m_vpOffsetY;
   re->layer = m_vpLayer;
+  re->flipX = m_vpFlipX;
+  re->flipY = m_vpFlipY;
+  re->averageDepth = m_vpAverageDepth;
+  re->halfDepth = m_vpHalfDepth;
   re->depthOffset = m_depthOffset;
   re->window = m_window;
   re->vpFov = m_clipData[23];
@@ -508,6 +516,31 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
     // the runners in 7: on the board the letters pass in front of them. TC2
     // has only 0x0020. MAME reads only the offsets here.
     m_vpLayer = uint8_t(param[3] & 7);
+
+    // Words 4 and 5: how what follows is mirrored and sorted. What the games
+    // send:
+    //   most                1010 0008
+    //   Race On!            1010 0008, 0048
+    //     (its mirror)      1010 000C, 004C
+    //   Panic Park          0000 0018
+    //   Rapid River         1010 0058
+    // System 22's slave DSP sends the same packet, and its program shows some
+    // of what the bits of word 5 are:
+    // - Bit 2: mirrored left to right, as in Race On!'s rear-view mirror.
+    // - Bit 3: clear for upside down. (The DSP has a table for the two: 18 for
+    //   neither, 1C, 10, and 14 for both.)
+    // - Bit 4: always set on System 22, and by Rapid River and Panic Park.
+    // - Bit 6: only Air Combat 22 sets it there, by bit 4 of its priority word.
+    // Bits 4 and 6 are the sort modes (see SortDepth). With both, as in Rapid
+    // River, a board sorts by the plain average and half the depth. Which does
+    // which isn't known. Bit 6 alone doesn't halve the depth (Race On!), and bit
+    // 4 alone does neither in Panic Park, which has 0 in word 4. Word 4 is two
+    // bytes that a game can set, 10 and 10 otherwise (20 and 20 in the older
+    // System 22 games).
+    m_vpFlipX = (param[5] & 0x04) != 0;
+    m_vpFlipY = (param[5] & 0x08) == 0;
+    m_vpAverageDepth = (param[5] & 0x40) != 0;
+    m_vpHalfDepth = (param[5] & 0x10) != 0 && param[4] != 0;
     break;
   }
   case 0x00C8:
@@ -563,14 +596,15 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
     return;
   const bool scroll = (m_buffer[0] >> 9) & 1;   // bit 9: tx and ty are added to u and v
   // Bit 13 is kept but does nothing. MAME takes it for a horizontal mirror
-  // (x negated after the transform), but the one place seen to set it, Panic
-  // Park's game-select roulette, comes out wrong that way: the tiles' text
+  // (x negated after the transform), but that is the viewport's (see StateSet),
+  // and Panic Park's game-select roulette comes out wrong that way: the tiles' text
   // reads backwards, and the tiles jump to the other side of the screen when
   // the bit goes off as they fly away. The game sends the tiles with the
   // matrix diag(1, 1, -1), which turns each flat tile round without changing
   // how it looks. It isn't a back-face switch either: the tiles have culling
-  // on and face the eye. Time Crisis II's, 500 GP's and Crisis Zone's
-  // attracts never set it.
+  // on and face the eye. Race On! sets it for the course in its rear-view
+  // mirror but not for the cars, which on a board aren't inside out. Time Crisis
+  // II's, 500 GP's and Crisis Zone's attracts never set it.
   re->bit13 = (m_buffer[0] >> 13) & 1;
   re->model.model = m_buffer[1];
   re->model.model2 = (size == 4) ? m_buffer[2] : 0;
@@ -856,8 +890,18 @@ namespace
 //   window, a long scenery quad of Time Crisis II's mostly off the left of the
 //   screen comes in front of the soldier it is behind; with the plain
 //   average, long polygons go behind what is in front of them.
-float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
+//
+// The viewport can ask for the plain average, and for half the depth (the
+// biases and the keys that a game makes itself aren't halved). Rapid River does
+// both. Its water tiles are 5176 long and have a bias of 2500, and the quay
+// beside them 1200: with the depth halved the 1300 between them is just over
+// a quarter of a tile, which is what keeps the water behind all of the quay.
+// Checked with board footage: the raft and the quay, as the camera flies in
+// before the start, and the spray's sprites, which hide as much of the raft and
+// the paddlers.
+float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header, const RenderEntry &re)
 {
+  const float scale = re.halfDepth ? 0.5f : 1.f;
   float nearZ = FLT_MAX;
   float farZ = 0.f;
   for (int i = 0; i < n; i++)
@@ -868,15 +912,18 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header)
 
   switch (header & 0x300)
   {
-  case 0x000: return nearZ;
-  case 0x100: return farZ;
+  case 0x000: return nearZ * scale;
+  case 0x100: return farZ * scale;
   default:
+    if (re.averageDepth)
+      return (nearZ + farZ) / 2.f * scale;
+
     // The middle depth as the screen sees it. On the screen 1/z, not z, changes
     // evenly across a polygon (the far part is squeezed into fewer pixels), so
     // this is the depth whose 1/z is halfway between 1/nearZ and 1/farZ:
     // 1/mid = (1/near + 1/far) / 2, which gives mid = 2 near far / (near + far).
     // A road polygon from 100 to 1000 sorts at about 182, not 550.
-    return 2.f * nearZ * farZ / (nearZ + farZ);
+    return 2.f * nearZ * farZ / (nearZ + farZ) * scale;
   }
 }
 
@@ -1001,7 +1048,7 @@ void CNamcoSystem23Poly::SetFogBanks(const uint16_t banks[4][0x100], const uint1
 bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
 {
   p.vertexCount = Clip(n, pv, p.pv, re.window, re.vpFov);
-  float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header) : -1.f;
+  float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header, re) : -1.f;
   float farZ = FarthestDepth(p.pv, p.vertexCount);
   if (m_gpu && m_wideExtension > 0)
   {
@@ -1010,7 +1057,7 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
     p.vertexCount = Clip(n, pv, p.pv, WideWindow(re.window, re.vpOffsetX), re.vpFov);
     if (z < 0.f && p.vertexCount)
     {
-      z = SortDepth(p.pv, p.vertexCount, header);
+      z = SortDepth(p.pv, p.vertexCount, header, re);
       farZ = FarthestDepth(p.pv, p.vertexCount);
     }
   }
@@ -1029,6 +1076,13 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
     Vertex &v = p.pv[i];
     v.x /= v.p[0];
     v.y /= v.p[0];
+
+    // Mirrored after the culling, so the side that is drawn doesn't change
+    if (re.flipX)
+      v.x = -v.x;
+    if (re.flipY)
+      v.y = -v.y;
+
     Project(v, re);
     v.p[1] = (v.p[1] - p.rd.uBase) * v.p[0];
     v.p[2] = (v.p[2] - p.rd.vBase) * v.p[0];
@@ -1891,6 +1945,10 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_vpOffsetX);
   file->Write(m_vpOffsetY);
   file->Write(m_vpLayer);
+  file->Write(m_vpFlipX);
+  file->Write(m_vpFlipY);
+  file->Write(m_vpAverageDepth);
+  file->Write(m_vpHalfDepth);
   file->Write(m_depthOffset);
   file->Write(m_window);
   file->Write(m_clipData);
@@ -1931,6 +1989,10 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_vpOffsetX);
   file->Read(m_vpOffsetY);
   file->Read(m_vpLayer);
+  file->Read(m_vpFlipX);
+  file->Read(m_vpFlipY);
+  file->Read(m_vpAverageDepth);
+  file->Read(m_vpHalfDepth);
   file->Read(m_depthOffset);
   file->Read(m_window);
   file->Read(m_clipData);
