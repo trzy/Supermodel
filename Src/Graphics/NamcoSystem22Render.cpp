@@ -34,6 +34,7 @@
 #include "Util/BMPFile.h"
 #include <algorithm>
 #include <cstddef>
+#include <initializer_list>
 #include <memory>
 #include <string>
 
@@ -71,174 +72,54 @@ void main(void)
 
 
 /*
- * The polygons. The vertex shader takes the corners in homogeneous native
- * screen coordinates (x * w, y * w, w; y down) and clips them at the near
- * plane (MAME's zclip_if_less: z >= 0.00001). The geometry shader makes each
- * quad (GL_LINES_ADJACENCY) a strip of 2 triangles with what the fragment
- * shader needs to weigh the 4 corners (Model1Render.cpp's Model 2 quads, from
- * the Model 3 renderer's R3DShaderQuads.h): 1/z, u/z, v/z and bri/z come
- * from the 4 corners at each pixel, not from each triangle. A quad with two
- * corners the same (a triangle) is turned so that they are corners 2 and 3,
- * and drawn as a triangle.
+ * The polygons, as System 23's (NamcoSystem23Render.cpp): triangles that cover
+ * them, in native screen coordinates. The fragment shader works out the native
+ * position it's at, where the scan line there crosses the polygon's left and
+ * right edges, and the values between them, and does the perspective division
+ * itself, as the software renderer (CPolygons' ScanConvert). At a higher
+ * resolution than 640x480 there are scan lines in between.
  */
 
 static const char s_polyVertexShader[] = R"glsl(
 #version 410 core
 
-layout(location = 0) in vec3  inPos;      // native x * w, y * w (y down), w
-layout(location = 1) in vec3  inParams;   // u, v, bri
+layout(location = 0) in vec2  inPos;      // native x, y (y down)
+layout(location = 1) in vec3  inBase;     // u, v, brightness at the first corner
 layout(location = 2) in vec4  inClip;     // viewport x1, y1, x2, y2 (native, inclusive)
 layout(location = 3) in uvec4 inData;     // colour set up
+layout(location = 4) in uvec2 inCorners;  // the polygon's first corner, and how many
 
 uniform vec2 screenSize;                  // 640, 480
-uniform vec2 xMap;                        // the 4:3 clip x to the frame buffer's: x * xMap.x + w * xMap.y (wide screen; else 1, 0)
-const float nearW = 0.00001;
+uniform vec2 xMap;                        // the 4:3 clip x to the frame buffer's: scale, offset (wide screen; else 1, 0)
 
-out VS_OUT
-{
-  vec3       params;
-  vec4       clip;
-  flat uvec4 data;
-} vs_out;
+flat out vec3  fsBase;
+flat out vec4  fsClip;
+flat out uvec4 fsData;
+flat out uvec2 fsCorners;
 
 void main(void)
 {
-  float x43 = 2.0 * inPos.x / screenSize.x - inPos.z;
-  gl_Position = vec4(x43 * xMap.x + inPos.z * xMap.y, inPos.z - 2.0 * inPos.y / screenSize.y, inPos.z - 2.0 * nearW, inPos.z);
-  vs_out.params = inParams;
-  vs_out.clip = inClip;
-  vs_out.data = inData;
+  float x43 = 2.0 * inPos.x / screenSize.x - 1.0;
+  gl_Position = vec4(x43 * xMap.x + xMap.y, 1.0 - 2.0 * inPos.y / screenSize.y, 0.0, 1.0);
+  fsBase = inBase;
+  fsClip = inClip;
+  fsData = inData;
+  fsCorners = inCorners;
 }
 )glsl";
 
-static const char s_polyGeometryShader[] = R"glsl(
-#version 410 core
-
-layout(lines_adjacency) in;
-layout(triangle_strip, max_vertices = 4) out;
-
-uniform vec2 screenSize;                  // 640, 480
-uniform vec2 xMap;                        // as the vertex shader's
-
-in VS_OUT
-{
-  vec3       params;
-  vec4       clip;
-  flat uvec4 data;
-} gs_in[4];
-
-out GS_OUT
-{
-  flat vec2          corner[4];   // the corners (native pixels from the centre, y up)
-  flat vec4          cornerCross; // cross(corner[i], corner[i + 1])
-  flat vec4          P[4];        // the corners' 1/w, u/w, v/w, bri/w
-  vec4               bary;        // w = 1: a triangle
-  vec3               triParams;   // interpolated across the emitted triangle (triangles, edges)
-  flat vec4          clip;
-  flat uvec4         data;
-} gs_out;
-
-// a*b - c*d, computed in a stable fashion (Kahan)
-float DifferenceOfProducts(float a, float b, float c, float d)
-{
-  precise float cd = c * d;
-  precise float err = fma(-c, d, cd);
-  precise float dop = fma(a, b, -cd);
-  return dop + err;
-}
-
-void main(void)
-{
-  // two corners the same (a triangle): turned to be corners 2 and 3
-  int r = 0;
-  for (int i = 0; i < 4; i++)
-    if (gl_in[i].gl_Position == gl_in[(i + 1) % 4].gl_Position)
-    {
-      r = (i + 2) % 4;
-      break;
-    }
-  int idx[4] = int[4](r, (r + 1) % 4, (r + 2) % 4, (r + 3) % 4);
-
-  vec2 scale = screenSize * 0.5;
-  vec4 h[4];
-  for (int i = 0; i < 4; i++)
-  {
-    // (native pixels from the centre, times w)
-    vec4 c = gl_in[idx[i]].gl_Position;
-    h[i] = vec4((c.x - xMap.y * c.w) / xMap.x * scale.x, c.y * scale.y, c.zw);
-    float oneOverW = 1.0 / h[i].w;
-    gs_out.P[i] = vec4(oneOverW, gs_in[idx[i]].params * oneOverW);
-  }
-  gs_out.clip = gs_in[0].clip;
-  gs_out.data = gs_in[0].data;
-
-  if (gl_in[idx[3]].gl_Position == gl_in[idx[2]].gl_Position)
-  {
-    // a triangle
-    for (int i = 0; i < 3; i++)
-    {
-      for (int j = 0; j < 4; j++)
-        gs_out.corner[j] = vec2(0.0);
-      gs_out.cornerCross = vec4(0.0);
-      gs_out.bary = vec4(i == 0, i == 1, i == 2, 1.0);
-      gs_out.triParams = gs_in[idx[i]].params;
-      gl_Position = gl_in[idx[i]].gl_Position;
-      EmitVertex();
-    }
-    return;
-  }
-
-  vec2 v[4];
-  for (int i = 0; i < 4; i++)
-    v[i] = h[i].xy / h[i].w;
-
-  // the cross products of all the corners, divided by w afterwards (precision)
-  precise float cross[16];
-  for (int i = 0; i < 4; i++)
-  {
-    cross[i * 4 + i] = 0.0;
-    for (int j = i + 1; j < 4; j++)
-      cross[i * 4 + j] = DifferenceOfProducts(h[i].x, h[j].y, h[j].x, h[i].y) / (h[i].w * h[j].w);
-  }
-  for (int i = 1; i < 4; i++)
-    for (int j = 0; j < i; j++)
-      cross[i * 4 + j] = -cross[j * 4 + i];
-
-  // the quad 0-1-2-3 as the strip 1, 0, 2, 3
-  const int reorder[4] = int[4](1, 0, 2, 3);
-  const vec3 baryOf[4] = vec3[4](vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0), vec3(0.0, -1.0, 0.0));
-  for (int i = 0; i < 4; i++)
-  {
-    int ii = reorder[i];
-    for (int j = 0; j < 4; j++)
-    {
-      gs_out.corner[j] = v[j];
-      gs_out.cornerCross[j] = cross[j * 4 + (j + 1) % 4];
-    }
-    gs_out.bary = vec4(baryOf[ii], 0.0);
-    gs_out.triParams = gs_in[idx[ii]].params;
-    gl_Position = gl_in[idx[ii]].gl_Position;
-    EmitVertex();
-  }
-}
-)glsl";
-
-// (compiled twice: the polygons, and with SPRITE_LAYER the sprite layer)
+// (compiled twice, after a #version line: the polygons, and with SPRITE_LAYER
+// the sprite layer)
 static const char s_polyFragmentShader[] = R"glsl(
-in GS_OUT
-{
-  flat vec2          corner[4];
-  flat vec4          cornerCross;
-  flat vec4          P[4];
-  vec4               bary;
-  vec3               triParams;
-  flat vec4          clip;
-  flat uvec4         data;
-} fs_in;
+flat in vec3  fsBase;
+flat in vec4  fsClip;
+flat in uvec4 fsData;
+flat in uvec2 fsCorners;
 
 uniform vec2 screenSize;                  // 640, 480
 uniform vec4 viewport;                    // the 4:3 area in the frame buffer: x, y, width, height (beyond it, wide screen)
-uniform usampler2D     textile;          // 4096 x 4096: the texture tiles (16 x 16 bytes each)
+uniform sampler2D      corners;           // 1024 a row, two a corner: (x, y), (1/z, u, v, brightness: - base, over z)
+uniform usampler2D     textile;           // 4096 x 4096: the texture tiles (16 x 16 bytes each)
 uniform usampler2D     tilemap;           // 1024 x 1024: tile | attribute << 16
 uniform usamplerBuffer pens;              // 0x8000: 0xRRGGBB
 uniform usampler2D     spriteTiles;       // 4096 x 4096: Super 22's sprite tiles (32 x 32 bytes each)
@@ -260,55 +141,54 @@ layout(location = 0, index = 0) out vec4 fragColor;
 layout(location = 0, index = 1) out vec4 blendFactor;
 #endif
 
-// 1/z, u/z, v/z, bri/z: the 4 corners weighed (R3DShaderQuads.h's QuadraticInterpolation)
-vec4 QuadP()
+vec4 Corner(uint corner, uint texel)
 {
-  const float hpFMin = 0.00006103515625;    // half precision FLT_MIN
-  if (fs_in.bary.w > 0.5 || fs_in.bary.x <= hpFMin || fs_in.bary.z <= hpFMin)
-    return vec4(gl_FragCoord.w, fs_in.triParams * gl_FragCoord.w);   // a triangle, or the edge: linear there
+  uint index = 2u * (fsCorners.x + corner) + texel;
+  return texelFetch(corners, ivec2(int(index & 1023u), int(index >> 10)), 0);
+}
 
-  vec2 pixel = (gl_FragCoord.xy - viewport.xy) / viewport.zw * screenSize - screenSize * 0.5;
-  vec2 v[4];
-  for (int i = 0; i < 4; i++)
-    v[i] = fs_in.corner[i] - pixel;
-  float area[4];
-  for (int i = 0; i < 4; i++)
+// The values at the native position n: where its scan line crosses the polygon's
+// left and right edges (linear along each edge), then linear between them
+vec4 SpanValues(vec2 n)
+{
+  float left = 1e30;
+  float right = -1e30;
+  vec4 pLeft = vec4(0.0);
+  vec4 pRight = vec4(0.0);
+
+  uint last = fsCorners.y - 1u;
+  vec2 a = Corner(last, 0u).xy;
+  vec4 pa = Corner(last, 1u);
+  for (uint i = 0u; i < fsCorners.y; i++)
   {
-    vec2 edge = fs_in.corner[i] - fs_in.corner[(i + 1) % 4];
-    area[i] = fs_in.cornerCross[i] + (pixel.x * edge.y - pixel.y * edge.x);
+    vec2 b = Corner(i, 0u).xy;
+    vec4 pb = Corner(i, 1u);
+    if ((a.y <= n.y) != (b.y <= n.y))
+    {
+      float t = (n.y - a.y) / (b.y - a.y);
+      float x = a.x + t * (b.x - a.x);
+      vec4 p = pa + t * (pb - pa);
+      if (x < left)
+      {
+        left = x;
+        pLeft = p;
+      }
+      if (x > right)
+      {
+        right = x;
+        pRight = p;
+      }
+    }
+    a = b;
+    pa = pb;
   }
 
-  float u[4];
-  for (int i = 0; i < 4; i++)
-    u[i] = length(v[i]) * sign(fs_in.P[i].x);   // behind the eye (w < 0)?
-
-  float t[4];
-  for (int i = 0; i < 4; i++)
-  {
-    int iNext = (i + 1) % 4;
-    precise float ti = area[i] == 0.0 ? 0.0 : fma(u[i], u[iNext], -dot(v[i], v[iNext])) / area[i];
-    t[i] = ti;
-  }
-
-  // weights neither all positive nor all negative: outside the quad
-  int signCount = 0;
-  for (int i = 0; i < 4; i++)
-  {
-    int iPrev = (i + 3) % 4;
-    u[i] = (t[iPrev] + t[i]) / u[i];
-    signCount += (t[iPrev] < -t[i]) ? -1 : 1;
-  }
-  if (signCount == 0)
+  bool notConvex = (fsData.z & (1u << 30)) != 0u;
+  if (left > right || (notConvex && (n.x < left || n.x >= right)))
     discard;
-
-  vec4 p = vec4(0.0);
-  float sum = 0.0;
-  for (int i = 0; i < 4; i++)
-  {
-    p = fma(fs_in.P[i], vec4(u[i]), p);
-    sum += u[i];
-  }
-  return p / sum;
+  if (right == left)
+    return pLeft;
+  return pLeft + clamp((n.x - left) / (right - left), 0.0, 1.0) * (pRight - pLeft);
 }
 
 ivec3 RGB(uint c)
@@ -320,12 +200,12 @@ void main(void)
 {
   // the viewport's clip, in native pixels (y down)
   vec2 native = vec2(gl_FragCoord.x - viewport.x, viewport.w - (gl_FragCoord.y - viewport.y)) / viewport.zw * screenSize;
-  if (native.x < fs_in.clip.x || native.x >= fs_in.clip.z + 1.0 || native.y < fs_in.clip.y || native.y >= fs_in.clip.w + 1.0)
+  if (native.x < fsClip.x || native.x >= fsClip.z + 1.0 || native.y < fsClip.y || native.y >= fsClip.w + 1.0)
     discard;
 
-  vec4 P = QuadP();
-  float ooz = 1.0 / P.x;
-  uint d0 = fs_in.data.x, d1 = fs_in.data.y;
+  vec4 span = SpanValues(native);
+  vec3 P = fsBase + span.yzw / span.x;   // u, v, brightness
+  uint d0 = fsData.x, d1 = fsData.y;
   int penBase = int(d0 & 0x7fffu);
   int penShift = int(d0 >> 16) & 0xf;
   int penMask = int(d0 >> 20) & 0xff;
@@ -334,7 +214,7 @@ void main(void)
   float overText = (d0 & (1u << 30)) != 0u ? 1.0 : 0.0;
   int bank = int(d1 & 0xffffu);
   int invFog = int(d1 >> 16) & 0xff;
-  uint d2 = fs_in.data.z;
+  uint d2 = fsData.z;
   bool super = (d2 & (1u << 24)) != 0u;
 
   // the texel: the tilemap's tile and attribute (flip x, flip y, swap), then
@@ -342,8 +222,8 @@ void main(void)
   int pen = 0;
   if ((d0 & (1u << 31)) != 0u)
   {
-    int ix = clamp(int(P.y * ooz - float((d2 >> 28) & 1u)), 0, 31);
-    int iy = clamp(int(P.z * ooz - float((d2 >> 29) & 1u)), 0, 31);
+    int ix = clamp(int(P.x - float((d2 >> 28) & 1u)), 0, 31);
+    int iy = clamp(int(P.y - float((d2 >> 29) & 1u)), 0, 31);
     int index = ((bank & 0x3fff) << 10) | (iy << 5) | ix;
     pen = int(texelFetch(spriteTiles, ivec2(index & 4095, index >> 12), 0).r);
     if (pen == 0xff)
@@ -351,8 +231,8 @@ void main(void)
   }
   else if (textured)
   {
-    int tx = int(P.y * ooz) & 0xfff;
-    int ty = (int(P.z * ooz) & 0xfff) | bank;
+    int tx = int(P.x) & 0xfff;
+    int ty = (int(P.y) & 0xfff) | bank;
     int to = ((ty << 4) & 0xfff00) | (tx >> 4);
     uint tm = texelFetch(tilemap, ivec2(to & 1023, to >> 10), 0).r;
     uint attr = tm >> 16;
@@ -375,7 +255,7 @@ void main(void)
       rgb = (rgb * invFog + fogColor * (256 - invFog)) >> 8;
     if (shaded)
     {
-      int shade = int(P.w * ooz);
+      int shade = int(P.z);
       rgb = clamp((rgb * (shade << 2)) >> 8, 0, 255);
     }
   }
@@ -384,7 +264,7 @@ void main(void)
     // shading, fog, the polygon fade, the global fade, alpha
     if (shaded)
     {
-      int shade = int(P.w * ooz);
+      int shade = int(P.z);
       rgb = clamp((rgb * (shade << 2)) >> 8, 0, 255);
     }
     if (invFog != 0xff)
@@ -413,11 +293,11 @@ void main(void)
     overText = overText > 0.5 ? 1.0 : 0.5;
   }
 #ifdef SPRITE_LAYER
-  spriteOut = uvec4(uint(rgb.r) << 16 | uint(rgb.g) << 8 | uint(rgb.b) | (overText > 0.75 ? 1u << 24 : 0u), fs_in.data.w, uint(alphaOut), 1u);
+  spriteOut = uvec4(uint(rgb.r) << 16 | uint(rgb.g) << 8 | uint(rgb.b) | (overText > 0.75 ? 1u << 24 : 0u), fsData.w, uint(alphaOut), 1u);
 #else
   fragColor = vec4(vec3(rgb) / 255.0, overText);
   blendFactor = vec4(factor);
-  gl_FragDepth = float(fs_in.data.w) / 16777216.0;
+  gl_FragDepth = float(fsData.w) / 16777216.0;
 #endif
 }
 )glsl";
@@ -573,50 +453,11 @@ void main(void)
 )glsl";
 
 
-static GLuint CompileShader(GLenum type, const char *source, const char *header = nullptr)
+// Looks up a shader's uniforms, once: they're set each frame through its uniformLocMap
+static void FindUniforms(GLSLShader &shader, std::initializer_list<const char *> names)
 {
-  GLuint shader = glCreateShader(type);
-  const char *sources[2] = { header ? header : "", source };
-  glShaderSource(shader, 2, sources, nullptr);
-  glCompileShader(shader);
-  GLint ok = GL_FALSE;
-  glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-  if (!ok)
-  {
-    char log[4096] = { 0 };
-    glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-    ErrorLog("Namco System 22 polygon shader: %s", log);
-  }
-  return shader;
-}
-
-// A program of vertex, geometry and fragment shaders (0 if it doesn't build);
-// spriteLayer: the fragment shader writes Super 22's sprite layer
-static GLuint BuildPolyProgram(bool spriteLayer)
-{
-  GLuint vs = CompileShader(GL_VERTEX_SHADER, s_polyVertexShader);
-  GLuint gs = CompileShader(GL_GEOMETRY_SHADER, s_polyGeometryShader);
-  GLuint fs = CompileShader(GL_FRAGMENT_SHADER, s_polyFragmentShader,
-    spriteLayer ? "#version 410 core\n#define SPRITE_LAYER\n" : "#version 410 core\n");
-  GLuint program = glCreateProgram();
-  glAttachShader(program, vs);
-  glAttachShader(program, gs);
-  glAttachShader(program, fs);
-  glLinkProgram(program);
-  glDeleteShader(vs);
-  glDeleteShader(gs);
-  glDeleteShader(fs);
-  GLint ok = GL_FALSE;
-  glGetProgramiv(program, GL_LINK_STATUS, &ok);
-  if (!ok)
-  {
-    char log[4096] = { 0 };
-    glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-    ErrorLog("Namco System 22 polygon shaders: %s", log);
-    glDeleteProgram(program);
-    return 0;
-  }
-  return program;
+  for (const char *name : names)
+    shader.GetUniformLocationMap(name);
 }
 
 static GLuint CreateIntegerTexture(GLint internalFormat, GLsizei width, GLsizei height, GLenum format, GLenum type)
@@ -625,6 +466,20 @@ static GLuint CreateIntegerTexture(GLint internalFormat, GLsizei width, GLsizei 
   glGenTextures(1, &texture);
   glBindTexture(GL_TEXTURE_2D, texture);
   glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, nullptr);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  return texture;
+}
+
+// (its size is set with its data)
+static GLuint CreateFloatTexture()
+{
+  GLuint texture = 0;
+  glGenTextures(1, &texture);
+  glBindTexture(GL_TEXTURE_2D, texture);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -647,32 +502,40 @@ static void CreateBufferTexture(GLuint *buffer, GLuint *texture, GLenum format, 
 
 bool CNamcoSystem22Render::InitGPU()
 {
-  m_polyProgram = BuildPolyProgram(false);
-  m_spriteProgram = BuildPolyProgram(true);
-  if (!m_polyProgram || !m_spriteProgram)
+  const std::string polyFragmentShader = std::string("#version 410 core\n") + s_polyFragmentShader;
+  const std::string spriteFragmentShader = std::string("#version 410 core\n#define SPRITE_LAYER\n") + s_polyFragmentShader;
+  if (!m_polyShader.LoadShaders(s_polyVertexShader, polyFragmentShader.c_str()) ||
+      !m_spriteShader.LoadShaders(s_polyVertexShader, spriteFragmentShader.c_str()))
   {
-    ErrorLog("Namco System 22 renderer: unable to build the polygon shaders.");
+    ErrorLog("Namco System 22 renderer: unable to compile the polygon shaders.");
     return false;
   }
-  for (GLuint program: { m_polyProgram, m_spriteProgram })
+  for (GLSLShader *shader : { &m_polyShader, &m_spriteShader })
   {
-    glUseProgram(program);
-    glUniform1i(glGetUniformLocation(program, "textile"), UNIT_TEXTILE);
-    glUniform1i(glGetUniformLocation(program, "tilemap"), UNIT_TILEMAP);
-    glUniform1i(glGetUniformLocation(program, "pens"), UNIT_PENS);
-    glUniform1i(glGetUniformLocation(program, "spriteTiles"), UNIT_SPRITES);
-    glUniform1i(glGetUniformLocation(program, "textPens"), UNIT_TEXT);
+    FindUniforms(*shader,
+    {
+      "corners", "textile", "tilemap", "pens", "spriteTiles", "textPens", "screenSize", "xMap", "viewport", "invFade", "fadeColor",
+      "polyFade", "alphaPen", "spotLight"
+    });
+    shader->EnableShader();
+    glUniform1i(shader->uniformLocMap["corners"], UNIT_CORNERS);
+    glUniform1i(shader->uniformLocMap["textile"], UNIT_TEXTILE);
+    glUniform1i(shader->uniformLocMap["tilemap"], UNIT_TILEMAP);
+    glUniform1i(shader->uniformLocMap["pens"], UNIT_PENS);
+    glUniform1i(shader->uniformLocMap["spriteTiles"], UNIT_SPRITES);
+    glUniform1i(shader->uniformLocMap["textPens"], UNIT_TEXT);
+    shader->DisableShader();
   }
-  glUseProgram(0);
 
   if (!m_spriteMixShader.LoadShaders(s_imageVertexShader, s_spriteMixFragmentShader))
   {
     ErrorLog("Namco System 22 renderer: unable to compile the sprite mixer shaders.");
     return false;
   }
+  FindUniforms(m_spriteMixShader, { "spriteLayer", "polyDepth", "spriteClass" });
   m_spriteMixShader.EnableShader();
-  glUniform1i(m_spriteMixShader.GetUniformLocation("spriteLayer"), UNIT_SPRITE_LAYER);
-  glUniform1i(m_spriteMixShader.GetUniformLocation("polyDepth"), UNIT_POLY_DEPTH);
+  glUniform1i(m_spriteMixShader.uniformLocMap["spriteLayer"], UNIT_SPRITE_LAYER);
+  glUniform1i(m_spriteMixShader.uniformLocMap["polyDepth"], UNIT_POLY_DEPTH);
   m_spriteMixShader.DisableShader();
 
   if (!m_mixShader.LoadShaders(s_imageVertexShader, s_mixFragmentShader))
@@ -680,12 +543,18 @@ bool CNamcoSystem22Render::InitGPU()
     ErrorLog("Namco System 22 renderer: unable to compile the mixer shaders.");
     return false;
   }
+  FindUniforms(m_mixShader,
+  {
+    "polys", "textPens", "pens", "gamma", "spot", "viewport", "polyOrigin", "screenSize", "shadowEnabled", "shadow", "fade", "superPass",
+    "bgColor", "spotEnabled", "spotFactor", "spotPalBase", "spotLight", "textPalBase", "textAlphaFactor", "alphaCheck12", "alphaCheck13",
+    "alphaMask", "textInvFade", "textFadeColor"
+  });
   m_mixShader.EnableShader();
-  glUniform1i(m_mixShader.GetUniformLocation("polys"), UNIT_POLYS);
-  glUniform1i(m_mixShader.GetUniformLocation("textPens"), UNIT_TEXT);
-  glUniform1i(m_mixShader.GetUniformLocation("pens"), UNIT_PENS);
-  glUniform1i(m_mixShader.GetUniformLocation("gamma"), UNIT_GAMMA);
-  glUniform1i(m_mixShader.GetUniformLocation("spot"), UNIT_SPOT);
+  glUniform1i(m_mixShader.uniformLocMap["polys"], UNIT_POLYS);
+  glUniform1i(m_mixShader.uniformLocMap["textPens"], UNIT_TEXT);
+  glUniform1i(m_mixShader.uniformLocMap["pens"], UNIT_PENS);
+  glUniform1i(m_mixShader.uniformLocMap["gamma"], UNIT_GAMMA);
+  glUniform1i(m_mixShader.uniformLocMap["spot"], UNIT_SPOT);
   m_mixShader.DisableShader();
 
   // the vertices
@@ -694,13 +563,15 @@ bool CNamcoSystem22Render::InitGPU()
   glBindVertexArray(m_polyVAO);
   glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
   glEnableVertexAttribArray(0);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, x));
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, x));
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, u));
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, base));
   glEnableVertexAttribArray(2);
   glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, clip));
   glEnableVertexAttribArray(3);
   glVertexAttribIPointer(3, 4, GL_UNSIGNED_INT, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, data));
+  glEnableVertexAttribArray(4);
+  glVertexAttribIPointer(4, 2, GL_UNSIGNED_INT, sizeof(GPUVertex), (const void *) offsetof(GPUVertex, corners));
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 
@@ -708,6 +579,7 @@ bool CNamcoSystem22Render::InitGPU()
   m_textile = CreateIntegerTexture(GL_R8UI, 4096, 4096, GL_RED_INTEGER, GL_UNSIGNED_BYTE);
   m_tilemap = CreateIntegerTexture(GL_R32UI, 1024, 1024, GL_RED_INTEGER, GL_UNSIGNED_INT);
   m_textPens = CreateIntegerTexture(GL_R16UI, NamcoSystem22::SCREEN_WIDTH, NamcoSystem22::SCREEN_HEIGHT, GL_RED_INTEGER, GL_UNSIGNED_SHORT);
+  m_corners = CreateFloatTexture();
   CreateBufferTexture(&m_pensBuffer, &m_pens, GL_R32UI, 0x8000 * 4);
   CreateBufferTexture(&m_gammaBuffer, &m_gamma, GL_R8UI, 0x300);
   CreateBufferTexture(&m_spotBuffer, &m_spot, GL_R16UI, 0x400 * 2);
@@ -761,43 +633,43 @@ void CNamcoSystem22Render::SetMixUniforms(const GPUFrame &f, int superPass, floa
   int bg[3], textFade[3];
   rgb(f.bgColor, bg);
   rgb(f.fadeColor, textFade);
-  glUniform4f(s.GetUniformLocation("viewport"), x, y, float(m_xPixels), float(m_yPixels));
-  glUniform2f(s.GetUniformLocation("polyOrigin"), polyX, polyY);
-  glUniform2f(s.GetUniformLocation("screenSize"), float(NamcoSystem22::SCREEN_WIDTH), float(NamcoSystem22::SCREEN_HEIGHT));
-  glUniform1i(s.GetUniformLocation("shadowEnabled"), f.shadowEnabled ? 1 : 0);
-  glUniform3iv(s.GetUniformLocation("shadow"), 3, &f.shadow[0][0]);
-  glUniform3iv(s.GetUniformLocation("fade"), 1, f.fade);
-  glUniform1i(s.GetUniformLocation("superPass"), superPass);
-  glUniform3iv(s.GetUniformLocation("bgColor"), 1, bg);
-  glUniform1i(s.GetUniformLocation("spotEnabled"), f.spotEnabled ? 1 : 0);
-  glUniform1i(s.GetUniformLocation("spotFactor"), f.spotFactor);
-  glUniform1i(s.GetUniformLocation("spotPalBase"), f.spotPalBase);
-  glUniform1i(s.GetUniformLocation("spotLight"), f.super ? f.spotLight : -1);
-  glUniform1i(s.GetUniformLocation("textPalBase"), f.textPalBase);
-  glUniform1i(s.GetUniformLocation("textAlphaFactor"), f.textAlphaFactor);
-  glUniform1i(s.GetUniformLocation("alphaCheck12"), f.alphaCheck12);
-  glUniform1i(s.GetUniformLocation("alphaCheck13"), f.alphaCheck13);
-  glUniform1i(s.GetUniformLocation("alphaMask"), f.alphaMask);
-  glUniform1i(s.GetUniformLocation("textInvFade"), f.textInvFade);
-  glUniform3iv(s.GetUniformLocation("textFadeColor"), 1, textFade);
+  glUniform4f(s.uniformLocMap["viewport"], x, y, float(m_xPixels), float(m_yPixels));
+  glUniform2f(s.uniformLocMap["polyOrigin"], polyX, polyY);
+  glUniform2f(s.uniformLocMap["screenSize"], float(NamcoSystem22::SCREEN_WIDTH), float(NamcoSystem22::SCREEN_HEIGHT));
+  glUniform1i(s.uniformLocMap["shadowEnabled"], f.shadowEnabled ? 1 : 0);
+  glUniform3iv(s.uniformLocMap["shadow"], 3, &f.shadow[0][0]);
+  glUniform3iv(s.uniformLocMap["fade"], 1, f.fade);
+  glUniform1i(s.uniformLocMap["superPass"], superPass);
+  glUniform3iv(s.uniformLocMap["bgColor"], 1, bg);
+  glUniform1i(s.uniformLocMap["spotEnabled"], f.spotEnabled ? 1 : 0);
+  glUniform1i(s.uniformLocMap["spotFactor"], f.spotFactor);
+  glUniform1i(s.uniformLocMap["spotPalBase"], f.spotPalBase);
+  glUniform1i(s.uniformLocMap["spotLight"], f.super ? f.spotLight : -1);
+  glUniform1i(s.uniformLocMap["textPalBase"], f.textPalBase);
+  glUniform1i(s.uniformLocMap["textAlphaFactor"], f.textAlphaFactor);
+  glUniform1i(s.uniformLocMap["alphaCheck12"], f.alphaCheck12);
+  glUniform1i(s.uniformLocMap["alphaCheck13"], f.alphaCheck13);
+  glUniform1i(s.uniformLocMap["alphaMask"], f.alphaMask);
+  glUniform1i(s.uniformLocMap["textInvFade"], f.textInvFade);
+  glUniform3iv(s.uniformLocMap["textFadeColor"], 1, textFade);
 }
 
-// The polygon (or sprite layer) program's per frame uniforms (it's in use)
-void CNamcoSystem22Render::SetPolyUniforms(GLuint program, const GPUFrame &f)
+// The polygon (or sprite layer) shader's per frame uniforms (it's enabled)
+void CNamcoSystem22Render::SetPolyUniforms(GLSLShader &shader, const GPUFrame &f)
 {
   // (the 4:3 area is at m_xOffset - m_wideX in our frame buffers, m_wideW wide: 1, 0 without wide screen)
   const float x43 = float(int(m_xOffset) - m_wideX);
-  glUniform2f(glGetUniformLocation(program, "screenSize"), float(NamcoSystem22::SCREEN_WIDTH), float(NamcoSystem22::SCREEN_HEIGHT));
-  glUniform2f(glGetUniformLocation(program, "xMap"), float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
-  glUniform4f(glGetUniformLocation(program, "viewport"), x43, 0.0f, float(m_xPixels), float(m_yPixels));
+  glUniform2f(shader.uniformLocMap["screenSize"], float(NamcoSystem22::SCREEN_WIDTH), float(NamcoSystem22::SCREEN_HEIGHT));
+  glUniform2f(shader.uniformLocMap["xMap"], float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
+  glUniform4f(shader.uniformLocMap["viewport"], x43, 0.0f, float(m_xPixels), float(m_yPixels));
   if (f.super)
   {
-    glUniform1i(glGetUniformLocation(program, "invFade"), f.invFade);
-    glUniform3i(glGetUniformLocation(program, "fadeColor"), int(f.fadeColor >> 16 & 0xFF), int(f.fadeColor >> 8 & 0xFF), int(f.fadeColor & 0xFF));
-    glUniform3i(glGetUniformLocation(program, "polyFade"), int(f.polyFade >> 16 & 0xFF), int(f.polyFade >> 8 & 0xFF), int(f.polyFade & 0xFF));
-    glUniform1i(glGetUniformLocation(program, "alphaPen"), f.alphaPen);
+    glUniform1i(shader.uniformLocMap["invFade"], f.invFade);
+    glUniform3i(shader.uniformLocMap["fadeColor"], int(f.fadeColor >> 16 & 0xFF), int(f.fadeColor >> 8 & 0xFF), int(f.fadeColor & 0xFF));
+    glUniform3i(shader.uniformLocMap["polyFade"], int(f.polyFade >> 16 & 0xFF), int(f.polyFade >> 8 & 0xFF), int(f.polyFade & 0xFF));
+    glUniform1i(shader.uniformLocMap["alphaPen"], f.alphaPen);
   }
-  glUniform1i(glGetUniformLocation(program, "spotLight"), f.super ? f.spotLight : -1);
+  glUniform1i(shader.uniformLocMap["spotLight"], f.super ? f.spotLight : -1);
 }
 
 void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
@@ -897,6 +769,15 @@ void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
     glBindVertexArray(m_polyVAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
     glBufferData(GL_ARRAY_BUFFER, f.vertices.size() * sizeof(GPUVertex), f.vertices.data(), GL_STREAM_DRAW);
+
+    // the corners, in whole rows
+    const size_t rowSize = 1024 * 4;
+    const size_t rows = (f.corners.size() + rowSize - 1) / rowSize;
+    m_cornerRows.assign(f.corners.begin(), f.corners.end());
+    m_cornerRows.resize(rows * rowSize);
+    glActiveTexture(GL_TEXTURE0 + UNIT_CORNERS);
+    glBindTexture(GL_TEXTURE_2D, m_corners);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1024, GLsizei(rows), 0, GL_RGBA, GL_FLOAT, m_cornerRows.data());
   }
   const bool sprites = f.super && spriteStart < f.vertices.size();
   if (sprites)
@@ -905,18 +786,18 @@ void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
     glBindFramebuffer(GL_FRAMEBUFFER, m_spriteFBO);
     const GLuint none[4] = { 0, 0, 0, 0 };
     glClearBufferuiv(GL_COLOR, 0, none);
-    glUseProgram(m_spriteProgram);
-    SetPolyUniforms(m_spriteProgram, f);
-    glDrawArrays(GL_LINES_ADJACENCY, GLint(spriteStart), GLsizei(f.vertices.size() - spriteStart));
-    glUseProgram(0);
+    m_spriteShader.EnableShader();
+    SetPolyUniforms(m_spriteShader, f);
+    glDrawArrays(GL_TRIANGLES, GLint(spriteStart), GLsizei(f.vertices.size() - spriteStart));
+    m_spriteShader.DisableShader();
   }
   auto drawPolygons = [&](size_t first, size_t end)
   {
     glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO);
     if (first >= end)
       return;
-    glUseProgram(m_polyProgram);
-    SetPolyUniforms(m_polyProgram, f);
+    m_polyShader.EnableShader();
+    SetPolyUniforms(m_polyShader, f);
     if (f.super)
     {
       // alpha: the colour weighed by the second output; the frame buffer's
@@ -928,10 +809,10 @@ void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
       glDepthFunc(GL_ALWAYS);
       glDepthMask(GL_TRUE);
     }
-    glDrawArrays(GL_LINES_ADJACENCY, GLint(first), GLsizei(end - first));
+    glDrawArrays(GL_TRIANGLES, GLint(first), GLsizei(end - first));
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
-    glUseProgram(0);
+    m_polyShader.DisableShader();
   };
   // the sprite layer's pixels (of one priority class, or all: -1) mixed into
   // the polygons' colour where nearer than the polygons
@@ -946,7 +827,7 @@ void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
     glBlendEquation(GL_FUNC_ADD);
     glBlendFuncSeparate(GL_SRC1_ALPHA, GL_ONE_MINUS_SRC1_ALPHA, GL_ONE, GL_ZERO);
     m_spriteMixShader.EnableShader();
-    glUniform1i(m_spriteMixShader.GetUniformLocation("spriteClass"), spriteClass);
+    glUniform1i(m_spriteMixShader.uniformLocMap["spriteClass"], spriteClass);
     glBindVertexArray(m_imageVAO);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindVertexArray(m_polyVAO);
@@ -990,7 +871,7 @@ void CNamcoSystem22Render::DrawGPUFrame(const GPUFrame &f)
   glBindVertexArray(0);
   m_mixShader.DisableShader();
 
-  for (int unit = UNIT_TEXTILE; unit <= UNIT_POLY_DEPTH; unit++)
+  for (int unit = UNIT_TEXTILE; unit <= UNIT_CORNERS; unit++)
   {
     glActiveTexture(GL_TEXTURE0 + unit);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -1010,7 +891,7 @@ void CNamcoSystem22Render::DrawSoftwareImage(const VideoFrame &frame)
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, frame.softwareImage.data());
   m_imageShader.EnableShader();
-  glUniform1i(m_imageShader.GetUniformLocation("tex"), 0);
+  glUniform1i(m_imageShader.uniformLocMap["tex"], 0);
   glBindVertexArray(m_imageVAO);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glBindVertexArray(0);
@@ -1040,13 +921,13 @@ void CNamcoSystem22Render::DrawFrame(const VideoFrame &frame)
   glClear(GL_COLOR_BUFFER_BIT);
 
   // the area drawn: with wide screen (the GPU renderer) the whole width
-  const bool wide = m_wideScreen && frame.valid && frame.gpu && m_polyProgram;
+  const bool wide = m_wideScreen && frame.valid && frame.gpu && m_gpuReady;
   m_wideX = wide ? 0 : int(m_xOffset);
   m_wideW = wide ? int(m_totalXPixels) : int(m_xPixels);
 
   if (frame.valid)
   {
-    if (frame.gpu && m_polyProgram)
+    if (frame.gpu && m_gpuReady)
       DrawGPUFrame(*frame.gpu);
     else
       DrawSoftwareImage(frame);
@@ -1092,6 +973,7 @@ Result CNamcoSystem22Render::Init(unsigned xOffset, unsigned yOffset, unsigned x
     ErrorLog("Namco System 22 renderer: unable to compile the image shaders.");
     return Result::FAIL;
   }
+  FindUniforms(m_imageShader, { "tex" });
   glGenTextures(1, &m_softwareTexture);
   glBindTexture(GL_TEXTURE_2D, m_softwareTexture);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, NamcoSystem22::SCREEN_WIDTH, NamcoSystem22::SCREEN_HEIGHT, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
@@ -1101,20 +983,14 @@ Result CNamcoSystem22Render::Init(unsigned xOffset, unsigned yOffset, unsigned x
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glBindTexture(GL_TEXTURE_2D, 0);
 
-  if (!InitGPU())
-  {
-    // (the software renderer still works)
-    if (m_polyProgram)
-      glDeleteProgram(m_polyProgram);
-    m_polyProgram = 0;
-  }
+  m_gpuReady = InitGPU();   // (if not, the software renderer still works)
   m_ready = true;
   return Result::OKAY;
 }
 
 CNamcoSystem22Render::~CNamcoSystem22Render()
 {
-  GLuint textures[] = { m_softwareTexture, m_polyColor, m_polyDepth, m_spriteLayer, m_textile, m_tilemap, m_pens, m_gamma, m_textPens, m_spriteTiles, m_spot };
+  GLuint textures[] = { m_softwareTexture, m_polyColor, m_polyDepth, m_spriteLayer, m_corners, m_textile, m_tilemap, m_pens, m_gamma, m_textPens, m_spriteTiles, m_spot };
   for (GLuint t : textures)
     if (t)
       glDeleteTextures(1, &t);
@@ -1126,10 +1002,6 @@ CNamcoSystem22Render::~CNamcoSystem22Render()
   for (GLuint fbo : fbos)
     if (fbo)
       glDeleteFramebuffers(1, &fbo);
-  if (m_polyProgram)
-    glDeleteProgram(m_polyProgram);
-  if (m_spriteProgram)
-    glDeleteProgram(m_spriteProgram);
   if (m_polyVAO)
     glDeleteVertexArrays(1, &m_polyVAO);
   if (m_imageVAO)

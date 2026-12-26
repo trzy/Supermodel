@@ -44,16 +44,19 @@ namespace NamcoSystem22
   // each, in the order drawn (back to front)
   struct GPUVertex
   {
-    float x, y, w;          // native screen position (y down) times w, and w (= z)
-    float u, v, bri;        // texture coordinates and brightness (+ 0.5, as MAME's)
+    float x, y;             // native screen position (y down)
+    float base[3];          // u, v and brightness at the polygon's first corner
     float clip[4];          // the viewport: x1, y1, x2, y2 (native, inclusive)
-    uint32_t data[4];       // the quad's colour set up (see CPolygons::QuadState)
+    uint32_t data[4];       // the polygon's colour set up (see CPolygons::QuadState)
+    uint32_t corners[2];    // its first corner in GPUFrame::corners, and how many
   };
 
   // A frame for the GPU renderer
   struct GPUFrame
   {
-    std::vector<GPUVertex> vertices;
+    std::vector<GPUVertex> vertices;        // triangles that cover the polygons
+    std::vector<float> corners;             // the polygons' corners, 8 each: x, y, 0, 0, 1/z, and u, v and
+                                            // brightness less the first corner's, over z
     uint32_t bgColor = 0;                   // 0xRRGGBB
     std::vector<uint16_t> textPens;         // 640 x 480: the text layer's pen, 0xFFFF where transparent
     const uint32_t *pens = nullptr;         // 0x8000: 0xRRGGBB (the palette)

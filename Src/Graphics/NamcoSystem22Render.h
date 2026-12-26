@@ -27,9 +27,9 @@
  * buffer of its own, over the background colour, with the render device's
  * texturing, fog and shading in the fragment shader; then the text layer
  * (drawn by CVideo at the native resolution) and the mixer (shadow pens, fade,
- * gamma) in a second pass. The quads are drawn as the Model 2 renderer's
- * (Model1Render.cpp): whole, with the 4 corners interpolated (the Model 3
- * renderer's quads), clipped by the GPU at the near plane.
+ * gamma) in a second pass. The polygons are drawn as System 23's
+ * (NamcoSystem23Render.cpp): the shader interpolates along each scan line,
+ * between the polygon's left and right edges.
  *
  * Super System 22: the frame buffer starts as the background with the text
  * layer mixed under everything (a pass of the mixer shader); the polygons
@@ -101,7 +101,7 @@ private:
   bool InitGPU();
   void DrawGPUFrame(const NamcoSystem22::GPUFrame &frame);
   void DrawSoftwareImage(const VideoFrame &frame);
-  void SetPolyUniforms(GLuint program, const NamcoSystem22::GPUFrame &frame);
+  void SetPolyUniforms(GLSLShader &shader, const NamcoSystem22::GPUFrame &frame);
 
   unsigned m_xOffset = 0, m_yOffset = 0, m_xPixels = 0, m_yPixels = 0;
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
@@ -119,14 +119,18 @@ private:
   GLSLShader m_imageShader;
   GLuint     m_softwareTexture = 0;
 
-  // The polygons: the quad program (vertex, geometry, fragment shaders), its
-  // vertices, and the frame buffer they are drawn in
-  GLuint m_polyProgram = 0;
+  // The polygons: the shader, its vertices and the texture of their corners, and
+  // the frame buffer they are drawn in
+  bool m_gpuReady = false;
+  GLSLShader m_polyShader;
+  GLuint m_corners = 0;
+  std::vector<float> m_cornerRows;
   GLuint m_polyVAO = 0, m_polyVBO = 0;
   GLuint m_polyFBO = 0, m_polyColor = 0, m_polyDepth = 0;
-  // Super 22's sprite layer: the program (the polygon shaders writing the
-  // layer), its frame buffer, and the pass mixing it into the polygons'
-  GLuint m_spriteProgram = 0, m_spriteFBO = 0, m_spriteLayer = 0, m_spriteMixFBO = 0;
+  // Super 22's sprite layer: the shader (the polygons', writing the layer), its
+  // frame buffer, and the pass mixing it into the polygons'
+  GLSLShader m_spriteShader;
+  GLuint m_spriteFBO = 0, m_spriteLayer = 0, m_spriteMixFBO = 0;
   GLSLShader m_spriteMixShader;
   // The mixer pass (and Super 22's text layer under the scene)
   GLSLShader m_mixShader;
@@ -136,7 +140,7 @@ private:
   // the text layer's pens (640 x 480); Super 22's sprite tiles (4096 x 4096
   // bytes) and spot RAM (a buffer texture)
   enum { UNIT_TEXTILE = 2, UNIT_TILEMAP = 3, UNIT_PENS = 4, UNIT_GAMMA = 5, UNIT_TEXT = 6, UNIT_POLYS = 7, UNIT_SPRITES = 8, UNIT_SPOT = 9,
-         UNIT_SPRITE_LAYER = 10, UNIT_POLY_DEPTH = 11 };
+         UNIT_SPRITE_LAYER = 10, UNIT_POLY_DEPTH = 11, UNIT_CORNERS = 12 };
   GLuint m_textile = 0, m_tilemap = 0, m_pens = 0, m_pensBuffer = 0, m_gamma = 0, m_gammaBuffer = 0, m_textPens = 0;
   GLuint m_spriteTiles = 0, m_spot = 0, m_spotBuffer = 0;
   const uint8_t  *m_textileSource = nullptr;   // (uploaded once: the ROMs don't change)

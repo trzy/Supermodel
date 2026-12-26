@@ -29,8 +29,7 @@
  *
  * Ported to Supermodel from MAME (src/mame/namco/namcos22_v.cpp: the slave
  * DSP simulation and the System 22 renderer; src/devices/video/poly.h: the
- * polygon scan conversion, whose pixel coverage and parameter stepping this
- * follows).
+ * polygon scan conversion, whose pixel coverage this follows).
  *
  * The slave DSP's real job (it gets the master's display list through a
  * FIFO, lights the polygons and sends them to the render device) isn't
@@ -148,94 +147,72 @@ namespace NamcoSystem22
 
     struct RVertex { double x, y; double p[4]; };   // p: 1/z, u/z, v/z, bri/z
 
-    // MAME's poly_manager::render_polygon: the spans of a convex polygon,
-    // each pixel sampled at its centre. span(y, startx, stopx, param, dpdx)
+    /*
+     * The spans of a polygon, each pixel sampled at its centre: on each scan line,
+     * the values where it crosses the left and right edges (linear along each
+     * edge), then linear between them, as System 23 (see DrawPolygon in
+     * NamcoSystem23Poly.cpp). A quad bent in space can cross itself on the screen;
+     * it's filled from the leftmost edge to the rightmost.
+     * span(y, startx, stopx, param, dpdx)
+     */
     template <typename Span>
     void ScanConvert(const RVertex *v, int n, int clipLeft, int clipRight, int clipTop, int clipBottom, Span &&span)
     {
-      int minv = 0, maxv = 0;
+      double top = v[0].y;
+      double bottom = v[0].y;
       for (int i = 1; i < n; i++)
       {
-        if (v[i].y < v[minv].y)
-          minv = i;
-        else if (v[i].y > v[maxv].y)
-          maxv = i;
+        top = std::min(top, v[i].y);
+        bottom = std::max(bottom, v[i].y);
       }
-      const int miny = RoundCoordinate(v[minv].y);
-      const int maxy = RoundCoordinate(v[maxv].y);
-      const int minyclip = std::max(miny, clipTop);
-      const int maxyclip = std::min(maxy, clipBottom + 1);
-      if (maxyclip - minyclip <= 0)
-        return;
 
-      struct Edge { const RVertex *v1, *v2; double dxdy; double dpdy[4]; };
-      Edge fedges[6], bedges[6];
-      int nf = 0, nb = 0;
-      auto makeEdge = [](Edge &e, const RVertex *a, const RVertex *b) -> bool
+      const int yStart = std::max(RoundCoordinate(top), clipTop);
+      const int yEnd = std::min(RoundCoordinate(bottom), clipBottom + 1);
+      for (int y = yStart; y < yEnd; y++)
       {
-        e.v1 = a;
-        e.v2 = b;
-        if (a->y == b->y)
-          return false;
-        const double ooy = 1.0 / (b->y - a->y);
-        e.dxdy = (b->x - a->x) * ooy;
-        for (int p = 0; p < 4; p++)
-          e.dpdy[p] = (b->p[p] - a->p[p]) * ooy;
-        return true;
-      };
-      for (int c = minv; c != maxv; c = c == n - 1 ? 0 : c + 1)
-        if (makeEdge(fedges[nf], &v[c], &v[c == n - 1 ? 0 : c + 1]))
-          nf++;
-      for (int c = minv; c != maxv; c = c == 0 ? n - 1 : c - 1)
-        if (makeEdge(bedges[nb], &v[c], &v[c == 0 ? n - 1 : c - 1]))
-          nb++;
-      if (nf == 0 || nb == 0)
-        return;
-      const Edge *ledge, *redge;
-      if ((fedges[0].v1 == bedges[0].v1 && fedges[0].dxdy < bedges[0].dxdy) ||
-          (fedges[0].v1 != bedges[0].v1 && fedges[0].v1->x < bedges[0].v1->x))
-      {
-        ledge = fedges;
-        redge = bedges;
-      }
-      else
-      {
-        ledge = bedges;
-        redge = fedges;
-      }
-      const Edge *lend = ledge == fedges ? fedges + nf : bedges + nb;
-      const Edge *rend = redge == fedges ? fedges + nf : bedges + nb;
+        const double centre = double(y) + 0.5;
+        double left = 1e30;
+        double right = -1e30;
+        double leftParam[4] = {};
+        double rightParam[4] = {};
+        for (int i = 0; i < n; i++)
+        {
+          const RVertex &a = v[i];
+          const RVertex &b = v[i == n - 1 ? 0 : i + 1];
+          if ((a.y <= centre) == (b.y <= centre))
+            continue;
 
-      for (int y = minyclip; y < maxyclip; y++)
-      {
-        const double fully = double(y) + 0.5;
-        while (fully > ledge->v2->y && fully < v[maxv].y && ledge + 1 < lend)
-          ++ledge;
-        while (fully > redge->v2->y && fully < v[maxv].y && redge + 1 < rend)
-          ++redge;
-        const double startx = ledge->v1->x + (fully - ledge->v1->y) * ledge->dxdy;
-        const double stopx = redge->v1->x + (fully - redge->v1->y) * redge->dxdy;
-        int istartx = RoundCoordinate(startx);
-        int istopx = RoundCoordinate(stopx);
-        if (istartx > istopx)
-          std::swap(istartx, istopx);
-        istartx = std::max(istartx, clipLeft);
-        istopx = std::min(istopx, clipRight + 1);
-        if (istartx >= istopx)
+          const double t = (centre - a.y) / (b.y - a.y);
+          const double x = a.x + t * (b.x - a.x);
+          if (x < left)
+          {
+            left = x;
+            for (int p = 0; p < 4; p++)
+              leftParam[p] = a.p[p] + t * (b.p[p] - a.p[p]);
+          }
+          if (x > right)
+          {
+            right = x;
+            for (int p = 0; p < 4; p++)
+              rightParam[p] = a.p[p] + t * (b.p[p] - a.p[p]);
+          }
+        }
+        if (!(right > left))
           continue;
 
-        const double ldy = fully - ledge->v1->y;
-        const double rdy = fully - redge->v1->y;
-        const double oox = 1.0 / (stopx - startx);
-        double param[4], dpdx[4];
+        const int startx = std::max(RoundCoordinate(left), clipLeft);
+        const int stopx = std::min(RoundCoordinate(right), clipRight + 1);
+        if (startx >= stopx)
+          continue;
+
+        double param[4];
+        double dpdx[4];
         for (int p = 0; p < 4; p++)
         {
-          const double lparam = ledge->v1->p[p] + ldy * ledge->dpdy[p];
-          const double rparam = redge->v1->p[p] + rdy * redge->dpdy[p];
-          dpdx[p] = (rparam - lparam) * oox;
-          param[p] = lparam + (double(istartx) + 0.5 - startx) * dpdx[p];
+          dpdx[p] = (rightParam[p] - leftParam[p]) / (right - left);
+          param[p] = leftParam[p] + (double(startx) + 0.5 - left) * dpdx[p];
         }
-        span(y, istartx, istopx, param, dpdx);
+        span(y, startx, stopx, param, dpdx);
       }
     }
   }
@@ -314,7 +291,7 @@ namespace NamcoSystem22
     src += 4;
     for (int i = 0; i < 4; i++)
     {
-      Vertex &p = q.v[i];
+      Vertex p;
       if (m_mem.super)
       {
         p.u = src[0] >> 4;
@@ -341,9 +318,25 @@ namespace NamcoSystem22
       p.x = float(int16_t(src[2]));
       p.y = float(-int16_t(src[3]));
       p.bri = src[4] >> 8;
+      if (i == 0)
+      {
+        q.base[0] = float(p.u) + 0.5f;
+        q.base[1] = float(p.v) + 0.5f;
+        q.base[2] = float(p.bri) + 0.5f;
+      }
+
+      // (on the screen already, and z is 1/z)
+      const float ooz = p.z != 0.0f ? p.z : 1.0e-20f;
+      ScreenCorner &corner = q.corner[i];
+      corner.x = 320.0f + p.x;
+      corner.y = 240.0f - p.y;
+      corner.p[0] = ooz;
+      corner.p[1] = (float(p.u) + 0.5f - q.base[0]) * ooz;
+      corner.p[2] = (float(p.v) + 0.5f - q.base[1]) * ooz;
+      corner.p[3] = (float(p.bri) + 0.5f - q.base[2]) * ooz;
       src += 6;
     }
-    q.direct = true;
+    q.corners = 4;
     q.vx = 0;
     q.vy = 0;
     q.vu = -240;
@@ -392,17 +385,12 @@ namespace NamcoSystem22
   }
 
   /*
-   * The nearest and farthest depth of the part of a polygon that is in the
-   * viewport's window, which is what the render chips sort by. v: the corners in
-   * view space. False if none of it is in the window.
+   * Clips a quad (v: in view space) to the viewport's window, corner by corner
+   * against one plane at a time, as System 23. The render chips sort by what's
+   * left and draw it. Returns the number of corners, 0 if there's nothing.
    */
-  bool CPolygons::VisibleDepths(const Vertex (&v)[4], int wideExtension, float &nearZ, float &farZ) const
+  int CPolygons::ClipToWindow(const Vertex (&v)[4], int wideExtension, ClippedCorner *out) const
   {
-    struct Point
-    {
-      double x, y, z;
-    };
-
     // The window's distances from the point the viewport looks at. Its sides on
     // the screen's own edges can go further out, for wide screen
     double left = -m_cameraVL;
@@ -424,50 +412,51 @@ namespace NamcoSystem22
       { 0.0, zoom, double(-m_cameraVD), 0.0 }
     };
 
-    // Each plane adds one corner at the most
-    Point points[2][4 + 5];
+    ClippedCorner buffer[2][MAX_CORNERS + 1];
     int count = 4;
     for (int i = 0; i < 4; i++)
-      points[0][i] = { v[i].x, v[i].y, v[i].z };
+      buffer[0][i] = { v[i].x, v[i].y, v[i].z, double(v[i].u & 0xFFF) + 0.5, double(v[i].v & 0xFFF) + 0.5, double(v[i].bri) + 0.5 };
 
     int current = 0;
     for (const auto &plane : planes)
     {
-      const Point *in = points[current];
-      Point *out = points[current ^ 1];
-      auto distance = [&plane](const Point &p) { return plane[0] * p.x + plane[1] * p.y + plane[2] * p.z - plane[3]; };
+      const ClippedCorner *from = buffer[current];
+      ClippedCorner *to = buffer[current ^ 1];
+      auto distance = [&plane](const ClippedCorner &c) { return plane[0] * c.x + plane[1] * c.y + plane[2] * c.z - plane[3]; };
 
       int kept = 0;
-      for (int i = 0; i < count; i++)
+      for (int i = 0; i < count && kept < MAX_CORNERS; i++)
       {
-        const Point &a = in[i];
-        const Point &b = in[(i + 1) % count];
+        const ClippedCorner &a = from[i];
+        const ClippedCorner &b = from[(i + 1) % count];
         const double da = distance(a);
         const double db = distance(b);
 
         if (da >= 0.0)
-          out[kept++] = a;
+          to[kept++] = a;
         if ((da >= 0.0) != (db >= 0.0))
         {
           const double t = da / (da - db);
-          out[kept++] = { a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a.z + t * (b.z - a.z) };
+          to[kept++] =
+          {
+            a.x + t * (b.x - a.x),
+            a.y + t * (b.y - a.y),
+            a.z + t * (b.z - a.z),
+            a.u + t * (b.u - a.u),
+            a.v + t * (b.v - a.v),
+            a.bri + t * (b.bri - a.bri)
+          };
         }
       }
 
-      count = kept;
+      count = std::min<int>(kept, MAX_CORNERS);
       current ^= 1;
-      if (count == 0)
-        return false;
+      if (count < 3)
+        return 0;
     }
 
-    nearZ = float(points[current][0].z);
-    farZ = nearZ;
-    for (int i = 1; i < count; i++)
-    {
-      nearZ = std::min(nearZ, float(points[current][i].z));
-      farZ = std::max(farZ, float(points[current][i].z));
-    }
-    return true;
+    std::copy(buffer[current], buffer[current] + count, out);
+    return count;
   }
 
   void CPolygons::BlitSingleQuad(uint32_t color, uint32_t addr, float m[4][4], int polyshift, int flags, int packetFormat)
@@ -506,75 +495,7 @@ namespace NamcoSystem22
         return;
     }
 
-    /*
-     * The depth to sort by, as on System 23 (see SortDepth in
-     * NamcoSystem23Poly.cpp): the nearest or farthest of what is in the window, or
-     * the middle as the screen sees it, whose 1/z is halfway between theirs.
-     * MAME takes the corners before the window cuts them, and the plain average.
-     *
-     * Checked with captures from boards, by the pixels where the two differ. In
-     * attract, frames that this fits better and worse: Time Crisis 329 and 8,
-     * Ridge Racer 45 and 2, Ridge Racer 2 83 and 1, Rave Racer 72 and 5. Some of
-     * what it puts right: the foot of Ridge Racer's orange booth, which sand
-     * covered; the rock under Ridge Racer 2's bridge; Time Crisis's tower, whose
-     * near corner hides a fireball. With the window but the average, the fireball
-     * covers the corner. (The board's 3D is 3 frames behind its sprites, which
-     * isn't emulated: another fireball there passes the corner that much later.)
-     *
-     * Bit 4 of the viewport's priority word halves the depth, but not the shifts
-     * below, and makes the middle the plain average. The slave DSP passes it on to
-     * the render chips as bit 6 of the viewport packet's word 5 (see StateSet in
-     * NamcoSystem23Poly.cpp). Only Air Combat 22 sets it: in its attract, as the
-     * plane takes off, the airfield's dark ground (middle 46285, shift 1000) lies
-     * over the pale floor of the base (farthest 9008, shift 20000), as in the
-     * footage on its laserdisc. With the whole depth the floor covers the ground.
-     * The average is from Rapid River, on System 22.5; it looks the same here.
-     */
-    float nearZ;
-    float farZ;
-    if (!VisibleDepths(v, 0, nearZ, farZ))
-    {
-      // wide screen shows more than the board's window: what is only there sorts by that
-      if (m_wideExtension <= 0 || !VisibleDepths(v, m_wideExtension, nearZ, farZ))
-        return;
-    }
-
-    const bool halfDepth = BIT(unsigned(m_absolutePriority), 4);
-    float depth;
-    switch (flags & 0x300)
-    {
-    case 0x000: depth = nearZ; break;
-    case 0x100: depth = farZ; break;
-    default:    depth = halfDepth ? (nearZ + farZ) / 2.0f : 2.0f * nearZ * farZ / (nearZ + farZ); break;
-    }
-    if (halfDepth)
-      depth /= 2.0f;
-
-    int zsort = int(std::min(depth, float(0x1FFFFF)) + 0.5f);
-    int absolutePriority = m_absolutePriority & 7;
-
-    // the shifts: bit 21 = a fixed z; else bits 18-20 add to the priority, 0-17 to z
-    if (polyshift & 0x200000)
-      zsort = polyshift & 0x1FFFFF;
-    else
-    {
-      zsort += Signed18(polyshift);
-      absolutePriority += (polyshift & 0x1C0000) >> 18;
-    }
-    if (m_objectShift & 0x200000)
-      zsort = m_objectShift & 0x1FFFFF;
-    else
-    {
-      zsort += Signed18(m_objectShift);
-      absolutePriority += (m_objectShift & 0x1C0000) >> 18;
-    }
-    zsort = std::clamp(zsort, 0, 0x1FFFFF);
-    absolutePriority &= 7;
-    zsort |= absolutePriority << 21;
-
-    zmax = std::clamp(zmax, 0.0f, float(0x1FFFFF));
-    const int czValue = int(zmax + 0.5f);   // (not from zsort)
-
+    // the texture coordinates
     for (int i = 0; i < 4; i++)
     {
       v[i].u = m_mem.pointRead(0 + i * 2 + addr);
@@ -617,6 +538,86 @@ namespace NamcoSystem22
         v[i].bri = color >> 16 & 0xFF;
     }
 
+    /*
+     * The depth to sort by, as on System 23 (see SortDepth in
+     * NamcoSystem23Poly.cpp): the nearest or farthest of what is in the window, or
+     * the middle as the screen sees it, whose 1/z is halfway between theirs.
+     * MAME takes the corners before the window cuts them, and the plain average.
+     *
+     * Checked with captures from boards, by the pixels where the two differ. In
+     * attract, frames that this fits better and worse: Time Crisis 329 and 8,
+     * Ridge Racer 45 and 2, Ridge Racer 2 83 and 1, Rave Racer 72 and 5. Some of
+     * what it puts right: the foot of Ridge Racer's orange booth, which sand
+     * covered; the rock under Ridge Racer 2's bridge; Time Crisis's tower, whose
+     * near corner hides a fireball. With the window but the average, the fireball
+     * covers the corner. (The board's 3D is 3 frames behind its sprites, which
+     * isn't emulated: another fireball there passes the corner that much later.)
+     *
+     * Bit 4 of the viewport's priority word halves the depth, but not the shifts
+     * below, and makes the middle the plain average. The slave DSP passes it on to
+     * the render chips as bit 6 of the viewport packet's word 5 (see StateSet in
+     * NamcoSystem23Poly.cpp). Only Air Combat 22 sets it: in its attract, as the
+     * plane takes off, the airfield's dark ground (middle 46285, shift 1000) lies
+     * over the pale floor of the base (farthest 9008, shift 20000), as in the
+     * footage on its laserdisc. With the whole depth the floor covers the ground.
+     * The average is from Rapid River, on System 22.5; it looks the same here.
+     */
+    ClippedCorner visible[MAX_CORNERS];
+    int corners = ClipToWindow(v, 0, visible);
+    const bool inWindow = corners != 0;
+    if (!inWindow && m_wideExtension > 0)
+      corners = ClipToWindow(v, m_wideExtension, visible);   // only there with wide screen: it sorts by that
+    if (corners == 0)
+      return;
+
+    float nearZ = float(visible[0].z);
+    float farZ = nearZ;
+    for (int i = 1; i < corners; i++)
+    {
+      nearZ = std::min(nearZ, float(visible[i].z));
+      farZ = std::max(farZ, float(visible[i].z));
+    }
+
+    // wide screen draws more of it, but it sorts by the board's window
+    if (inWindow && m_wideExtension > 0)
+      corners = ClipToWindow(v, m_wideExtension, visible);
+
+    const bool halfDepth = BIT(unsigned(m_absolutePriority), 4);
+    float depth;
+    switch (flags & 0x300)
+    {
+    case 0x000: depth = nearZ; break;
+    case 0x100: depth = farZ; break;
+    default:    depth = halfDepth ? (nearZ + farZ) / 2.0f : 2.0f * nearZ * farZ / (nearZ + farZ); break;
+    }
+    if (halfDepth)
+      depth /= 2.0f;
+
+    int zsort = int(std::min(depth, float(0x1FFFFF)) + 0.5f);
+    int absolutePriority = m_absolutePriority & 7;
+
+    // the shifts: bit 21 = a fixed z; else bits 18-20 add to the priority, 0-17 to z
+    if (polyshift & 0x200000)
+      zsort = polyshift & 0x1FFFFF;
+    else
+    {
+      zsort += Signed18(polyshift);
+      absolutePriority += (polyshift & 0x1C0000) >> 18;
+    }
+    if (m_objectShift & 0x200000)
+      zsort = m_objectShift & 0x1FFFFF;
+    else
+    {
+      zsort += Signed18(m_objectShift);
+      absolutePriority += (m_objectShift & 0x1C0000) >> 18;
+    }
+    zsort = std::clamp(zsort, 0, 0x1FFFFF);
+    absolutePriority &= 7;
+    zsort |= absolutePriority << 21;
+
+    zmax = std::clamp(zmax, 0.0f, float(0x1FFFFF));
+    const int czValue = int(zmax + 0.5f);   // (not from zsort)
+
     Quad q = {};
     q.sprite = -1;
     q.zsort = uint32_t(zsort);
@@ -628,17 +629,22 @@ namespace NamcoSystem22
     q.czType = flags >> 10 & 3;
     q.czAdjust = m_czAdjust;
     q.objectFlags = m_objectFlags;
-    for (int i = 0; i < 4; i++)
+    q.corners = corners;
+    q.base[0] = float(v[0].u & 0xFFF) + 0.5f;
+    q.base[1] = float(v[0].v & 0xFFF) + 0.5f;
+    q.base[2] = float(v[0].bri) + 0.5f;
+    for (int i = 0; i < corners; i++)
     {
-      Vertex &p = q.v[i];
-      p.x = v[i].x * m_cameraZoom;
-      p.y = v[i].y * m_cameraZoom;
-      p.z = v[i].z;
-      p.u = v[i].u & 0xFFF;
-      p.v = v[i].v & 0xFFF;
-      p.bri = v[i].bri;
+      const ClippedCorner &from = visible[i];
+      const double ooz = 1.0 / from.z;
+      ScreenCorner &corner = q.corner[i];
+      corner.x = float(320 + m_cameraVX + from.x * m_cameraZoom * ooz);
+      corner.y = float(240 + m_cameraVY - from.y * m_cameraZoom * ooz);
+      corner.p[0] = float(ooz);
+      corner.p[1] = float((from.u - q.base[0]) * ooz);
+      corner.p[2] = float((from.v - q.base[1]) * ooz);
+      corner.p[3] = float((from.bri - q.base[2]) * ooz);
     }
-    q.direct = false;
     q.vx = m_cameraVX;
     q.vy = m_cameraVY;
     q.vu = m_cameraVU;
@@ -945,73 +951,18 @@ namespace NamcoSystem22
   void CPolygons::DrawQuad(const Quad &q, uint32_t *image, uint8_t *pri, const SuperMixer *mix, const uint8_t *spotLight)
   {
     const QuadState st = GetQuadState(q, mix);
-    const int cx = st.cx, cy = st.cy;
     const int clipLeft = st.clipLeft, clipRight = st.clipRight, clipTop = st.clipTop, clipBottom = st.clipBottom;
     if (clipLeft > clipRight || clipTop > clipBottom)
       return;
 
-    RVertex clipv[6];
-    int numVerts = 0;
-    if (!q.direct)
+    RVertex corners[MAX_CORNERS];
+    for (int i = 0; i < q.corners; i++)
     {
-      // z clip (at z = 0.00001), then project
-      RVertex v[4];
-      for (int i = 0; i < 4; i++)
-      {
-        v[i].x = q.v[i].x;
-        v[i].y = q.v[i].y;
-        v[i].p[0] = q.v[i].z;
-        v[i].p[1] = q.v[i].u;
-        v[i].p[2] = q.v[i].v;
-        v[i].p[3] = q.v[i].bri;
-      }
-      const double clipval = 0.00001;
-      bool prevClipped = v[3].p[0] < clipval;
-      for (int i = 0; i < 4; i++)
-      {
-        const bool thisClipped = v[i].p[0] < clipval;
-        if (thisClipped != prevClipped)
-        {
-          const RVertex &v1 = v[i == 0 ? 3 : i - 1];
-          const RVertex &v2 = v[i];
-          const double frac = (clipval - v1.p[0]) / (v2.p[0] - v1.p[0]);
-          RVertex &o = clipv[numVerts++];
-          o.x = v1.x + frac * (v2.x - v1.x);
-          o.y = v1.y + frac * (v2.y - v1.y);
-          for (int p = 0; p < 4; p++)
-            o.p[p] = v1.p[p] + frac * (v2.p[p] - v1.p[p]);
-        }
-        if (!thisClipped)
-          clipv[numVerts++] = v[i];
-        prevClipped = thisClipped;
-      }
-      if (numVerts < 3)
-        return;
-      for (int i = 0; i < numVerts; i++)
-      {
-        const double ooz = 1.0 / clipv[i].p[0];
-        clipv[i].x = cx + clipv[i].x * ooz;
-        clipv[i].y = cy - clipv[i].y * ooz;
-        clipv[i].p[0] = ooz;
-        clipv[i].p[1] = (clipv[i].p[1] + 0.5) * ooz;
-        clipv[i].p[2] = (clipv[i].p[2] + 0.5) * ooz;
-        clipv[i].p[3] = (clipv[i].p[3] + 0.5) * ooz;
-      }
-    }
-    else
-    {
-      // direct: no clipping, z is 1/z
-      numVerts = 4;
-      for (int i = 0; i < 4; i++)
-      {
-        const double ooz = q.v[i].z;
-        clipv[i].x = cx + q.v[i].x;
-        clipv[i].y = cy - q.v[i].y;
-        clipv[i].p[0] = ooz;
-        clipv[i].p[1] = (q.v[i].u + 0.5) * ooz;
-        clipv[i].p[2] = (q.v[i].v + 0.5) * ooz;
-        clipv[i].p[3] = (q.v[i].bri + 0.5) * ooz;
-      }
+      const ScreenCorner &corner = q.corner[i];
+      corners[i].x = corner.x;
+      corners[i].y = corner.y;
+      for (int k = 0; k < 4; k++)
+        corners[i].p[k] = corner.p[k];
     }
 
     const uint32_t *pens = m_pens;
@@ -1032,7 +983,10 @@ namespace NamcoSystem22
     const uint32_t polyDepth = MixerDepth(q.zsort);
     if (!st.spotLight)
       spotLight = nullptr;
-    ScanConvert(clipv, numVerts, clipLeft, clipRight, clipTop, clipBottom,
+    const float uBase = q.base[0];
+    const float vBase = q.base[1];
+    const float briBase = q.base[2];
+    ScanConvert(corners, q.corners, clipLeft, clipRight, clipTop, clipBottom,
       [&](int y, int istartx, int istopx, const double *param, const double *dpdx)
     {
       // renderscanline_poly (Super 22: renderscanline_poly_ss22)
@@ -1045,8 +999,8 @@ namespace NamcoSystem22
         const float ooz = 1.0f / float(z);
         if (textureEnabled)
         {
-          const int tx = int(u * ooz) & 0xFFF;
-          const int ty = (int(vv * ooz) & 0xFFF) | bn;
+          const int tx = int(uBase + u * ooz) & 0xFFF;
+          const int ty = (int(vBase + vv * ooz) & 0xFFF) | bn;
           const int to = (ty << 4 & 0xFFF00) | (tx >> 4);
           pen = ttdata[(size_t(ttmap[to]) << 8) | m_ayxToPixel[(ttattr[to] << 8) | (ty << 4 & 0xF0) | (tx & 0xF)]];
         }
@@ -1057,13 +1011,13 @@ namespace NamcoSystem22
           if (invFog != 0xFF)
             rgb = Blend(rgb, fogColor, invFog);
           if (shadeEnabled)
-            rgb = ScaleClamp(rgb, int(i * ooz) << 2);
+            rgb = ScaleClamp(rgb, int(briBase + i * ooz) << 2);
         }
         else
         {
           // shading, fog, the polygon fade, the global fade, alpha
           if (shadeEnabled)
-            rgb = ScaleClamp(rgb, int(i * ooz) << 2);
+            rgb = ScaleClamp(rgb, int(briBase + i * ooz) << 2);
           if (invFog != 0xFF)
             rgb = Blend(rgb, fogColor, invFog);
           if (spotLight)
@@ -1402,21 +1356,79 @@ namespace NamcoSystem22
   }
 
   /*
-   * The GPU renderer's quads: the corners in homogeneous native screen
-   * coordinates with w = z, unclipped (the GPU clips them at the near plane,
-   * as MAME's zclip_if_less; direct quads come with 1/z). The colour set up
-   * in data:
+   * The GPU renderer's polygons: their corners on the screen, for the shader to
+   * work out each scan line's span from, and triangles that cover them. The
+   * colour set up in data:
    *  [0] pen base (bits 0-14), pen shift (16-19), pen mask (20-27), texture (28), shade (29), over the text (30),
    *      a sprite tile (31)
    *  [1] texture bank * 0x1000 (bits 0-15; a sprite: its tile), 0xFF - fog factor (16-23),
    *      0xFF - alpha factor (24-31; FF: none)
    *  [2] fog colour 0xRRGGBB; Super 22 (24), alpha on for all pens (25), the global fade (26),
-   *      the polygon fade (27), a sprite's x flip (28) and y flip (29)
+   *      the polygon fade (27), a sprite's x flip (28) and y flip (29); not convex (30)
    *  [3] Super 22: the depth the mixer compares (MixerDepth)
    *
-   * Super 22's sprites (DrawSprite): a quad for each tile, w = 1, the texel
+   * Super 22's sprites (DrawSprite): a quad for each tile, z = 1, the texel
    * x and y in u and v.
    */
+  void CPolygons::AddGPUPolygon(GPUFrame &gpu, GPUVertex &gv, const ScreenCorner *corner, int corners)
+  {
+    gv.corners[0] = uint32_t(gpu.corners.size() / 8);
+    gv.corners[1] = uint32_t(corners);
+
+    // the ways it turns from corner to corner, and the rectangle around it
+    bool turnsLeft = false;
+    bool turnsRight = false;
+    float x0 = corner[0].x;
+    float x1 = x0;
+    float y0 = corner[0].y;
+    float y1 = y0;
+    for (int i = 0; i < corners; i++)
+    {
+      const ScreenCorner &a = corner[i];
+      const ScreenCorner &b = corner[(i + 1) % corners];
+      const ScreenCorner &c = corner[(i + 2) % corners];
+      gpu.corners.insert(gpu.corners.end(), { a.x, a.y, 0.0f, 0.0f, a.p[0], a.p[1], a.p[2], a.p[3] });
+
+      const double turn = (double(b.x) - a.x) * (double(c.y) - b.y) - (double(b.y) - a.y) * (double(c.x) - b.x);
+      turnsLeft |= turn < 0.0;
+      turnsRight |= turn > 0.0;
+      x0 = std::min(x0, a.x);
+      x1 = std::max(x1, a.x);
+      y0 = std::min(y0, a.y);
+      y1 = std::max(y1, a.y);
+    }
+
+    auto put = [&](float x, float y)
+    {
+      gv.x = x;
+      gv.y = y;
+      gpu.vertices.push_back(gv);
+    };
+
+    const uint32_t notConvex = 1u << 30;
+    if (turnsLeft && turnsRight)
+    {
+      // Not convex on the screen (a quad bent in space): the rectangle around
+      // it, and the shader leaves out what's beyond the spans
+      gv.data[2] |= notConvex;
+      put(x0, y0);
+      put(x1, y0);
+      put(x1, y1);
+      put(x0, y0);
+      put(x1, y1);
+      put(x0, y1);
+      return;
+    }
+
+    gv.data[2] &= ~notConvex;
+    for (int i = 1; i + 1 < corners; i++)
+    {
+      put(corner[0].x, corner[0].y);
+      put(corner[i].x, corner[i].y);
+      put(corner[i + 1].x, corner[i + 1].y);
+    }
+  }
+
   void CPolygons::AddGPUSprite(GPUFrame &gpu, const Sprite &s, const SuperMixer &mix, uint32_t depth)
   {
     const int clipLeft = std::max(0, s.cxMin), clipRight = std::min(SCREEN_WIDTH - 1, s.cxMax);
@@ -1442,8 +1454,9 @@ namespace NamcoSystem22
     gv.data[2] = (mix.fog & 0xFFFFFF) | 1u << 24 | (alphaEnabled ? 1u << 25 : 0) | (fadeOn ? 1u << 26 : 0) |
                  (s.flipx ? 1u << 28 : 0) | (s.flipy ? 1u << 29 : 0);
     gv.data[3] = depth;
-    gv.w = 1.0f;
-    gv.bri = 0.0f;
+    gv.base[0] = 0.0f;
+    gv.base[1] = 0.0f;
+    gv.base[2] = 0.0f;
     int offset = 0;
     for (int row = 0; row < s.rows; row++)
     {
@@ -1457,21 +1470,16 @@ namespace NamcoSystem22
         offset++;
         gv.data[1] = (unsigned(code) % 0x4000) | uint32_t(invFog & 0xFF) << 16 | uint32_t(invAlpha & 0xFF) << 24;
         const float sx = float(s.xpos + col * s.sizex), sy = float(s.ypos + row * s.sizey);
-        const float corners[4][4] =
+        const float right = sx + float(width);
+        const float bottom = sy + float(height);
+        const ScreenCorner corner[4] =
         {
-          { sx,                sy,                 0.0f,  0.0f },
-          { sx + float(width), sy,                 32.0f, 0.0f },
-          { sx + float(width), sy + float(height), 32.0f, 32.0f },
-          { sx,                sy + float(height), 0.0f,  32.0f }
+          { sx,    sy,     { 1.0f, 0.0f,  0.0f,  0.0f } },
+          { right, sy,     { 1.0f, 32.0f, 0.0f,  0.0f } },
+          { right, bottom, { 1.0f, 32.0f, 32.0f, 0.0f } },
+          { sx,    bottom, { 1.0f, 0.0f,  32.0f, 0.0f } }
         };
-        for (const auto &c: corners)
-        {
-          gv.x = c[0];
-          gv.y = c[1];
-          gv.u = c[2];
-          gv.v = c[3];
-          gpu.vertices.push_back(gv);
-        }
+        AddGPUPolygon(gpu, gv, corner, 4);
       }
     }
   }
@@ -1481,7 +1489,7 @@ namespace NamcoSystem22
     UpdatePens();
     SortScene();
     gpu.vertices.clear();
-    gpu.vertices.reserve(m_scene.size() * 4);
+    gpu.corners.clear();
     const bool super = m_mem.super;
     SuperMixer mix = {};
     if (super)
@@ -1509,12 +1517,9 @@ namespace NamcoSystem22
         const QuadState st = GetQuadState(q, super ? &mix : nullptr);
         if (st.clipLeft > st.clipRight || st.clipTop > st.clipBottom)
           continue;
-        bool anyInFront = q.direct;
-        for (int i = 0; i < 4 && !anyInFront; i++)
-          anyInFront = q.v[i].z >= 0.00001f;
-        if (!anyInFront)
-          continue;
         GPUVertex gv;
+        for (int i = 0; i < 3; i++)
+          gv.base[i] = q.base[i];
         gv.clip[0] = WideLeft(st.clipLeft);
         gv.clip[1] = float(st.clipTop);
         gv.clip[2] = WideRight(st.clipRight);
@@ -1527,28 +1532,7 @@ namespace NamcoSystem22
           gv.data[2] |= 1u << 24 | (st.alphaEnabled ? 1u << 25 : 0) | (st.invFade != 0xFF ? 1u << 26 : 0) | (st.polyFade ? 1u << 27 : 0) |
                         (st.spotLight ? 1u << 28 : 0);
         gv.data[3] = super ? MixerDepth(q.zsort) : 0;
-        for (int i = 0; i < 4; i++)
-        {
-          const Vertex &p = q.v[i];
-          if (q.direct)
-          {
-            // native position given, z is 1/z
-            const float w = p.z != 0.0f ? 1.0f / p.z : 1.0e30f;
-            gv.x = (float(st.cx) + p.x) * w;
-            gv.y = (float(st.cy) - p.y) * w;
-            gv.w = w;
-          }
-          else
-          {
-            gv.x = float(st.cx) * p.z + p.x;
-            gv.y = float(st.cy) * p.z - p.y;
-            gv.w = p.z;
-          }
-          gv.u = float(p.u) + 0.5f;
-          gv.v = float(p.v) + 0.5f;
-          gv.bri = float(p.bri) + 0.5f;
-          gpu.vertices.push_back(gv);
-        }
+        AddGPUPolygon(gpu, gv, q.corner, q.corners);
       }
     }
     // the sprite layer, as Render()'s
