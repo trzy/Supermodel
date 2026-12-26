@@ -116,7 +116,6 @@ void CNamcoSystem23Poly::Reset()
   m_vpLayer = 0;
   m_vpFlipX = false;
   m_vpFlipY = false;
-  m_vpAverageDepth = false;
   m_vpHalfDepth = false;
   m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
@@ -401,7 +400,6 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->layer = m_vpLayer;
   re->flipX = m_vpFlipX;
   re->flipY = m_vpFlipY;
-  re->averageDepth = m_vpAverageDepth;
   re->halfDepth = m_vpHalfDepth;
   re->depthOffset = m_depthOffset;
   re->window = m_window;
@@ -531,16 +529,15 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
     //   neither, 1C, 10, and 14 for both.)
     // - Bit 4: always set on System 22, and by Rapid River and Panic Park.
     // - Bit 6: only Air Combat 22 sets it there, by bit 4 of its priority word.
-    // Bits 4 and 6 are the sort modes (see SortDepth). With both, as in Rapid
-    // River, a board sorts by the plain average and half the depth. Which does
-    // which isn't known. Bit 6 alone doesn't halve the depth (Race On!), and bit
-    // 4 alone does neither in Panic Park, which has 0 in word 4. Word 4 is two
-    // bytes that a game can set, 10 and 10 otherwise (20 and 20 in the older
-    // System 22 games).
+    // With both bits 4 and 6, as in Rapid River and Air Combat 22, a board sorts
+    // by half the depth, and by the plain average for the middle (see SortDepth).
+    // One of them alone doesn't halve it: bit 6 in Race On!, bit 4 in the other
+    // System 22 games. That it takes both is from what the games send, and not
+    // tested on the chip. Word 4 is two bytes that a game can set, 10 and 10
+    // otherwise (20 and 20 in the older System 22 games); not known what for.
     m_vpFlipX = (param[5] & 0x04) != 0;
     m_vpFlipY = (param[5] & 0x08) == 0;
-    m_vpAverageDepth = (param[5] & 0x40) != 0;
-    m_vpHalfDepth = (param[5] & 0x10) != 0 && param[4] != 0;
+    m_vpHalfDepth = (param[5] & 0x50) == 0x50;
     break;
   }
   case 0x00C8:
@@ -891,11 +888,13 @@ namespace
 //   screen comes in front of the soldier it is behind; with the plain
 //   average, long polygons go behind what is in front of them.
 //
-// The viewport can ask for the plain average, and for half the depth (the
-// biases and the keys that a game makes itself aren't halved). Rapid River does
-// both. Its water tiles are 5176 long and have a bias of 2500, and the quay
-// beside them 1200: with the depth halved the 1300 between them is just over
-// a quarter of a tile, which is what keeps the water behind all of the quay.
+// The viewport can ask for half the depth, with the plain average for the middle
+// (the biases and the keys that a game makes itself aren't halved, so it counts
+// between polygons with different biases). Only Rapid River does, and Air Combat
+// 22 on System 22. Rapid River's water tiles are 5176 long and have a bias of
+// 2500, and the quay beside them 1200: with the depth halved the 1300 between
+// them is just over a quarter of a tile, which is what keeps the water behind
+// all of the quay.
 // Checked with board footage: the raft and the quay, as the camera flies in
 // before the start, and the spray's sprites, which hide as much of the raft and
 // the paddlers.
@@ -915,7 +914,7 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header, co
   case 0x000: return nearZ * scale;
   case 0x100: return farZ * scale;
   default:
-    if (re.averageDepth)
+    if (re.halfDepth)
       return (nearZ + farZ) / 2.f * scale;
 
     // The middle depth as the screen sees it. On the screen 1/z, not z, changes
@@ -1954,7 +1953,6 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_vpLayer);
   file->Write(m_vpFlipX);
   file->Write(m_vpFlipY);
-  file->Write(m_vpAverageDepth);
   file->Write(m_vpHalfDepth);
   file->Write(m_depthOffset);
   file->Write(m_window);
@@ -1998,7 +1996,6 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_vpLayer);
   file->Read(m_vpFlipX);
   file->Read(m_vpFlipY);
-  file->Read(m_vpAverageDepth);
   file->Read(m_vpHalfDepth);
   file->Read(m_depthOffset);
   file->Read(m_window);

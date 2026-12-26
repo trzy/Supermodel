@@ -429,14 +429,22 @@ namespace NamcoSystem22
         return;
     }
 
+    // Bit 4 of the viewport's priority word halves the depth, but not the shifts
+    // below. The slave DSP passes it on to the render chips as bit 6 of the
+    // viewport packet's word 5 (see StateSet in NamcoSystem23Poly.cpp). Only Air
+    // Combat 22 sets it: in its attract, as the plane takes off, the airfield's
+    // dark ground (middle 44693, shift 1000) lies over the pale floor of the
+    // base (farthest 10315, shift 20000), as in the footage on Namco's
+    // laserdisc. With the whole depth the floor covers the ground.
+    const float scale = BIT(unsigned(m_absolutePriority), 4) ? 0.5f : 1.0f;
     int zsort = 0;
     if (zmin < 0.0f)
       zmin = 0.0f;
     switch (flags & 0x300)
     {
-    case 0x000: zsort = int(zmin + 0.5f); break;
-    case 0x100: zsort = int(zmax + 0.5f); break;
-    default:    zsort = int((zmin + zmax) / 2.0f + 0.5f); break;
+    case 0x000: zsort = int(zmin * scale + 0.5f); break;
+    case 0x100: zsort = int(zmax * scale + 0.5f); break;
+    default:    zsort = int((zmin + zmax) / 2.0f * scale + 0.5f); break;
     }
     if (zsort > 0x1FFFFF)
       zsort = 0x1FFFFF;

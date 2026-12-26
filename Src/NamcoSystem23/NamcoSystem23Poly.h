@@ -167,8 +167,7 @@ private:
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
     bool flipX;   // the viewport's picture mirrored
     bool flipY;
-    bool averageDepth;   // the viewport's sort modes: see SortDepth
-    bool halfDepth;
+    bool halfDepth;   // the viewport's sort mode: see SortDepth
     float vpFov;
     struct { uint16_t model, model2; int16_t m[9]; int32_t v[3]; float scaling; bool transpose; int32_t lightVector[3]; } model;
     uint16_t direct[28];
@@ -298,7 +297,6 @@ private:
   uint8_t m_vpLayer = 0;
   bool m_vpFlipX = false;
   bool m_vpFlipY = false;
-  bool m_vpAverageDepth = false;
   bool m_vpHalfDepth = false;
   int m_wideExtension = 0;     // see SetWideExtension()
   int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
