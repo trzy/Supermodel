@@ -1063,6 +1063,8 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
   if (p.vertexCount == 0)
     return false;
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
+  if (re.halfDepth)
+    farZ /= 2.f;   // the fog's depth too, as Air Combat 22's (NamcoSystem22Poly.cpp); no game here shows it
   p.rd.fog = Fog(0, int(std::min(farZ, float(kMaxDepth))) >> 8);
 
   // (texture coordinates and shade are interpolated from the polygon's own first

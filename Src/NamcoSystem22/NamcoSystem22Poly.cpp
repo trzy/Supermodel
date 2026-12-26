@@ -615,8 +615,16 @@ namespace NamcoSystem22
     absolutePriority &= 7;
     zsort |= absolutePriority << 21;
 
+    // The fog's depth: the farthest corner, without the shifts. Halved too in
+    // half depth mode, which lets a game draw twice as far as 21 bits of depth
+    // reach: Air Combat 22's land goes out to 4.13 million, and its fog is full at
+    // 1.31 million. (Worked out from that, not measured on a board. With the
+    // whole depth two thirds of the view is solid fog, which the footage on the
+    // game's laserdisc doesn't have.)
+    if (halfDepth)
+      zmax /= 2.0f;
     zmax = std::clamp(zmax, 0.0f, float(0x1FFFFF));
-    const int czValue = int(zmax + 0.5f);   // (not from zsort)
+    const int czValue = int(zmax + 0.5f);
 
     Quad q = {};
     q.sprite = -1;
