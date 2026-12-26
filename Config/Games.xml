@@ -2763,6 +2763,12 @@
         <file offset="0x0000000" name="mpr-19721.32" crc32="0xF5D8FA9A" size="0x400000" />
         <file offset="0x0400000" name="mpr-19722.34" crc32="0xA56FA539" size="0x400000" />
       </region>
+      <patches>
+        <patchset name="no_white_flash" default="off" description="Disable white flash when firing">
+          <!-- Redirect the firing call from the window mask fill routine (0x18600) to the clear routine (0x18630). -->
+          <patch region="program" bits="32" offset="0x45EA0" expect="0x6027FD09" value="0x9027FD09" />
+        </patchset>
+      </patches>
     </roms>
   </game>
 
@@ -5931,6 +5937,12 @@
         <file offset="0x0000000" name="opr-14742a.45" crc32="0x90C6B117" size="0x20000" />
         <file offset="0x0000002" name="opr-14743a.46" crc32="0xAE7F446B" size="0x20000" />
       </region>
+      <patches>
+        <patchset name="no_white_flash" default="off" description="Disable white flash when firing">
+          <!-- Use the clear routine's mov 0,r4 for the firing mask fill, preserving the flash timer. -->
+          <patch region="program" bits="32" offset="0x19EF0" expect="0x01192059" value="0x001E205C" />
+        </patchset>
+      </patches>
     </roms>
   </game>
 
