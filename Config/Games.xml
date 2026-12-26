@@ -14936,6 +14936,30 @@
       </region>
     </roms>
   </game>
+  <game name="timecrs2v5a" parent="timecrs2">
+    <identity>
+      <title>Time Crisis II</title>
+      <version>US, TSS5 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="tss5vera.2" crc32="0x71EF4821" size="0x200000" />
+        <file offset="1" name="tss5vera.1" crc32="0x8DFCDD76" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="timecrs2v2b">
     <identity>
       <title>Time Crisis II</title>
@@ -14989,6 +15013,29 @@
       <region name="c352" stride="1" chunk_size="1">
         <file offset="0" name="tss1wavel.2c" crc32="0xDEAEAD26" size="0x800000" />
         <file offset="0x800000" name="tss1waveh.2a" crc32="0x5C8758B4" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="timecrs2v1b" parent="timecrs2">
+    <identity>
+      <title>Time Crisis II</title>
+      <version>Japan, TSS1 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="tss1verb.2" crc32="0x10EBCB71" size="0x200000" />
+        <file offset="1" name="tss1verb.1" crc32="0x4F9A38EF" size="0x200000" />
       </region>
     </roms>
   </game>
@@ -15046,6 +15093,52 @@
       </region>
     </roms>
   </game>
+  <game name="motoxgov2a" parent="motoxgo">
+    <identity>
+      <title>Motocross Go!</title>
+      <version>US, MG2 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="analog_joystick" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="mg2vera.ic2" crc32="0x66093336" size="0x200000" />
+        <file offset="1" name="mg2vera.ic1" crc32="0x3DC7736F" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="motoxgov1a" parent="motoxgo">
+    <identity>
+      <title>Motocross Go!</title>
+      <version>Japan, MG1 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="analog_joystick" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="mg1vera.ic2" crc32="0x5BA13D9E" size="0x200000" />
+        <file offset="1" name="mg1vera.ic1" crc32="0x193B463E" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="panicprk">
     <identity>
       <title>Panic Park</title>
@@ -15098,6 +15191,32 @@
       </region>
       <region name="nvram" stride="1" chunk_size="1">
         <file offset="0" name="nvram" crc32="0x10FB7B12" size="0x10000" />
+      </region>
+    </roms>
+  </game>
+  <game name="panicprkj" parent="panicprk">
+    <identity>
+      <title>Panic Park</title>
+      <version>Japan, PNP1 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="pnp1verb.ic2" crc32="0xA46E34F8" size="0x200000" />
+        <file offset="1" name="pnp1verb.ic1" crc32="0x4DE52A64" size="0x200000" />
+      </region>
+      <region name="nvram" stride="1" chunk_size="1">
+        <file offset="0" name="panicprkj.nv" crc32="0x22362B2A" size="0x10000" />
       </region>
     </roms>
   </game>
@@ -15218,6 +15337,53 @@
       </region>
     </roms>
   </game>
+  <game name="rapidrvrv2c" parent="rapidrvr">
+    <identity>
+      <title>Rapid River</title>
+      <version>World, RD2 Ver. C</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>22.5</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="rd2verc.ic2" crc32="0x234FC2F4" size="0x200000" />
+        <file offset="1" name="rd2verc.ic1" crc32="0x651C5DA4" size="0x200000" />
+      </region>
+    </roms>
+  </game>
+  <game name="rapidrvrp" parent="rapidrvr">
+    <identity>
+      <title>Rapid River</title>
+      <version>Prototype</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>22.5</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="29f016.ic2" crc32="0x9F72A7CD" size="0x200000" />
+        <file offset="1" name="29f016.ic1" crc32="0xD395A244" size="0x200000" />
+      </region>
+      <region name="subcpu" stride="1" chunk_size="1">
+        <file offset="0" name="29f400.ic3" crc32="0xF194C942" size="0x80000" />
+      </region>
+    </roms>
+  </game>
   <game name="500gp">
     <identity>
       <title>500 GP</title>
@@ -15335,6 +15501,28 @@
       </region>
     </roms>
   </game>
+  <game name="finfurl2j" parent="finfurl2">
+    <identity>
+      <title>Final Furlong 2</title>
+      <version>Japan, FFS1 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ffs1vera.ic2" crc32="0x0215125D" size="0x200000" />
+        <file offset="1" name="ffs1vera.ic1" crc32="0x38C9AE96" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="raceon">
     <identity>
       <title>Race On!</title>
@@ -15388,6 +15576,32 @@
       <region name="c352" stride="1" chunk_size="1">
         <file offset="0" name="ro1wavel.2c" crc32="0xC6ACA840" size="0x800000" />
         <file offset="0x800000" name="ro2waveh.2a" crc32="0xCEECBF0D" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="raceonj" parent="raceon">
+    <identity>
+      <title>Race On!</title>
+      <version>Japan, RO1 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+        <input type="viewchange" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="ro1verb.ic2" crc32="0x92952B85" size="0x200000" />
+        <file offset="1" name="ro1verb.ic1" crc32="0x92FB212C" size="0x200000" />
+      </region>
+      <region name="c352" stride="1" chunk_size="1">
+        <file offset="0x800000" name="ro1waveh.2a" crc32="0x24BA72E8" size="0x800000" />
       </region>
     </roms>
   </game>
@@ -15522,6 +15736,29 @@
       </region>
     </roms>
   </game>
+  <game name="gunwarsa" parent="gunwars">
+    <identity>
+      <title>Gunmen Wars</title>
+      <version>Japan, GM1 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1998</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="analog_joystick" />
+        <input type="analog_joystick2" />
+      </inputs>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="gm1vera.ic2" crc32="0xCF61467F" size="0x200000" />
+        <file offset="1" name="gm1vera.ic1" crc32="0xABC9FFE6" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="downhill">
     <identity>
       <title>Downhill Bikers</title>
@@ -15584,6 +15821,28 @@
       </region>
     </roms>
   </game>
+  <game name="downhillu" parent="downhill">
+    <identity>
+      <title>Downhill Bikers</title>
+      <version>US, DH3 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1997</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <inputs>
+        <input type="common" />
+        <input type="vehicle" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="2" chunk_size="1">
+        <file offset="0" name="dh3vera.ic2" crc32="0x5D9952E9" size="0x200000" />
+        <file offset="1" name="dh3vera.ic1" crc32="0x64A236F3" size="0x200000" />
+      </region>
+    </roms>
+  </game>
   <game name="crszone">
     <identity>
       <title>Crisis Zone</title>
@@ -15639,6 +15898,144 @@
       <region name="c352" stride="1" chunk_size="1">
         <file offset="0" name="csz1wavel.2c" crc32="0xD0D74132" size="0x800000" />
         <file offset="0x800000" name="csz1waveh.2a" crc32="0xDE9D14A8" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="crszonev4a" parent="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>World, CSZO4 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1999</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo4vera.ic4" crc32="0x3755B402" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="crszonev3b" parent="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>US, CSZO3 Ver. B, set 1</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1999</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo3verb.ic4" crc32="0x4CB26465" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="crszonev3b2" parent="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>US, CSZO3 Ver. B, set 2</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1999</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo3verb_set2.ic4" crc32="0xCABEE8C3" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="crszonev3a" parent="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>US, CSZO3 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1999</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo3vera.ic4" crc32="0x09B0C91E" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="crszonev2b" parent="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>World, CSZO2 Ver. B</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1999</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo2verb.ic4" crc32="0x9A1A456D" size="0x800000" />
+      </region>
+    </roms>
+  </game>
+  <game name="crszonev2a" parent="crszone">
+    <identity>
+      <title>Crisis Zone</title>
+      <version>World, CSZO2 Ver. A</version>
+      <manufacturer>Namco</manufacturer>
+      <year>1999</year>
+    </identity>
+    <hardware>
+      <platform>Namco System 23</platform>
+      <stepping>Super 23 Evo2</stepping>
+      <inputs>
+        <input type="common" />
+        <input type="gun1" />
+        <input type="gun_pedal" />
+      </inputs>
+      <netboard>true</netboard>
+    </hardware>
+    <roms>
+      <region name="maincpu" stride="1" chunk_size="1">
+        <file offset="0" name="cszo2vera.ic4" crc32="0x1426D8D0" size="0x800000" />
       </region>
     </roms>
   </game>
