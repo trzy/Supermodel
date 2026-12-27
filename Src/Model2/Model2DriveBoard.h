@@ -92,9 +92,10 @@ private:
 
 /*
  * The EPR-18261 drive board of Indy 500, Sega Touring Car Championship, Over
- * Rev and Super GT 24h (Le Mans 24 on Model 3 has the same program): the Model
- * 3 board's hardware (Z80 at 8 MHz, the CTC's NMI, the same ports), but a
- * direct drive motor with a power each way instead of Model 3's servo board:
+ * Rev and Super GT 24h, and of Le Mans 24 (Model 3) with its cabinet type
+ * TWIN-NORMAL: the Model 3 board's hardware (Z80 at 8 MHz, the CTC's NMI, the
+ * same ports), but a direct drive motor with a power each way instead of
+ * Model 3's servo board:
  *
  *   IN 28      the command from the main board (I/O port E)
  *   OUT 29     the reply, on the main board's I/O port D (the game reads the

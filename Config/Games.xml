@@ -7929,17 +7929,11 @@
         <file offset="0x000000" name="mpr-19869.22" crc32="0xEA1EF1CC" size="0x400000" />
         <file offset="0x400000" name="mpr-19870.24" crc32="0x49C70296" size="0x400000" />
       </region>
-      <!-- Spindizzi notes : original Driveboard from model2 hardware -->
-      <!-- Not working ATM - Commands don't correspond -->
+      <!-- The drive board of cabinet type TWIN-NORMAL (the game's default): Indy 500's, with its direct drive motor -->
+      <!-- The cabinet type TWIN-LEMANS has Scud Race's board and servo board instead: to try it, set that cabinet type -->
+      <!-- and use epr-19338a.bin (crc32 0xC9FAC464) here -->
       <region name="driveboard_program" stride="1" chunk_size="1" required="false">
         <file offset="0" name="epr-18261.ic9" crc32="0x0C7FAC58" size="0x10000" />
-      <!-- Driveboard program from scud - Can be a replacement from original model2 z80 program -->
-      <!-- I think Model3 driveboard hardware acts exactly like Model2 driveboard hardware (same irq, same memory mapping, same commands etc...)  -->
-      <!-- This is why we can exchange micro program (rom) in Supermodel to have ffb in lemans24 -->
-      <!-- Simply comment and uncomment - for test purpose only -->
-      <!--
-        <file offset="0" name="epr-19338a.bin" crc32="0xC9FAC464" size="0x10000" />
-      -->
       </region>
     </roms>
   </game>

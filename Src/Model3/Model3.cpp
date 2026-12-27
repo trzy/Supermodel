@@ -226,6 +226,7 @@
 #include "DriveBoard/JoystickBoard.h"
 #include "DriveBoard/SkiBoard.h"
 #include "DriveBoard/WheelBoard.h"
+#include "Model2/Model2DriveBoard.h"
 #include "Game.h"
 #include "ROMSet.h"
 #include "Model3/NetBoard.h"
@@ -235,6 +236,7 @@
 #include "OSD/Video.h"
 #include "Util/Format.h"
 #include "Util/ByteSwap.h"
+#include <zlib.h>
 #include <functional>
 #include <set>
 #include <iostream>
@@ -2986,7 +2988,13 @@ Result CModel3::Init(const Game &game, const ROMSet &rom_set)
   // Drive board (if present)
   if (game.driveboard_type == Game::DRIVE_BOARD_WHEEL && rom_set.GetROM("driveboard_program").size)
   {
-    DriveBoard = new CWheelBoard(m_config);
+    // EPR-18261 (Le Mans 24's cabinet type TWIN-NORMAL) runs on Indy 500's
+    // board, which drives a direct drive motor, not a servo board
+    constexpr uLong EPR18261_CRC32 = 0x0C7FAC58;
+    if (crc32(0, driveROM, 64*1024) == EPR18261_CRC32)
+      DriveBoard = new CModel2DirectDriveBoard(m_config);
+    else
+      DriveBoard = new CWheelBoard(m_config);
     if (DriveBoard->Init(driveROM) != Result::OKAY)
       return Result::FAIL;
   }
