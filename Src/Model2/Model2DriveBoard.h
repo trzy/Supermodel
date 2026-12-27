@@ -28,8 +28,10 @@
  * an MSM6253 ADC. Unlike the Model 3 board it drives the wheel's motor itself:
  *
  *   IN 27      the command from the main board (Daytona: the I/O board's
- *              shared RAM byte 11; the 2A games: I/O port E)
- *   OUT 23     the reply (not connected to the main board here, as in MAME)
+ *              shared RAM byte 0x11; the 2A games: I/O port E)
+ *   OUT 23     the reply, to the main board's port D (Daytona: the I/O
+ *              board's port D, its shared RAM byte 0x0A, IN2; the 2A games: I/O
+ *              port D). FF until the board has calibrated the wheel
  *   IN 26      DIP switches: 7-6 equal for normal operation, 3 power-on
  *              calibration, 5-4 the display, 2-0 the strength (inverted)
  *   IN 28-2B, 48-4B  the I/O chips' "SEGA" ID, checked at power-on

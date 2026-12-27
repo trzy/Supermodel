@@ -1035,8 +1035,8 @@ uint8_t CModel2::IORead(unsigned offset)
       case 1:  return In0Read();    // port B
       case 2:  return m_in[1];      // port C
       case 3:                       // port D (or the drive board)
-        if (m_wheelBoardReplies)
-          return m_wheelBoard->Read();
+        if (m_wheelBoard)
+          return m_wheelBoard->Read();    // the wheel drive board's reply
         return m_driveBoard.present ? DriveBoardRead() : m_rchase2Drive ? RailChase2DriveRead() : m_in[2];
       case 6:  return 0xFF;         // port G: DIP switches
       default: return 0xFF;
@@ -2535,7 +2535,9 @@ void CModel2::UpdateIOBoard(const uint8_t (&an)[8], uint8_t in0, uint8_t in1, ui
   // cannon)
   m_dpram[8] = (uint8_t) ~in0;
   m_dpram[9] = (m_game.inputs & Game::INPUT_SHIFT4) ? (uint8_t) ((~in1 & 0x8f) | (in1 & 0x70)) : (uint8_t) ~in1;
-  m_dpram[10] = (uint8_t) ~in2;
+  // the wheel drive board's reply comes in on port D (Daytona's drive board
+  // test sends 82, the DIP switches, and 83, the wheel, and reads them here)
+  m_dpram[10] = m_wheelBoard ? m_wheelBoard->Read() : (uint8_t) ~in2;
   // the board's DIP switches (MAME: three banks, all off)
   m_dpram[0x0B] = m_dpram[0x0C] = m_dpram[0x0D] = 0xFF;
   // a fourth input port, the board's port G (Desert Tank reads it at boot; 0
@@ -3404,7 +3406,6 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
   // The wheel drive board, if its ROM is there (optional, as Model 3's) and
   // force feedback is on (without, the game runs as with no board)
   m_wheelBoard.reset();
-  m_wheelBoardReplies = false;
   if (game.driveboard_type == Game::DRIVE_BOARD_WHEEL && m_config["ForceFeedback"].ValueAsDefault<bool>(false))
   {
     ROM rom = rom_set.GetROM("driveboard_program");
@@ -3413,8 +3414,7 @@ Result CModel2::Init(const Game &game, const ROMSet &rom_set)
       m_wheelBoardROM.assign(0x10000, 0xFF);
       rom.CopyTo(m_wheelBoardROM.data(), m_wheelBoardROM.size());
       // 2B/2C (Indy 500, Touring Car, Over Rev, Super GT 24h): EPR-18261
-      m_wheelBoardReplies = m_model2b || m_model2c;
-      if (m_wheelBoardReplies)
+      if (m_model2b || m_model2c)
         m_wheelBoard = std::make_unique<CModel2DirectDriveBoard>(m_config);
       else
         m_wheelBoard = std::make_unique<CModel2DriveBoard>(m_config);

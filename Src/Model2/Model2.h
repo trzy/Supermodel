@@ -386,10 +386,9 @@ private:
   // The racing games' wheel drive board (force feedback), when its ROM is
   // there and force feedback is on: Daytona's and Sega Rally's
   // (CModel2DriveBoard), or the 2B/2C games' EPR-18261 board
-  // (CModel2DirectDriveBoard), which answers on port D
+  // (CModel2DirectDriveBoard); both answer on port D
   std::unique_ptr<CDriveBoard> m_wheelBoard;
   std::vector<uint8_t> m_wheelBoardROM;
-  bool      m_wheelBoardReplies = false;
   // Versus City billboard (Last Bronx): commands on port E, as Model 3's
   std::unique_ptr<CBillBoard> m_billBoard;
   std::vector<uint8_t> m_billBoardROM;
