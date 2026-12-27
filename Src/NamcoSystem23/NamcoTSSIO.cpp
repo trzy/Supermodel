@@ -113,7 +113,7 @@ uint8_t CNamcoTSSIO::Read8(uint16_t addr)
     // bit 2: the coin counter is connected
     return uint8_t(~((m_in.enter << 7) | (m_in.up << 6) | (m_in.down << 5) | (m_in.test << 4) | (1 << 2) | (m_in.coin << 0)));
   case 0x6001:
-    return uint8_t(~((m_in.linkRight << 2) | (m_in.pedal << 1) | (m_in.trigger << 0)));
+    return uint8_t(~((m_in.motorSensor << 3) | (m_in.linkRight << 2) | (m_in.pedal << 1) | (m_in.trigger << 0)));
   case 0x7000: case 0x7001: case 0x7002: case 0x7003: case 0x7004: case 0x7005:
   {
     const int o = addr - 0x7000;

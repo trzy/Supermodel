@@ -69,6 +69,7 @@ public:
     uint8_t rotary[2] = { 0, 0 };   // (the ASCAs) the rotary encoders' counts
     bool trigger = false, pedal = false;              // (TSS-I/O)
     bool linkRight = false;
+    bool motorSensor = false;       // (Crisis Zone) the gun's motor turns
     bool offscreen = true;
     uint16_t gunX = 0, gunY = 0;    // the position counters (MAME's tssio scale)
     uint16_t analog[8] = { 0x200, 0x200, 0x200, 0x200, 0x200, 0x200, 0x200, 0x200 };   // (ASCA-3A) the ADC's 10 bits

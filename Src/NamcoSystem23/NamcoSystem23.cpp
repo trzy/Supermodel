@@ -1333,6 +1333,11 @@ void CNamcoSystem23::UpdateInputs()
   // cabinet's two boards need different ones, or the game shows LINK
   // MALFUNCTION 2
   in.linkRight = m_linkRight;
+  // Crisis Zone's gun has a motor, with a sensor that must be on while it runs.
+  // Off for 10 frames of firing, the game saves a fault, and shows MOTOR ERROR
+  // the next time the test menu is left. It never needs it off (MAME has it
+  // always on too).
+  in.motorSensor = m_evo2;
   // the gun: Supermodel's range ([150,651] x [80,465]) scaled to MAME's (91-824
   // x 38-285, tuned for a CRT); at an edge of it, or with the off-screen
   // input, it's off screen
