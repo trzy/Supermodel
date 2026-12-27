@@ -121,6 +121,10 @@ private:
   // Interrupts (MAME's irq_update): the causes and the CPU lines they drive
   // (IRQ_C450, IRQ_C451: Evolution 2's DMA done, the C435's flush)
   enum : uint32_t { IRQ_VBLANK = 1, IRQ_C361 = 2, IRQ_SUBCPU = 4, IRQ_C435 = 8, IRQ_C422 = 0x10, IRQ_RS232 = 0x20, IRQ_C450 = 0x40, IRQ_C451 = 0x80 };
+  // The C361's own flag for its line interrupt, kept with the causes but on no
+  // interrupt line: the game reads it at 0682000C after it has acknowledged the
+  // interrupt itself, which must leave it set
+  static constexpr uint32_t C361_LINE_FLAG = 0x100;
   void SetCause(uint32_t cause, bool on);
   void UpdateIRQs();
 
