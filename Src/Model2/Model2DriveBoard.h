@@ -53,6 +53,10 @@
  * such spring, that measures the wheel's own friction instead and takes about
  * a minute (and a wheel that never moves fails it: no force at all). With it
  * on, which Supermodel sets, the board skips it and takes 5 as its base.
+ * Sega Rally's program (EPR-17891) checks the same switch, but measures each
+ * way to 30 from the centre, a step every 2560 interrupts, and adds the power
+ * only when a command pushes the wheel further out, against the spring; with
+ * the switch on it adds none (its RAM is cleared at power-on).
  *
  * The ROM is optional: without it the game runs without the board.
  */
