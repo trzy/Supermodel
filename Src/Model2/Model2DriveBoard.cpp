@@ -232,17 +232,36 @@ void CModel2DriveBoard::StopForce(void)
 CModel2DirectDriveBoard::CModel2DirectDriveBoard(const Util::Config::Node &config)
   : CDriveBoard(config)
 {
-  m_dip1 = 0xFF;                    // all off (the strength is ForceFeedbackStrength's gain)
+  m_dip1 = 0xFF;                    // all off (the strength from ForceFeedbackStrength)
   m_dip2 = 0xFF;
 }
 
-// A motor's power: the port's 6 bits inverted, in reverse order
+// The strength switches, 20 bits 7-5 (on: 0), add 0-7 to the steering power:
+// 1-8 as Model 3's setting, 1 the weakest
+unsigned CModel2DirectDriveBoard::GetForceFeedbackStrength(void) const
+{
+  return ((~m_dip1 >> 5) & 7) + 1;
+}
+
+void CModel2DirectDriveBoard::SetForceFeedbackStrength(unsigned strength)
+{
+  strength = std::clamp(strength, 1u, 8u);
+  m_dip1 = (m_dip1 & 0x1F) | (((~(strength - 1)) & 7) << 5);
+}
+
+// A motor's power, 0-63: bits 7-2 of the port, inverted, bit 7 the least
+// significant
 int CModel2DirectDriveBoard::Power(UINT8 port)
 {
-  int bits = (~port) & 0x3F, power = 0;
+  int bits = (~port) & 0xFC;
+
+  int power = 0;
+
   for (int i = 0; i < 6; i++)
-    if (bits & (1 << i))
-      power |= 0x20 >> i;
+  {
+    if (bits & (0x80 >> i))
+      power |= 1 << i;
+  }
   return power;
 }
 
@@ -330,9 +349,9 @@ void CModel2DirectDriveBoard::RunFrame(void)
       frameCycles -= m_z80.Run(frameCycles);
   }
 
-  // The game's pushes reach about 16 (strength 0-7 plus the board's base, DIP
-  // switches off): that is full force
-  constexpr int FULL = 16;
+  // 63, the motor's full power, is full force (the strongest steering
+  // command, 4 x 7 + 6, is 34, and the strength switches add up to 7)
+  constexpr int FULL = 63;
   if (samples)
     SendForce((INT8) std::clamp(force * 127 / (FULL * samples), -127, 127));
 }

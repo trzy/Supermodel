@@ -97,12 +97,15 @@ private:
  *   IN 28      the command from the main board (I/O port E)
  *   OUT 29     the reply, on the main board's I/O port D (the game reads the
  *              wheel's centre from it)
- *   IN 20, 21  DIP switches (all off)
+ *   IN 20, 21  DIP switches (on: 0). 20 bits 7-5 add 4, 2 and 1 to the
+ *              steering power (ForceFeedbackStrength 1-8); the others off
  *   OUT/IN 24  the ADC: the wheel's position (channel select, then the 8 bits
  *              serially, MSB first, as Model 3's board)
- *   OUT 2E     the power turning the wheel left, OUT 2A right: 6 bits,
- *              inverted, in reverse bit order (0x37: 4; FF: off). Both at once
- *              brake the motor.
+ *   OUT 2E     the power turning the wheel left, OUT 2A right: 0-63 in bits
+ *              7-2, inverted, bit 7 the least significant (0x37: 19; FF:
+ *              off; bits 1-0 unused, set). The steering commands 6n (right)
+ *              and 5n (left) give 4n + 6, plus the switches' strength. Both at
+ *              once brake the motor.
  */
 class CModel2DirectDriveBoard : public CDriveBoard
 {
@@ -110,6 +113,8 @@ public:
   CModel2DirectDriveBoard(const Util::Config::Node &config);
 
   Game::DriveBoardType GetType(void) const override { return Game::DRIVE_BOARD_WHEEL; }
+  unsigned GetForceFeedbackStrength(void) const override;
+  void SetForceFeedbackStrength(unsigned strength) override;
 
   void SaveState(CBlockFile *SaveState) override;
   void LoadState(CBlockFile *SaveState) override;
