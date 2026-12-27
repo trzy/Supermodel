@@ -125,6 +125,7 @@ static const char s_defaultConfigFileSettings[] =
    "; Graphics\n"
    "; Model 3 only: the new 3D engine (false: the legacy one)\n"
    "New3DEngine = true\n"
+   "; Model 2/3 only: quad rendering (false: two triangles)\n"
    "QuadRendering = true\n"
    "WideScreen = false\n"
    "Stretch = false\n"

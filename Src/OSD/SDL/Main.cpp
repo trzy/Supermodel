@@ -1670,7 +1670,6 @@ Util::Config::Node DefaultConfig()
   config.Set("MultiThreaded", true,"Core");
   config.Set("GPUMultiThreaded", true, "Core");
   config.Set("IdleSkip", true, "Core");
-  config["IdleSkip"].GetValue()->GetValueRange()->SetNote("Model 3 and System 23 only");
   // CModel1, CModel2: the video board's geometrizer simulated (high level,
   // fast), else its DSP programs run (low level, more accurate). Model 2:
   // only 2B has the low level one (2A/2C are always simulated)
@@ -1710,6 +1709,7 @@ Util::Config::Node DefaultConfig()
   config.Set("New3DEngine", true, "Video");
   config["New3DEngine"].GetValue()->GetValueRange()->SetNote("Model 3 only");
   config.Set("QuadRendering", true, "Video");
+  config["QuadRendering"].GetValue()->GetValueRange()->SetNote("Model 2/3 only");
   config.Set("SoftwareRendering", false);  // for debugging: not in the GUI, no command-line option
   config.Set("XResolution", 496, "Video");
   config.Set("YResolution", 384, "Video");
