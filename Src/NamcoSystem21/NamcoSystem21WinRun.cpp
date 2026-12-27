@@ -69,6 +69,7 @@
 #include "Graphics/NamcoSystem21Render.h"
 #include "Sound/YM2151.h"
 #include "Graphics/SuperAA.h"
+#include "GameInfo.h"
 #include "ROMSet.h"
 #include "BlockFile.h"
 #include "Inputs/Inputs.h"
@@ -81,6 +82,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
+#include <string>
 
 namespace
 {
@@ -1580,6 +1583,14 @@ Result CNamcoSystem21WinRun::Init(const Game &game, const ROMSet &rom_set)
     M68KSetCPUType(M68K_CPU_TYPE_68000);
     M68KGetContext(&m_68K[cpu]);
   }
+
+  // Print game information
+  std::set<std::string> extra_hw;
+  if (game.netboard_present)
+    extra_hw.insert("Link (C139)");
+  PrintGameInfo(game, extra_hw);
+
+  InfoLog("Namco System 21: %s initialized.", game.title.c_str());
   return Result::OKAY;
 }
 

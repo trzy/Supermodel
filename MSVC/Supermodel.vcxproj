@@ -559,6 +559,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\Debugger\Register.h" />
     <ClInclude Include="..\Src\Debugger\SupermodelDebugger.h" />
     <ClInclude Include="..\Src\Debugger\Watch.h" />
+    <ClInclude Include="..\Src\GameInfo.h" />
     <ClInclude Include="..\Src\GameLoader.h" />
     <ClInclude Include="..\Src\DATFile.h" />
     <ClInclude Include="..\Src\Graphics\FBO.h" />

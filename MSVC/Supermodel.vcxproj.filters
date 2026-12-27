@@ -1300,6 +1300,9 @@
     <ClInclude Include="..\Src\Util\ConfigBuilders.h">
       <Filter>Header Files\Util</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\GameInfo.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\GameLoader.h">
       <Filter>Header Files</Filter>
     </ClInclude>

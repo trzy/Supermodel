@@ -68,6 +68,7 @@
 #include "NamcoSystem22/NamcoTextureDump.h"
 #include "Graphics/NamcoSystem22Render.h"
 #include "Graphics/SuperAA.h"
+#include "GameInfo.h"
 #include "ROMSet.h"
 #include "BlockFile.h"
 #include "Inputs/Inputs.h"
@@ -77,12 +78,11 @@
 #include "OSD/RefreshRate.h"
 #include "OSD/Outputs.h"
 #include "Util/MemoryDump.h"
-#include "Util/Format.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <iostream>
 #include <set>
+#include <string>
 
 namespace
 {
@@ -2693,18 +2693,7 @@ Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
   std::set<std::string> extra_hw;
   if (game.netboard_present)
     extra_hw.insert("Link (C139)");
-  if (!game.version.empty())
-    std::cout << "    Title:          " << game.title << " (" << game.version << ")" << std::endl;
-  else
-    std::cout << "    Title:          " << game.title << std::endl;
-  std::cout << "    ROM Set:        " << game.name << std::endl;
-  std::cout << "    Developer:      " << game.manufacturer << std::endl;
-  std::cout << "    Year:           " << game.year << std::endl;
-  std::cout << "    Hardware:       " << Game::SteppingName(game.stepping) << std::endl;
-  if (extra_hw.empty())
-    extra_hw.insert("None");
-  std::cout << "    Extra Hardware: " << Util::Format(", ").Join(extra_hw) << std::endl;
-  std::cout << std::endl;
+  PrintGameInfo(game, extra_hw);
 
   InfoLog("Namco System 22: %s initialized.", game.title.c_str());
   return Result::OKAY;

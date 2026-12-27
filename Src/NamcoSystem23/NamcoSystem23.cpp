@@ -73,6 +73,7 @@
 #include "OSD/Logger.h"
 #include "OSD/RefreshRate.h"
 #include "OSD/Video.h"
+#include "GameInfo.h"
 #include "ROMSet.h"
 
 #include <algorithm>
@@ -81,6 +82,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -2088,6 +2090,16 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
 
   ClearNVRAM();
   Reset();
+
+  // Print game information
+  std::set<std::string> extra_hw;
+  if (m_gmen)
+    extra_hw.insert("GMEN Board");
+  if (game.netboard_present)
+    extra_hw.insert("Link (C422)");
+  PrintGameInfo(game, extra_hw);
+
+  InfoLog("Namco System 23: %s initialized.", game.title.c_str());
   return Result::OKAY;
 }
 
