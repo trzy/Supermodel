@@ -23,8 +23,10 @@
 #define INCLUDED_BMPFILE_HPP
 
 #include "OSD/Logger.h"
+#include <algorithm>
 #include <memory>
 #include <string>
+#include <vector>
 #include <cstdio>
 #include <cstdint>
 
@@ -421,6 +423,57 @@ using T1RGB5ContourIgnored = T1RGB5<false>;
       return true;
     }
     return false;
+  }
+
+  // An 8-bit gray scale file (the top row first in pixels). Returns true on error
+  inline bool WriteGraySurfaceToBMP(const std::string &file_name, const uint8_t *pixels, int32_t width, int32_t height)
+  {
+    using namespace detail;
+    constexpr uint32_t num_colors = 256;
+    const uint32_t pitch = (uint32_t(width) + 3) & ~3u;
+    const uint32_t bitmap_size = pitch * uint32_t(height);
+    const uint32_t bitmap_offset = uint32_t(sizeof(FileHeader)) + num_colors * 4;
+
+    FileHeader header(width, height);
+    header.bmp_header = BMPHeader(bitmap_offset + bitmap_size, bitmap_offset);
+    header.bmp_info_header.bits_per_pixel = 8;
+    header.bmp_info_header.compression_method = 0;  // BI_RGB
+    header.bmp_info_header.bitmap_size = bitmap_size;
+    header.bmp_info_header.num_palette_colors = num_colors;
+    header.bmp_info_header.red_mask = 0;
+    header.bmp_info_header.green_mask = 0;
+    header.bmp_info_header.blue_mask = 0;
+    header.bmp_info_header.alpha_mask = 0;
+
+    std::vector<uint8_t> palette(num_colors * 4, 0);
+    for (uint32_t i = 0; i < num_colors; i++)
+    {
+      palette[i * 4 + 0] = uint8_t(i);
+      palette[i * 4 + 1] = uint8_t(i);
+      palette[i * 4 + 2] = uint8_t(i);
+    }
+
+    std::vector<uint8_t> bitmap(bitmap_size, 0);
+    for (int32_t y = 0; y < height; y++)
+    {
+      const uint8_t *src = &pixels[size_t(y) * size_t(width)];
+      std::copy_n(src, width, &bitmap[size_t(height - 1 - y) * pitch]);
+    }
+
+    FILE *fp = fopen(file_name.c_str(), "wb");
+    if (!fp)
+    {
+      ErrorLog("Unable to open '%s' for writing.", file_name.c_str());
+      return true;
+    }
+
+    bool ok = fwrite(&header, sizeof(header), 1, fp) == 1;
+    ok = ok && fwrite(palette.data(), 1, palette.size(), fp) == palette.size();
+    ok = ok && fwrite(bitmap.data(), 1, bitmap.size(), fp) == bitmap.size();
+    ok = (fclose(fp) == 0) && ok;
+    if (!ok)
+      ErrorLog("Unable to write '%s'.", file_name.c_str());
+    return !ok;
   }
 } // Util
 

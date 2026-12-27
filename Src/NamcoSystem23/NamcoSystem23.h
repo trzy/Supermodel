@@ -83,6 +83,9 @@ public:
   static constexpr int SUB_CLOCK = 16934400;            // the H8/3002 (MAME's H8CLOCK)
 
 private:
+  // Writes the texture banks and the sprite tiles as BMP files (DumpTextures)
+  void DumpTextures(void) const;
+
   // The main CPU's address space
   class CMainBus: public IR4650Bus
   {

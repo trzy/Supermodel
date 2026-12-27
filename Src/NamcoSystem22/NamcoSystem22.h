@@ -83,7 +83,7 @@ public:
   ~CNamcoSystem22(void);
 
 private:
-  // Writes the texture and sprite tiles as BMP files (DumpTextures)
+  // Writes the texture banks and the sprite tiles as BMP files (DumpTextures)
   void DumpTextures(void) const;
 
   // A 32-bit bus cycle with a byte lane mask (bits 31-24 = the byte at the

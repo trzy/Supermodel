@@ -64,6 +64,7 @@
  */
 
 #include "NamcoSystem23/NamcoSystem23.h"
+#include "NamcoSystem22/NamcoTextureDump.h"
 #include "Graphics/NamcoSystem23Render.h"
 #include "Graphics/SuperAA.h"
 #include "BlockFile.h"
@@ -2098,6 +2099,15 @@ CNamcoSystem23::CNamcoSystem23(Util::Config::Node &config, CInputs *inputs, COut
 {
 }
 
+// The textures are in the ROMs, so the files are the same each time
+void CNamcoSystem23::DumpTextures(void) const
+{
+  NamcoTextureDump::WriteBanks(m_poly.GPUTilemap(), [this](uint32_t x, uint32_t y) { return m_poly.TexturePen(x, y); });
+  NamcoTextureDump::WriteSprites(m_spriteROM);   // (System 22.5 only)
+}
+
 CNamcoSystem23::~CNamcoSystem23(void)
 {
+  if (m_config["DumpTextures"].ValueAsDefault<bool>(false))
+    DumpTextures();
 }

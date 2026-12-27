@@ -1402,15 +1402,7 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
     if (rd.stencil && StencilLookup(tx, ty))
       continue;
     ty += uint32_t(rd.tbase);
-    // texture_lookup
-    const uint32_t tileId = ((tx >> 4) & 0xFF) | ((ty << 4) & m_tileIdMask);
-    const uint32_t tile = m_tileDecoded[tileId];
-    const uint8_t attr = m_tileAttr[tileId];
-    if (attr & 1) ty = ~ty;
-    if (attr & 2) tx = ~tx;
-    if (attr & 4) std::swap(tx, ty);
-    const uint32_t texAddr = tile | ((ty << 4) & 0xF0) | (tx & 0x0F);
-    const uint8_t pen = texAddr < m_texSize ? m_texROM[texAddr] : 0xFF;
+    const uint8_t pen = TexturePen(tx, ty);
     const uint32_t rgb = pens[(pen >> penShift) & penMask];
     int32_t r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
 

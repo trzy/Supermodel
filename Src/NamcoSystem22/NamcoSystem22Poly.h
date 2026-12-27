@@ -87,6 +87,17 @@ namespace NamcoSystem22
     // pens, texture tiles and tilemap; empties the scene
     void BuildGPU(GPUFrame &gpu);
 
+    // The textures: the pen at x (0-FFF), y (0-FFF, | bank << 12), through the tilemap
+    uint8_t TexturePen(uint32_t x, uint32_t y) const
+    {
+      const uint32_t tileId = (y << 4 & 0xFFF00) | (x >> 4);
+      const uint32_t pixel = m_ayxToPixel[uint32_t(m_tileAttr[tileId]) << 8 | (y << 4 & 0xF0) | (x & 0xF)];
+      return m_mem.textile[size_t(m_tilemap[tileId]) << 8 | pixel];
+    }
+
+    // Each 16x16 pixels' tile | attributes << 16
+    const std::vector<uint32_t> &Tilemap() const { return m_tileCombined; }
+
     // Wide screen (the GPU renderer): viewports at the screen's left or right
     // edge reach this many native pixels further (CNamcoSystem22Render::WideExtension)
     void SetWideExtension(int nativePixels) { m_wideExtension = nativePixels; }

@@ -981,9 +981,6 @@ namespace NamcoSystem22
     const uint32_t fogColor = st.fogColor;
     const int prioverchar = st.prioverchar;
     const int bn = st.bank;
-    const uint8_t *ttdata = m_mem.textile;
-    const uint16_t *ttmap = m_tilemap.data();
-    const uint8_t *ttattr = m_tileAttr.data();
 
     const bool super = m_mem.super && mix;
     const int invFade = st.invFade, invAlpha = st.invAlpha, alphaPen = st.alphaPen;
@@ -1010,8 +1007,7 @@ namespace NamcoSystem22
         {
           const int tx = int(uBase + u * ooz) & 0xFFF;
           const int ty = (int(vBase + vv * ooz) & 0xFFF) | bn;
-          const int to = (ty << 4 & 0xFFF00) | (tx >> 4);
-          pen = ttdata[(size_t(ttmap[to]) << 8) | m_ayxToPixel[(ttattr[to] << 8) | (ty << 4 & 0xF0) | (tx & 0xF)]];
+          pen = TexturePen(uint32_t(tx), uint32_t(ty));
         }
         uint32_t rgb = pens[(penBase + ((pen >> penShift) & penMask)) & 0x7FFF];
         if (!super)

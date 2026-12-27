@@ -35,6 +35,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 class CBlockFile;
@@ -108,6 +109,23 @@ public:
   // << 29 (MAME's decoded tilemap), and the tile id's mask for the v part
   const std::vector<uint32_t> &GPUTilemap() const { return m_gpuTilemap; }
   uint32_t TileIdMask() const { return m_tileIdMask; }
+
+  // The textures: the pen at x (0-FFF), y (the polygon's bank included),
+  // through the tilemap
+  uint8_t TexturePen(uint32_t x, uint32_t y) const
+  {
+    const uint32_t tileId = ((x >> 4) & 0xFF) | ((y << 4) & m_tileIdMask);
+    const uint32_t tile = m_tileDecoded[tileId];
+    const uint8_t attr = m_tileAttr[tileId];
+    if (attr & 1)
+      y = ~y;
+    if (attr & 2)
+      x = ~x;
+    if (attr & 4)
+      std::swap(x, y);
+    const uint32_t texAddr = tile | ((y << 4) & 0xF0) | (x & 0x0F);
+    return texAddr < m_texSize ? m_texROM[texAddr] : 0xFF;
+  }
 
   // The fog of the frame about to be drawn: the C412's table in use (256
   // distances), or nullptr for none
