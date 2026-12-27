@@ -36,9 +36,10 @@ CModel2DriveBoard::CModel2DriveBoard(const Util::Config::Node &config)
   : CDriveBoard(config)
 {
   m_z80Clock = 4.0f;
-  // normal operation, power-on calibration, the display shows the wheel's
-  // position; the strength comes from the ForceFeedbackStrength setting
-  m_dip1 = 0xF8;
+  // normal operation, the display shows the wheel's position, no power-on
+  // measurement (bit 3, switch 4, on: see Model2DriveBoard.h); the strength
+  // comes from the ForceFeedbackStrength setting
+  m_dip1 = 0xF0;
   m_dip2 = 0xFF;
 }
 

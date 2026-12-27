@@ -31,9 +31,10 @@
  *              shared RAM byte 0x11; the 2A games: I/O port E)
  *   OUT 23     the reply, to the main board's port D (Daytona: the I/O
  *              board's port D, its shared RAM byte 0x0A, IN2; the 2A games: I/O
- *              port D). FF until the board has calibrated the wheel
- *   IN 26      DIP switches: 7-6 equal for normal operation, 3 power-on
- *              calibration, 5-4 the display, 2-0 the strength (inverted)
+ *              port D). FF until the board is ready
+ *   IN 26      DIP switches (on: 0): 7-6 equal for normal operation, 3 off for
+ *              the power-on measurement (below), 5-4 the display, 2-0 the
+ *              strength
  *   IN 28-2B, 48-4B  the I/O chips' "SEGA" ID, checked at power-on
  *   OUT/IN 80  the ADC (channel select, then the 8 bits serially, MSB first):
  *              the wheel's position
@@ -43,9 +44,15 @@
  *
  * The work is done in the maskable interrupt (IM 1), which the program's
  * timeouts put at about 1 kHz (976 ticks per calibration step, 1000 for the
- * motor test): taken as 4 MHz / 4096. At power-on the board turns the wheel
- * left and right to find its ends and centre, as the cabinet does; without a
- * force feedback wheel that moves, it gives up and drives no force.
+ * motor test): taken as 4 MHz / 4096.
+ *
+ * With bit 3 (switch 4) off, the board measures the cabinet's centring
+ * spring at power-on: it pushes the wheel left from 1/63 of its power, a step
+ * more a second, until it has moved 16 from the centre (taken as 80), then
+ * right, and keeps the average power as its base. On a PC wheel, which has no
+ * such spring, that measures the wheel's own friction instead and takes about
+ * a minute (and a wheel that never moves fails it: no force at all). With it
+ * on, which Supermodel sets, the board skips it and takes 5 as its base.
  *
  * The ROM is optional: without it the game runs without the board.
  */
