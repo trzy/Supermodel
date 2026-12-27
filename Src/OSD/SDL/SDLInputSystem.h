@@ -89,6 +89,12 @@ private:
 		int effectVibrationID = -1;
 		int effectSpringForceID = -1;
 		int effectFrictionForceID = -1;
+
+		// Started, and not stopped since: an update leaves it playing
+		bool constantForcePlaying = false;
+		bool vibrationPlaying = false;
+		bool springForcePlaying = false;
+		bool frictionForcePlaying = false;
 	};
 	std::vector<hapticInfo> m_SDLHapticDatas;
 
@@ -147,6 +153,8 @@ protected:
 	void FrictionForceEffect(float force, int joyNum);
 
 	bool HasBasicForce(SDL_Haptic* hap);
+
+	void UpdateEffect(SDL_Haptic *haptic, int effectID, bool &playing);
 
 public:
 	/*

@@ -762,6 +762,7 @@ void CSDLInputSystem::StopConstanteforce(int joyNum)
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
     SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectConstantForceID, &eff);
+    m_SDLHapticDatas[joyNum].constantForcePlaying = false;    // (a stopped effect may end: the next update starts it again)
   }
   else
   {
@@ -783,6 +784,7 @@ void CSDLInputSystem::StopVibrationforce(int joyNum)
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
     SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectVibrationID, &eff);
+    m_SDLHapticDatas[joyNum].vibrationPlaying = false;    // (a stopped effect may end: the next update starts it again)
   }
   else
   {
@@ -807,6 +809,7 @@ void CSDLInputSystem::StopSpringforce(int joyNum)
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
     SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectSpringForceID, &eff);
+    m_SDLHapticDatas[joyNum].springForcePlaying = false;    // (a stopped effect may end: the next update starts it again)
   }
 
 }
@@ -827,6 +830,7 @@ void CSDLInputSystem::StopFrictionforce(int joyNum)
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
     SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectFrictionForceID, &eff);
+    m_SDLHapticDatas[joyNum].frictionForcePlaying = false;    // (a stopped effect may end: the next update starts it again)
   }
 
 }
@@ -843,14 +847,12 @@ void CSDLInputSystem::VibrationEffect(float strength, int joyNum)
 
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
-    SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectVibrationID, &eff);
-
-    SDL_HapticRunEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectVibrationID, 1);
+    UpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectVibrationID, m_SDLHapticDatas[joyNum].vibrationPlaying);
   }
   else
   {
     if (strength != 0.0f)
-      SDL_HapticRumblePlay(m_SDLHapticDatas[joyNum].SDLhaptic, strength, 0);
+      SDL_HapticRumblePlay(m_SDLHapticDatas[joyNum].SDLhaptic, strength, SDL_HAPTIC_INFINITY);   // until stopped, as the sine above
     else
       SDL_HapticRumbleStop(m_SDLHapticDatas[joyNum].SDLhaptic);
   }
@@ -868,9 +870,7 @@ void CSDLInputSystem::ConstantForceEffect(float force, int dir, int length, int 
 
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
-    SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectConstantForceID, &eff);
-
-    SDL_HapticRunEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectConstantForceID, 1);
+    UpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectConstantForceID, m_SDLHapticDatas[joyNum].constantForcePlaying);
   }
   else
   {
@@ -897,9 +897,7 @@ void CSDLInputSystem::SpringForceEffect(float force, int joyNum)
 
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
-    SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectSpringForceID, &eff);
-
-    SDL_HapticRunEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectSpringForceID, 1);
+    UpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectSpringForceID, m_SDLHapticDatas[joyNum].springForcePlaying);
   }
 
 }
@@ -918,11 +916,20 @@ void CSDLInputSystem::FrictionForceEffect(float force, int joyNum)
 
   if (SDL_HapticEffectSupported(m_SDLHapticDatas[joyNum].SDLhaptic, &eff))
   {
-    SDL_HapticUpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectFrictionForceID, &eff);
-
-    SDL_HapticRunEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectFrictionForceID, 1);
+    UpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectFrictionForceID, m_SDLHapticDatas[joyNum].frictionForcePlaying);
   }
 
+}
+
+// Sets an effect's new parameters (in eff), and starts it only if it is not
+// playing (new, or stopped since): starting it at every update restarts it, a
+// sine's phase with it, and the device gets a start each time
+void CSDLInputSystem::UpdateEffect(SDL_Haptic *haptic, int effectID, bool &playing)
+{
+  if (SDL_HapticUpdateEffect(haptic, effectID, &eff) != 0)
+    playing = false;
+  else if (!playing)
+    playing = SDL_HapticRunEffect(haptic, effectID, 1) == 0;
 }
 
 // due to the sdl2 SDL_HapticNumAxes() bug in linux (always return 2 in linux)
