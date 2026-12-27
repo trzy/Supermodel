@@ -149,8 +149,28 @@ vec4 Corner(uint corner, uint texel)
 
 // The values at the native position n: where its scan line crosses the polygon's
 // left and right edges (linear along each edge), then linear between them
+//
+// OpenGL decides which pixels a convex polygon covers, so the position is kept
+// within it, edges included: a pixel's centre can be exactly on an edge (at 4K
+// there are 4.5 pixels a line). The triangles of one that isn't convex are the
+// rectangle around it, and what's outside the spans is left out here: a scan
+// line on its bottom edge isn't in it.
 vec4 SpanValues(vec2 n)
 {
+  bool notConvex = (fsData.z & (1u << 30)) != 0u;
+  if (!notConvex)
+  {
+    float top = Corner(0u, 0u).y;
+    float bottom = top;
+    for (uint i = 1u; i < fsCorners.y; i++)
+    {
+      float y = Corner(i, 0u).y;
+      top = min(top, y);
+      bottom = max(bottom, y);
+    }
+    n.y = clamp(n.y, top, bottom);
+  }
+
   float left = 1e30;
   float right = -1e30;
   vec4 pLeft = vec4(0.0);
@@ -163,7 +183,9 @@ vec4 SpanValues(vec2 n)
   {
     vec2 b = Corner(i, 0u).xy;
     vec4 pb = Corner(i, 1u);
-    if ((a.y <= n.y) != (b.y <= n.y))
+    float upper = min(a.y, b.y);
+    float lower = max(a.y, b.y);
+    if (upper < lower && n.y >= upper && (n.y < lower || (!notConvex && n.y == lower)))
     {
       float t = (n.y - a.y) / (b.y - a.y);
       float x = a.x + t * (b.x - a.x);
@@ -183,7 +205,6 @@ vec4 SpanValues(vec2 n)
     pa = pb;
   }
 
-  bool notConvex = (fsData.z & (1u << 30)) != 0u;
   if (left > right || (notConvex && (n.x < left || n.x >= right)))
     discard;
   if (right == left)
