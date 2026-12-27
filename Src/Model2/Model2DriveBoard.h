@@ -107,8 +107,13 @@ private:
  *   OUT 2E     the power turning the wheel left, OUT 2A right: 0-63 in bits
  *              7-2, inverted, bit 7 the least significant (0x37: 19; FF:
  *              off; bits 1-0 unused, set). The steering commands 6n (right)
- *              and 5n (left) give 4n + 6, plus the switches' strength. Both at
- *              once brake the motor.
+ *              and 5n (left) give 4n + 6, plus the switches' strength. Both
+ *              on brake the motor: as an H-bridge's two inputs (inferred, no
+ *              schematic), they short its terminals for that share of the
+ *              time, and the current it generates resists its turning, the
+ *              more the faster (dynamic braking). The 2n commands set 18 on
+ *              both in Le Mans 24, and the board 63 at power-on. The wheel
+ *              gets a damper as strong as the smaller of the two
  */
 class CModel2DirectDriveBoard : public CDriveBoard
 {
@@ -134,12 +139,14 @@ private:
   static int Power(UINT8 port);
 
   void SendForce(INT8 force);
+  void SendDamper(UINT8 damper);
   void StopForce(void);
 
   UINT8 m_left = 0xFF, m_right = 0xFF;    // ports 2E and 2A
   UINT8 m_adcValue = 0x80;
   UINT8 m_adcBit = 0;
   INT8  m_lastForce = 0;
+  UINT8 m_lastDamper = 0;
 };
 
 #endif  // INCLUDED_MODEL2DRIVEBOARD_H

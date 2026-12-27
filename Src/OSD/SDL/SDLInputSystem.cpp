@@ -34,6 +34,7 @@
 #include "Supermodel.h"
 #include "Inputs/Input.h"
 
+#include <algorithm>
 #include <vector>
 using namespace std;
 
@@ -181,6 +182,7 @@ CSDLInputSystem::CSDLInputSystem(const Util::Config::Node& config, bool useGameC
     sdlConstForceMax(0),
     sdlSelfCenterMax(0),
     sdlFrictionMax(0),
+    sdlDamperMax(0),
     sdlVibrateMax(0)
 {
   memset(&eff, 0, sizeof(SDL_HapticEffect));
@@ -378,6 +380,23 @@ void CSDLInputSystem::OpenJoysticks()
         if (hapticDatas.effectFrictionForceID < 0)
           ErrorLog("Unable to create friction force effect for joystick %s (joy id=%d). Friction force will not be applied.", joyDetails.name, joyNum + 1);
       }
+
+      // damper effect
+      if (possibleEffect & SDL_HAPTIC_DAMPER)
+      {
+        memset(&eff, 0, sizeof(SDL_HapticEffect));
+        eff.type = SDL_HAPTIC_DAMPER;
+        eff.condition.direction.type = SDL_HAPTIC_CARTESIAN;
+        eff.condition.delay = 0;
+        eff.condition.length = SDL_HAPTIC_INFINITY;
+        eff.condition.left_sat[0] = 0xFFFF;
+        eff.condition.right_sat[0] = 0xFFFF;
+        eff.condition.left_coeff[0] = 0;
+        eff.condition.right_coeff[0] = 0;
+        hapticDatas.effectDamperID = SDL_HapticNewEffect(hapticDatas.SDLhaptic, &eff);
+        if (hapticDatas.effectDamperID < 0)
+          ErrorLog("Unable to create damper effect for joystick %s (joy id=%d). Damping will not be applied.", joyDetails.name, joyNum + 1);
+      }
     }
 
     if (joyDetails.hasFFeedback && hapticDatas.SDLhaptic != NULL && numHapticAxes == 0) // pad with rumble. Note : SDL_HapticRumbleSupported() is not enough to detect rumble pad only because joystick or wheel may have also rumble
@@ -421,6 +440,8 @@ void CSDLInputSystem::CloseJoysticks()
         SDL_HapticDestroyEffect(m_SDLHapticDatas[i].SDLhaptic, m_SDLHapticDatas[i].effectSpringForceID);
       if (m_SDLHapticDatas[i].effectFrictionForceID >= 0)
         SDL_HapticDestroyEffect(m_SDLHapticDatas[i].SDLhaptic, m_SDLHapticDatas[i].effectFrictionForceID);
+      if (m_SDLHapticDatas[i].effectDamperID >= 0)
+        SDL_HapticDestroyEffect(m_SDLHapticDatas[i].SDLhaptic, m_SDLHapticDatas[i].effectDamperID);
 
       SDL_HapticClose(m_SDLHapticDatas[i].SDLhaptic);
     }
@@ -644,6 +665,13 @@ bool CSDLInputSystem::ProcessForceFeedbackCmd(int joyNum, int axisNum, ForceFeed
       FrictionForceEffect(ffCmd.force * (float)(sdlFrictionMax / 100.0f), joyNum);
       break;
 
+    case FFDamper:
+      sdlDamperMax = m_config["SDLDamperMax"].ValueAs<unsigned>();
+      if (sdlDamperMax == 0)
+        return false;
+      DamperEffect(ffCmd.force * (float)(sdlDamperMax / 100.0f), joyNum);
+      break;
+
     case FFVibrate:
       sdlVibrateMax = m_config["SDLVibrateMax"].ValueAs<unsigned>();
       if (sdlVibrateMax == 0)
@@ -746,6 +774,7 @@ void CSDLInputSystem::StopAllEffect(int joyNum)
   StopVibrationforce(joyNum);
   StopSpringforce(joyNum);
   StopFrictionforce(joyNum);
+  StopDamper(joyNum);
 }
 
 void CSDLInputSystem::StopConstanteforce(int joyNum)
@@ -919,6 +948,31 @@ void CSDLInputSystem::FrictionForceEffect(float force, int joyNum)
     UpdateEffect(m_SDLHapticDatas[joyNum].SDLhaptic, m_SDLHapticDatas[joyNum].effectFrictionForceID, m_SDLHapticDatas[joyNum].frictionForcePlaying);
   }
 
+}
+
+void CSDLInputSystem::StopDamper(int joyNum)
+{
+  // (the damper's coefficients only: stopped, it would need a start again)
+  if (m_SDLHapticDatas[joyNum].effectDamperID >= 0)
+    DamperEffect(0.0f, joyNum);
+}
+
+void CSDLInputSystem::DamperEffect(float force, int joyNum)
+{
+  hapticInfo &haptic = m_SDLHapticDatas[joyNum];
+  if (haptic.effectDamperID < 0)
+    return;
+
+  memset(&eff, 0, sizeof(SDL_HapticEffect));
+  eff.type = SDL_HAPTIC_DAMPER;
+  eff.condition.direction.type = SDL_HAPTIC_CARTESIAN;
+  eff.condition.delay = 0;
+  eff.condition.length = SDL_HAPTIC_INFINITY;
+  eff.condition.left_sat[0] = 0xFFFF;
+  eff.condition.right_sat[0] = 0xFFFF;
+  eff.condition.left_coeff[0] = (Sint16)(std::min(force, 1.0f) * INT16_MAX);
+  eff.condition.right_coeff[0] = (Sint16)(std::min(force, 1.0f) * INT16_MAX);
+  UpdateEffect(haptic.SDLhaptic, haptic.effectDamperID, haptic.damperPlaying);
 }
 
 // Sets an effect's new parameters (in eff), and starts it only if it is not

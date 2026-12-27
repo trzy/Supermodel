@@ -288,6 +288,7 @@ void CModel2DirectDriveBoard::LoadState(CBlockFile *SaveState)
   SaveState->Read(m_adcValue);
   SaveState->Read(m_adcBit);
   m_lastForce = 0;
+  m_lastDamper = 0;
   if (!IsDisabled())
     StopForce();
 }
@@ -299,6 +300,7 @@ void CModel2DirectDriveBoard::Reset(void)
   m_adcValue = 0x80;
   m_adcBit = 0;
   m_lastForce = 0;
+  m_lastDamper = 0;
   if (!m_config["ForceFeedback"].ValueAsDefault<bool>(false))
     Disable();
   if (!IsDisabled())
@@ -326,8 +328,10 @@ void CModel2DirectDriveBoard::RunFrame(void)
   }
 
   // The frame's NMIs (the CTC's), the motor sampled at each: the wheel gets
-  // the frame's average torque
+  // the frame's average torque, and as a damper the average of the power on
+  // both inputs at once (the motor's terminals shorted: dynamic braking)
   int force = 0, samples = 0;
+  int brake = 0;
   int frameCycles = GetFramecycles();
   while (frameCycles > 0)
   {
@@ -341,7 +345,10 @@ void CModel2DirectDriveBoard::RunFrame(void)
         m_z80.TriggerNMI();
         int freq = (int) m_z80Clock * 1000000;
         m_nmiTimerVal = freq / m_z80CTC.CalcFrequency(1, freq);
-        force += Power(m_right) - Power(m_left);
+        int right = Power(m_right);
+        int left = Power(m_left);
+        force += right - left;
+        brake += std::min(right, left);
         samples++;
       }
     }
@@ -353,7 +360,10 @@ void CModel2DirectDriveBoard::RunFrame(void)
   // command, 4 x 7 + 6, is 34, and the strength switches add up to 7)
   constexpr int FULL = 63;
   if (samples)
+  {
     SendForce((INT8) std::clamp(force * 127 / (FULL * samples), -127, 127));
+    SendDamper((UINT8) std::clamp(brake * 255 / (FULL * samples), 0, 255));
+  }
 }
 
 UINT8 CModel2DirectDriveBoard::IORead8(UINT32 portNum)
@@ -416,6 +426,17 @@ void CModel2DirectDriveBoard::SendForce(INT8 force)
   m_lastForce = force;
 }
 
+void CModel2DirectDriveBoard::SendDamper(UINT8 damper)
+{
+  if (damper == m_lastDamper || !m_inputs || !m_inputs->steering)
+    return;
+  ForceFeedbackCmd ffCmd{};
+  ffCmd.id = FFDamper;
+  ffCmd.force = (float) damper / 255.0f;
+  m_inputs->steering->SendForceFeedbackCmd(ffCmd);
+  m_lastDamper = damper;
+}
+
 void CModel2DirectDriveBoard::StopForce(void)
 {
   if (m_inputs && m_inputs->steering)
@@ -425,4 +446,5 @@ void CModel2DirectDriveBoard::StopForce(void)
     m_inputs->steering->SendForceFeedbackCmd(ffCmd);
   }
   m_lastForce = 0;
+  m_lastDamper = 0;
 }

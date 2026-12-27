@@ -1744,6 +1744,7 @@ Util::Config::Node DefaultConfig()
   config.Set("DirectInputConstForceRightMax", 100, "ForceFeedback", 0, 100);
   config.Set("DirectInputSelfCenterMax", 100, "ForceFeedback", 0, 100);
   config.Set("DirectInputFrictionMax", 100, "ForceFeedback", 0, 100);
+  config.Set("DirectInputDamperMax", 100, "ForceFeedback", 0, 100);
   config.Set("DirectInputVibrateMax", 100, "ForceFeedback", 0, 100);
   // XInput ForceFeedback
   config.Set("XInputConstForceThreshold", 30, "ForceFeedback", 0, 100);
@@ -1754,6 +1755,7 @@ Util::Config::Node DefaultConfig()
   config.Set("SDLConstForceMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLSelfCenterMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLFrictionMax", 100, "ForceFeedback", 0, 100);
+  config.Set("SDLDamperMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLVibrateMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLConstForceThreshold", 30, "ForceFeedback", 0, 100);
 #else
@@ -1763,6 +1765,7 @@ Util::Config::Node DefaultConfig()
   config.Set("SDLConstForceMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLSelfCenterMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLFrictionMax", 100, "ForceFeedback", 0, 100);
+  config.Set("SDLDamperMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLVibrateMax", 100, "ForceFeedback", 0, 100);
   config.Set("SDLConstForceThreshold", 30, "ForceFeedback", 0, 100);
 #endif

@@ -623,14 +623,16 @@ Force feedback can be enabled and tuned in the configuration file.  Setting
 
     ForceFeedback = 1
 
-There are four DirectInput effects: constant force, self centering, friction,
-and vibration.  The strength of each can be tuned with the following settings
-(constant force separately for each direction):
+There are five DirectInput effects: constant force, self centering, friction,
+damper (the motor braking, on the drive boards that can), and vibration.  The
+strength of each can be tuned with the following settings (constant force
+separately for each direction):
 
     DirectInputConstForceLeftMax = 100
     DirectInputConstForceRightMax = 100
     DirectInputSelfCenterMax = 100
     DirectInputFrictionMax = 100
+    DirectInputDamperMax = 100
     DirectInputVibrateMax = 100
 
 They are given as percentages and represent the maximum strength for each
@@ -1577,12 +1579,13 @@ All settings are case sensitive.
     Name:           DirectInputConstForceLeftMax
                     DirectInputConstForceRightMax
                     DirectInputFrictionMax
+                    DirectInputDamperMax
                     DirectInputSelfCenterMax
                     DirectInputVibrateMax
 
     Argument:       Integer value.
 
-    Description:    Sets strength of the four DirectInput force feedback
+    Description:    Sets strength of the five DirectInput force feedback
                     effects in percent, the constant force separately for
                     leftward and rightward forces.  Default is 100, indicating
                     full strength.  Values exceeding 100% will distort the
