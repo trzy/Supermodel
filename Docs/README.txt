@@ -2271,11 +2271,11 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
 THE POSSIBILITY OF SUCH DAMAGE.
 
-Parts of Supermodel, mainly its Sega Model 1 and Model 2 support, are based on
-code from MAME.  The files concerned say so in the comment at the top of each
-file.  Supermodel as a whole, including those files, is distributed under the
-GNU General Public License (see LICENSE.txt).  The authors of that code made it
-available under the following license:
+Parts of Supermodel, mainly its support for Sega System 32, Model 1/2 and Namco
+System 21/22/23, are based on code from MAME.  The files concerned say so in
+the comment at the top of each file.  Supermodel as a whole, including those
+files, is distributed under the GNU General Public License (see LICENSE.txt).
+The authors of that code made it available under the BSD-3-Clause license:
 
 Copyright (c) Aaron Giles
 Copyright (c) Andreas Naive
@@ -2285,14 +2285,17 @@ Copyright (c) David Haywood
 Copyright (c) ElSemi
 Copyright (c) Ernesto Corvi
 Copyright (c) Farfetch'd
+Copyright (c) hap
 Copyright (c) Karl Stenerud
 Copyright (c) Matthew Daniels
 Copyright (c) Miguel Angel Horna
 Copyright (c) Morten Shearman Kirkegaard
 Copyright (c) Olivier Galibert
 Copyright (c) Peter Wilhelmsen
+Copyright (c) Phil Stroffolino
 Copyright (c) R. Belmont
 Copyright (c) Robbbert
+Copyright (c) Ryan Holtz
 Copyright (c) Samuel Neves
 Copyright (c) smf
 Copyright (c) Tony La Porta
