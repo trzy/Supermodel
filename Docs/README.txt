@@ -610,6 +610,12 @@ Ensure that the appropriate drive board ROM files are present in the
 corresponding games' ZIP archives, otherwise Supermodel will silently proceed
 without force feedback.
 
+Of Namco's games, 'Rave Racer', 'Ace Driver', 'Ace Driver: Victory Lap', 'Dirt
+Dash' and 'Motocross Go!' have force feedback, and need no other ROMs for it.
+In 'Rave Racer', the steering wheel's motor must first be turned on in the test
+menu: select CHECK (with the gas pedal), select FEEDBACK STEERING the same way,
+and turn the wheel to change it to ON.
+
 Force feedback will only work with the DirectInput (the default on Windows) and
 XInput input systems.  XInput is intended only for XBox 360 controllers, which
 do not support force feedback through DirectInput.

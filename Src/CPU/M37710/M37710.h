@@ -201,8 +201,9 @@
 //     inputs are always edge requests, cleared when taken.
 // 10. Watchdog timer: not emulated (writes to 0x60 ignored, no watchdog
 //     interrupt).
-// 11. UARTs: only the registers are stored; nothing is transmitted or
-//     received, no UART interrupts, receive buffers read 0.
+// 11. UARTs: only the registers are stored; uartTransmit gets the bytes
+//     written to the transmit buffers, at once. Nothing is received, no UART
+//     interrupts, receive buffers read 0.
 //
 
 #ifndef INCLUDED_M37710_H
@@ -285,6 +286,9 @@ public:
 	std::function<uint8_t(int port)> portRead;
 	std::function<void(int port, uint8_t data)> portWrite;
 	std::function<uint16_t(int channel)> adcRead;
+
+	// A byte the program sends on UART 0 or 1 (see note 11)
+	std::function<void(int uart, uint8_t data)> uartTransmit;
 
 	// MAME device_reset(): fetches the reset vector at 0xFFFE.
 	void Reset();

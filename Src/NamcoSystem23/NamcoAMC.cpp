@@ -61,6 +61,13 @@ void CNamcoAMC::JVSToIO(uint8_t data)
     m_cpu.UARTReceive(1, data);
 }
 
+int CNamcoAMC::MotorForce() const
+{
+  if (m_motorFlags & 1)
+    return 0;
+  return (m_motorFlags & 2) ? m_motorDuty : -int(m_motorDuty);
+}
+
 uint8_t CNamcoAMC::CChipHost::ExtRead8(uint32_t addr)
 {
   if ((addr >> 16) == 0xFC)

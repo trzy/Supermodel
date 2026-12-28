@@ -47,6 +47,7 @@
 #include "NamcoSystem23/NamcoFCA1.h"
 #include "NamcoSystem23/NamcoGMEN.h"
 #include "NamcoSystem22/NamcoSystem22Link.h"
+#include "NamcoSystem22/NamcoWheelMotor.h"
 #include "Game.h"
 #include "Util/NewConfig.h"
 #include <cstdint>
@@ -75,7 +76,12 @@ public:
   const Game &GetGame(void) const override { return m_game; }
   void AttachRenderers(IRender2D *Render2DPtr, IRender3D *Render3DPtr, SuperAA *superAA) override;
   Result Init(const Game &game, const ROMSet &rom_set) override;
-  bool PauseThreads(void) override { return true; }
+  // (paused, or closing: the handlebar isn't held)
+  bool PauseThreads(void) override
+  {
+    m_wheelMotor.Stop();
+    return true;
+  }
   bool ResumeThreads(void) override { return true; }
 
   CNamcoSystem23(Util::Config::Node &config, CInputs *inputs, COutputs *outputs, std::shared_ptr<CNetServer> server = nullptr);
@@ -199,6 +205,7 @@ private:
   };
   CAMCHost m_amcHost{ *this };
   CNamcoAMC m_amc;
+  CNamcoWheelMotor m_wheelMotor;    // (ForceFeedback) its motor
   std::vector<uint8_t> m_amcROM;
   bool m_amcPresent = false;
   double m_amcOwed = 0;

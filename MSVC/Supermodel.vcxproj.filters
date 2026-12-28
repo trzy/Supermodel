@@ -1003,6 +1003,9 @@
     <ClInclude Include="..\Src\NamcoSystem22\NamcoTextureDump.h">
       <Filter>Header Files\NamcoSystem22</Filter>
     </ClInclude>
+    <ClInclude Include="..\Src\NamcoSystem22\NamcoWheelMotor.h">
+      <Filter>Header Files\NamcoSystem22</Filter>
+    </ClInclude>
     <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22Poly.h">
       <Filter>Header Files\NamcoSystem22</Filter>
     </ClInclude>

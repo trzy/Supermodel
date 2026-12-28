@@ -1418,6 +1418,8 @@ void CNamcoSystem23::RunFrame(void)
       MakeImage();
   }
   m_frameNumber++;
+  if (m_amcPresent)
+    m_wheelMotor.SetForce(m_amc.MotorForce());
   MixAudio();
   // Debugging aid: where the CPUs are, each second
   if (getenv("SUPERMODEL_NAMCOSYSTEM23_LOG") && (m_frameNumber % 60) == 0)
@@ -1653,6 +1655,7 @@ double CNamcoSystem23::GetNativeRefreshRateHz(void) const
 void CNamcoSystem23::Reset(void)
 {
   m_main.Reset();
+  m_wheelMotor.Stop();
   m_irqCause = 0;
   m_vblankActive = false;
   m_c361Line = 0;
@@ -2125,6 +2128,7 @@ CNamcoSystem23::CNamcoSystem23(Util::Config::Node &config, CInputs *inputs, COut
     m_outputs(outputs),
     m_server(server)
 {
+  m_wheelMotor.Init(inputs, config["ForceFeedback"].ValueAsDefault<bool>(false));
 }
 
 // The textures are in the ROMs, so the files are the same each time

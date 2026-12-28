@@ -1438,8 +1438,28 @@ void CNamcoSystem22::UpdateInputs()
   m_brake = uint16_t(analog(m_inputs->brake, 0) * d.brakeMax / 0xFF);
 }
 
+// The steering wheel's motor, on Rave Racer, Ace Driver and Victory Lap: the
+// sound MCU sends the I/O board as many bytes from shared RAM 40 on as 2A says
+// (they set 3), each frame. The first of them, the 68020's 41, is the motor's;
+// bit 3 of the outputs at 20 is its relay. Rave Racer uses them only when
+// FEEDBACK STEERING is on in its test menu (CHECK); it is off by default. Ridge
+// Racer and Ridge Racer 2 have no motor, and leave the byte at 0.
+void CNamcoSystem22::DrivingMotor()
+{
+  if (!m_hasWheelMotor)
+    return;
+  const bool sent = m_syscontrol[0x18] != 0 && (m_sharedRAM[0x2A / 2] & 0xF) != 0;
+  const bool relay = BIT(unsigned(m_sharedRAM[0x20 / 2]), 3);
+
+  // The relay takes a moment to close: a frame here. Rave Racer turns it on a
+  // frame before it writes its first byte, and the 0 there is full strength.
+  m_wheelMotor.SetCommand(uint8_t(m_sharedRAM[0x40 / 2]), sent && relay && m_wheelRelay);
+  m_wheelRelay = relay;
+}
+
 void CNamcoSystem22::DrivingIO()
 {
+  DrivingMotor();
   if (m_syscontrol[0x18] == 0)   // (the sound MCU held in reset)
     return;
   // the game's offsets (MAME's, m_driving)
@@ -1626,6 +1646,13 @@ void CNamcoSystem22::MCUPortWrite(int port, uint8_t data)
       m_motorNext = 2;
       m_motorFrames = 30;
     }
+  }
+  // Dirt Dash's output 1 is the relay of the wheel's motor
+  if (port == 4 && m_dirtDash && (~m_mcuIOControl & data & 0x20))
+  {
+    m_wheelRelay = BIT(m_mcuOutData, 1);
+    if (!m_wheelRelay)
+      m_wheelMotor.SetForce(0);
   }
   // MAME's mcu_port4_w: bit 5 latches outputs 0-7 (0 is the coin counter),
   // bit 6 outputs 8-15. RawLamps has outputs 0-7 only (it is 8 bits).
@@ -2111,6 +2138,8 @@ void CNamcoSystem22::RenderFrame(void)
 void CNamcoSystem22::Reset(void)
 {
   memset(m_syscontrol, 0, sizeof(m_syscontrol));
+  m_wheelMotor.Stop();
+  m_wheelRelay = false;
   m_link.Reset();
   m_irqState = m_irqEnabled = 0;
   std::fill(std::begin(m_levelAsserted), std::end(m_levelAsserted), false);
@@ -2608,6 +2637,7 @@ Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
       m_driving = { 0x280, 0xD80, 0x610, 0x610, 32, 992, 3008 };
     }
     m_dirtDash = name == "dirtdash";
+    m_hasWheelMotor = name == "raverace" || name == "acedrive" || name == "victlap";
     m_airCombat = name == "airco22b";
     m_timeCrisis = name == "timecris";
     m_tokyoWars = name == "tokyowar";
@@ -2676,6 +2706,13 @@ Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
     m_mcu.portRead = [this](int port) { return MCUPortRead(port); };
     m_mcu.portWrite = [this](int port, uint8_t data) { MCUPortWrite(port, data); };
     m_mcu.adcRead = [this](int channel) { return MCUADCRead(channel); };
+    // Dirt Dash's MCU sends the wheel's motor board its byte itself, each frame
+    // (MAME: the mother board's J2 pin 7, /TXD)
+    m_mcu.uartTransmit = [this](int uart, uint8_t data)
+    {
+      if (m_dirtDash && uart == 0)
+        m_wheelMotor.SetCommand(data, m_wheelRelay);
+    };
   }
   else
   {
@@ -2719,6 +2756,7 @@ CNamcoSystem22::CNamcoSystem22(Util::Config::Node &config, CInputs *inputs, COut
     m_outputs(outputs),
     m_server(server)
 {
+  m_wheelMotor.Init(inputs, config["ForceFeedback"].ValueAsDefault<bool>(false));
 }
 
 // The textures are in the ROMs, so the files are the same each time

@@ -333,8 +333,12 @@ void CM37710::SFRWrite(uint32_t a, uint8_t d)
 	case 0x39: uart_baud_w(1, d); return;
 	case 0x3c: uart_ctrl_reg0_w(1, d); return;
 	case 0x3d: uart_ctrl_reg1_w(1, d); return;
-	case 0x32: case 0x33: case 0x3a: case 0x3b:
-		return;                                 // uart0/1_tbuf_w: not emulated
+	case 0x32: case 0x3a:                       // uart0/1_tbuf_w
+		if (uartTransmit)
+			uartTransmit(a == 0x3a ? 1 : 0, d);
+		return;
+	case 0x33: case 0x3b:                       // (the 9th bit)
+		return;
 	case 0x40: count_start_w(d); return;
 	case 0x42: m_one_shot_start = d; return;    // one_shot_start_w
 	case 0x44: m_up_down_reg = d; return;       // up_down_w

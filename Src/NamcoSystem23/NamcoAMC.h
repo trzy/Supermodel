@@ -29,8 +29,9 @@
  * Based on original work by smf in MAME. Portions Copyright (c) smf, used
  * under the BSD 3-Clause License: see Docs/README.txt.
  *
- * The motor's drive is kept, but nothing uses it. The switch and analog inputs
- * aren't connected in the game's cabinet: they are at rest here.
+ * The switch and analog inputs aren't connected in the game's cabinet: they are
+ * at rest here. Nothing uses the second output (address C8): what it drives isn't
+ * known.
  */
 
 #ifndef INCLUDED_NAMCOAMC_H
@@ -56,6 +57,9 @@ public:
   void JVSToIO(uint8_t data);                 // a byte from the host or another board
   bool Driving() const { return m_rts; }      // the board drives the bus
   bool SenseInitialized() const { return m_senseInit; }
+
+  // The handlebar's motor: -63 (turning it left) to 63 (right)
+  int MotorForce() const;
 
   void SaveState(CBlockFile *file);
   void LoadState(CBlockFile *file);
@@ -83,7 +87,7 @@ private:
   bool m_rts = false;
   bool m_senseInit = false;
   uint8_t m_motorDuty = 0;          // the motor: how hard (6 bits),
-  uint8_t m_motorFlags = 0;         // which way (port 8),
+  uint8_t m_motorFlags = 0;         // off (bit 0) and which way (bit 1: right; port 8),
   uint8_t m_motorOutput = 0;        // and the second output (address C8)
 };
 

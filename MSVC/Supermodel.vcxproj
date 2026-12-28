@@ -634,6 +634,7 @@ xcopy /D /Y "$(ProjectDir)..\Assets\*" "$(TargetDir)Assets"</Command>
     <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22Link.h" />
     <ClInclude Include="..\Src\NamcoSystem22\NamcoSystem22Poly.h" />
     <ClInclude Include="..\Src\NamcoSystem22\NamcoTextureDump.h" />
+    <ClInclude Include="..\Src\NamcoSystem22\NamcoWheelMotor.h" />
     <ClInclude Include="..\Src\NamcoSystem21\NamcoSystem21.h" />
     <ClInclude Include="..\Src\NamcoSystem21\NamcoSystem21Video.h" />
     <ClInclude Include="..\Src\NamcoSystem21\NamcoSystem21WinRun.h" />
