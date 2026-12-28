@@ -613,8 +613,6 @@ bool CNamcoSystem23::Evo2Read16(uint32_t addr, uint16_t &data)
 bool CNamcoSystem23::Evo2Write16(uint32_t addr, uint16_t data, uint16_t mask)
 {
   (void) data; (void) mask;
-  if (addr == 0x1CC00000 || addr == 0x1CC00002)   // direct polygons: MAME leaves them unmapped
-    return true;
   if ((addr & ~3u) == 0x1F000000)                 // the ACIA
     return true;
   if (addr >= 0x1F800000)                         // program ROM
