@@ -24,6 +24,11 @@
  * Namco System 23's 3D. See NamcoSystem23Poly.h. The functions follow MAME's of
  * the same purpose (c435_*, render_*, namcos23_renderer::*).
  *
+ * Based on original work by R. Belmont, Ryan Holtz, Phil Stroffolino and
+ * Olivier Galibert in MAME. Portions Copyright (c) R. Belmont, Ryan Holtz,
+ * Phil Stroffolino and Olivier Galibert, used under the BSD 3-Clause License:
+ * see Docs/README.txt.
+ *
  * The C435 takes commands of 16-bit words. The first word gives the kind and
  * the length: 0.x matrix and vector operations, 4.x settings (4.f: a "state"
  * entry: an immediate polygon, the interrupt, the viewport, the clip planes),

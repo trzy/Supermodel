@@ -22,6 +22,10 @@
  * NamcoSystem21Video.cpp
  *
  * See NamcoSystem21Video.h.
+ *
+ * Based on original work by Phil Stroffolino, David Haywood and Bryan McPhail
+ * in MAME. Portions Copyright (c) Phil Stroffolino, David Haywood and Bryan
+ * McPhail, used under the BSD 3-Clause License: see Docs/README.txt.
  */
 
 #include "NamcoSystem21/NamcoSystem21Video.h"

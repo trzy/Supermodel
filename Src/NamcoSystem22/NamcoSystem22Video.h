@@ -24,6 +24,10 @@
  * Namco System 22 video: the text layer (a 64x64 tilemap of 16x16 4-bit
  * tiles in character RAM), the palette, and the mixer (background colour,
  * shadow pens, fade, gamma). See NamcoSystem22Video.cpp.
+ *
+ * Based on original work by Phil Stroffolino, hap and R. Belmont in MAME.
+ * Portions Copyright (c) Phil Stroffolino, hap and R. Belmont, used under the
+ * BSD 3-Clause License: see Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM22VIDEO_H

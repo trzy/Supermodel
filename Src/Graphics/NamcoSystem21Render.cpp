@@ -24,6 +24,10 @@
  * The Namco System 21 renderer. See NamcoSystem21Render.h. The per pixel work
  * follows MAME's (src/mame/namco/namcos21_3d.cpp, namcos21_c67.cpp), as
  * NamcoSystem21Video's software renderer does.
+ *
+ * Based on original work by Phil Stroffolino, David Haywood and Bryan McPhail
+ * in MAME. Portions Copyright (c) Phil Stroffolino, David Haywood and Bryan
+ * McPhail, used under the BSD 3-Clause License: see Docs/README.txt.
  */
 
 #include "NamcoSystem21Render.h"

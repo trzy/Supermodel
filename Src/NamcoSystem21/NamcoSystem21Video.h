@@ -24,8 +24,11 @@
  * Namco System 21's video (C67 DSP board): the polygon frame buffers (flat
  * shaded quads, a z-buffer, double buffered), the C355 sprites and the mixing
  * of the two. Ported from MAME's namcos21_3d.cpp, namco_c355spr.cpp and
- * namcos21_c67.cpp (screen_update); copyright holders as in those files (BSD
- * 3-Clause License: see Docs/README.txt).
+ * namcos21_c67.cpp (screen_update).
+ *
+ * Based on original work by Phil Stroffolino, David Haywood and Bryan McPhail
+ * in MAME. Portions Copyright (c) Phil Stroffolino, David Haywood and Bryan
+ * McPhail, used under the BSD 3-Clause License: see Docs/README.txt.
  *
  * CPolygons keeps the quads of each frame buffer as a list (what the GPU
  * renderer draws) and, for the software renderer, also rasterizes them as

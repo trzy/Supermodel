@@ -24,6 +24,10 @@
  *
  * The Namco System 22 renderer. See NamcoSystem22Render.h.
  *
+ * Based on original work by Phil Stroffolino, hap and R. Belmont in MAME.
+ * Portions Copyright (c) Phil Stroffolino, hap and R. Belmont, used under the
+ * BSD 3-Clause License: see Docs/README.txt.
+ *
  * The per pixel work follows MAME's (src/mame/namco/namcos22_v.cpp:
  * renderscanline_poly, namcos22_mix_text_layer), as CPolygons' software
  * renderer does.

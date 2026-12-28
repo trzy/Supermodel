@@ -24,6 +24,11 @@
  * Namco System 23. The port follows MAME's namco/namcos23.cpp (the System 23
  * map, namcos23_state).
  *
+ * Based on original work by R. Belmont, Ryan Holtz, Phil Stroffolino and
+ * Olivier Galibert in MAME. Portions Copyright (c) R. Belmont, Ryan Holtz,
+ * Phil Stroffolino and Olivier Galibert, used under the BSD 3-Clause License:
+ * see Docs/README.txt.
+ *
  * The main CPU's map (28-bit addresses):
  *   00000000-00FFFFFF  main RAM
  *   0100001C-0100002B  C435 DMA: address, size, start; busy (32-bit)

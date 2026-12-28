@@ -25,6 +25,10 @@
  * transformed, lit quads: MAME simulates it) and the render device (quads
  * sorted by depth, drawn back to front with texture, fog and shading), in
  * software or as lists for the GPU renderer. See NamcoSystem22Poly.cpp.
+ *
+ * Based on original work by Phil Stroffolino, hap and R. Belmont in MAME.
+ * Portions Copyright (c) Phil Stroffolino, hap and R. Belmont, used under the
+ * BSD 3-Clause License: see Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM22POLY_H

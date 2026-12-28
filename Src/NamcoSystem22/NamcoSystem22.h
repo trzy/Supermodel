@@ -25,6 +25,10 @@
  * the display list into polygons, an M37702 (Namco C74) running the C352
  * sound chip, and the video board (polygons, text layer, mixer). See
  * NamcoSystem22.cpp.
+ *
+ * Based on original work by Phil Stroffolino, hap and R. Belmont in MAME.
+ * Portions Copyright (c) Phil Stroffolino, hap and R. Belmont, used under the
+ * BSD 3-Clause License: see Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM22_H

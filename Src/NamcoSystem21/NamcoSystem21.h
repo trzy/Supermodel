@@ -27,6 +27,11 @@
  * I/O MCU (M37450), a 6809 running the sound (C140, YM2151), and the C355
  * sprites. See NamcoSystem21.cpp; the port follows MAME's namcos21_c67.cpp. Also
  * Driver's Eyes (MAME's namcos21_de.cpp): this board with one DSP.
+ *
+ * Based on original work by Phil Stroffolino, David Haywood, Naibo, Angelo
+ * Salese and K.Wilkins in MAME. Portions Copyright (c) Phil Stroffolino, David
+ * Haywood, Naibo, Angelo Salese and K.Wilkins, used under the BSD 3-Clause
+ * License: see Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM21_H

@@ -24,7 +24,10 @@
  * Namco's AMC JVS I/O board (V183; Motocross Go!): the motor of the bike's
  * handlebar. An MB90611A running the board's own program (mg1prog0a.3a), at
  * the end of the JVS bus, after the ASCA-3A. The game takes no controls
- * without it. After MAME's namco_amc (bus/jvs/namcoio.cpp; BSD-3-Clause).
+ * without it. After MAME's namco_amc (bus/jvs/namcoio.cpp).
+ *
+ * Based on original work by smf in MAME. Portions Copyright (c) smf, used
+ * under the BSD 3-Clause License: see Docs/README.txt.
  *
  * The motor's drive is kept, but nothing uses it. The switch and analog inputs
  * aren't connected in the game's cabinet: they are at rest here.

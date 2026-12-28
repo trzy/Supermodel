@@ -24,9 +24,13 @@
  * Namco System 23's 3D: the C435 (geometry: matrices, vectors, the render
  * list) and the polygon renderer (the C417/C412/C421 side: point ROM models,
  * texture tiles, Gouraud shading, the depth sort). A port of MAME's
- * namco/namcos23.cpp (c435_*, render_*, namcos23_renderer; BSD-3-Clause,
- * Ville Linde, Olivier Galibert, R. Belmont and others), with its own
+ * namco/namcos23.cpp (c435_*, render_*, namcos23_renderer), with its own
  * rasterizer in place of MAME's poly_manager.
+ *
+ * Based on original work by R. Belmont, Ryan Holtz, Phil Stroffolino and
+ * Olivier Galibert in MAME. Portions Copyright (c) R. Belmont, Ryan Holtz,
+ * Phil Stroffolino and Olivier Galibert, used under the BSD 3-Clause License:
+ * see Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM23POLY_H

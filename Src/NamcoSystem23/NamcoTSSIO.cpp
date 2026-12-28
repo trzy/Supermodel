@@ -23,6 +23,9 @@
  *
  * Namco's C78 JVS I/O boards. See NamcoTSSIO.h.
  *
+ * Based on original work by smf in MAME. Portions Copyright (c) smf, used
+ * under the BSD 3-Clause License: see Docs/README.txt.
+ *
  * Memory: 0000-3FFF the program, C000-FB7F RAM, and
  *   - TSS-I/O: 6000-6001 the switches (active low), 6002 the lamps,
  *     7000-7005 the gun's position counters (X, Y start, Y end: low bytes,

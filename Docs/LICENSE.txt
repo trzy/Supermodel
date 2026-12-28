@@ -17,7 +17,8 @@
 
 
 Supermodel is distributed as free software under the terms of the GNU General
-Public License, included below.  See README.txt for additional documentation.
+Public License, included below.  See README.txt for additional documentation,
+and for the authors and the license of the code that is based on MAME.
 The source code may be obtained from the official Supermodel web site:
 
     http://www.Supermodel3.com

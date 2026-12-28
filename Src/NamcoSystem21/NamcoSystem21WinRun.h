@@ -28,6 +28,12 @@
  * the sound (C140, YM2151, two MB87077 volume controls). See
  * NamcoSystem21WinRun.cpp; the port follows MAME's namcos21.cpp and
  * namcos21_dsp.cpp.
+ *
+ * Based on original work by Phil Stroffolino, David Haywood, K.Wilkins, Angelo
+ * Salese, Fabio Priuli, Philip Bennett and hap in MAME. Portions Copyright (c)
+ * Phil Stroffolino, David Haywood, K.Wilkins, Angelo Salese, Fabio Priuli,
+ * Philip Bennett and hap, used under the BSD 3-Clause License: see
+ * Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM21WINRUN_H

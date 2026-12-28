@@ -22,6 +22,9 @@
  * NamcoFCA1.cpp
  *
  * Namco's FCA-1 JVS I/O board, at the packet level. See NamcoFCA1.h.
+ *
+ * Based on original work by smf in MAME. Portions Copyright (c) smf, used
+ * under the BSD 3-Clause License: see Docs/README.txt.
  */
 
 #include "NamcoSystem23/NamcoFCA1.h"

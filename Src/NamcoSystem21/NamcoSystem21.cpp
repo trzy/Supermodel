@@ -22,9 +22,13 @@
  * NamcoSystem21.cpp
  *
  * Namco System 21 (the C67 DSP board). Ported from MAME's namcos21_c67.cpp,
- * namcos21_dsp_c67.cpp, namco_c148.cpp, namco68.cpp and namco_c139.cpp
- * (copyright holders as in those files; BSD 3-Clause License: see
- * Docs/README.txt).
+ * namcos21_dsp_c67.cpp, namcos21_de.cpp, namco_c148.cpp, namco68.cpp and
+ * namco_c139.cpp.
+ *
+ * Based on original work by Phil Stroffolino, David Haywood, Naibo, Angelo
+ * Salese and K.Wilkins in MAME. Portions Copyright (c) Phil Stroffolino, David
+ * Haywood, Naibo, Angelo Salese and K.Wilkins, used under the BSD 3-Clause
+ * License: see Docs/README.txt.
  *
  * The CPUs run in slices of half a scan line (MAME: a quantum of 1/60000 s),
  * in turn: the master 68000, the slave 68000, the DSPs, the C68, the 6809.

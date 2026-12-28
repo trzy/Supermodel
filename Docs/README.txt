@@ -2271,31 +2271,43 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
 THE POSSIBILITY OF SUCH DAMAGE.
 
-Parts of Supermodel, mainly its Sega Model 1 and Model 2 support, are based on
-code from MAME.  The files concerned say so in the comment at the top of each
-file.  Supermodel as a whole, including those files, is distributed under the
-GNU General Public License (see LICENSE.txt).  The authors of that code made it
-available under the following license:
+Parts of Supermodel, mainly its Sega Model 1 and Model 2 and Namco System 21,
+22 and 23 support, are based on code from MAME.  The files concerned say so in
+the comment at the top of each file.  Supermodel as a whole, including those
+files, is distributed under the GNU General Public License (see LICENSE.txt).
+The authors of that code made it available under the following license:
 
 Copyright (c) Aaron Giles
+Copyright (c) Alex W. Jackson
 Copyright (c) Andreas Naive
 Copyright (c) Angelo Salese
 Copyright (c) Ariane Fugmann
+Copyright (c) Bryan McPhail
 Copyright (c) David Haywood
 Copyright (c) ElSemi
 Copyright (c) Ernesto Corvi
+Copyright (c) Fabio Priuli
 Copyright (c) Farfetch'd
+Copyright (c) hap
+Copyright (c) K.Wilkins
 Copyright (c) Karl Stenerud
 Copyright (c) Matthew Daniels
 Copyright (c) Miguel Angel Horna
 Copyright (c) Morten Shearman Kirkegaard
+Copyright (c) Naibo
+Copyright (c) Nathan Woods
 Copyright (c) Olivier Galibert
 Copyright (c) Peter Wilhelmsen
+Copyright (c) Phil Stroffolino
+Copyright (c) Philip Bennett
 Copyright (c) R. Belmont
 Copyright (c) Robbbert
+Copyright (c) Ryan Holtz
 Copyright (c) Samuel Neves
 Copyright (c) smf
+Copyright (c) superctr
 Copyright (c) Tony La Porta
+Copyright (c) Vas Crabb
 Copyright (c) Ville Linde
 All rights reserved.
 

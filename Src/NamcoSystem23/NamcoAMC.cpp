@@ -23,6 +23,9 @@
  *
  * Namco's AMC JVS I/O board. See NamcoAMC.h.
  *
+ * Based on original work by smf in MAME. Portions Copyright (c) smf, used
+ * under the BSD 3-Clause License: see Docs/README.txt.
+ *
  * Ports (MAME's namco_amc): 2 the JVS sense lines (bit 4 out: this board's
  * sense, initialized; bits 5 and 6: a device further down the bus) and the
  * outputs, 3 switches (active low), 7 the DIP switches, 8 the motor's flags,

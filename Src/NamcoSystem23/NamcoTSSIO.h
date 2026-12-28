@@ -30,7 +30,10 @@
  *     asc3_io-c.ic14): switches, the analog inputs
  *     (the H8's ADC), the outputs, two rotary encoders (not the ASCA-1's).
  * After MAME's bus/jvs/namcoio.cpp (namco_c78_jvs_io, namco_tss_io,
- * namco_asca_1 and namco_asca_3; BSD-3-Clause).
+ * namco_asca_1 and namco_asca_3).
+ *
+ * Based on original work by smf in MAME. Portions Copyright (c) smf, used
+ * under the BSD 3-Clause License: see Docs/README.txt.
  *
  * The JVS bus is RS-485 at 115200 bit/s: a byte goes from one end to the
  * other when the sender drives the bus (its RTS) and the receiver doesn't.

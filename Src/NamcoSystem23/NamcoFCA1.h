@@ -24,7 +24,10 @@
  * Namco's FCA-1 JVS I/O board (500 GP's and Angler King's FCA-10): switches, two coin slots,
  * seven analog inputs, two rotary encoders, outputs. Its MB90F574's program
  * isn't dumped, so the board is emulated at the JVS packet level, as MAME's
- * namco_fca10 (bus/jvs/jvshle.cpp and namcoio.cpp; BSD-3-Clause) does.
+ * namco_fca10 (bus/jvs/jvshle.cpp and namcoio.cpp) does.
+ *
+ * Based on original work by smf in MAME. Portions Copyright (c) smf, used
+ * under the BSD 3-Clause License: see Docs/README.txt.
  *
  * The JVS bus is RS-485 at 115200 bit/s, 10 bits a byte. A packet is E0,
  * the destination, the length (the data and the checksum), the data and the

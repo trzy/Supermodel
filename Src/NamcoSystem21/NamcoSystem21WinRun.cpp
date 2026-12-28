@@ -23,8 +23,13 @@
  *
  * Namco System 21, the original board (the Winning Run series). Ported from
  * MAME's namcos21.cpp, namcos21_dsp.cpp, namco65.cpp, namco_c148.cpp and
- * mb87077.cpp (copyright holders as in those files; BSD 3-Clause License: see
- * Docs/README.txt).
+ * mb87077.cpp.
+ *
+ * Based on original work by Phil Stroffolino, David Haywood, K.Wilkins, Angelo
+ * Salese, Fabio Priuli, Philip Bennett and hap in MAME. Portions Copyright (c)
+ * Phil Stroffolino, David Haywood, K.Wilkins, Angelo Salese, Fabio Priuli,
+ * Philip Bennett and hap, used under the BSD 3-Clause License: see
+ * Docs/README.txt.
  *
  * The CPUs run in slices of half a scan line (MAME: a quantum of 1/60000 s),
  * in turn: the master 68000, the slave 68000, the GPU 68000, the DSP, the C65,

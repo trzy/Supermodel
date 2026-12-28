@@ -23,6 +23,11 @@
  *
  * The Namco System 23 renderer. See NamcoSystem23Render.h.
  *
+ * Based on original work by R. Belmont, Ryan Holtz, Phil Stroffolino and
+ * Olivier Galibert in MAME. Portions Copyright (c) R. Belmont, Ryan Holtz,
+ * Phil Stroffolino and Olivier Galibert, used under the BSD 3-Clause License:
+ * see Docs/README.txt.
+ *
  * The fragment shader follows CNamcoSystem23Poly::DrawSpan (MAME's
  * namcos23_renderer::render_scanline), in the same integer arithmetic.
  */

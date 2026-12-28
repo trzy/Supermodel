@@ -26,6 +26,11 @@
  * the 3D chips (C417, C412, C421, C435); and System 22.5 (Final Furlong), the
  * board before it, with Super System 22's sprites. The port follows MAME's
  * namco/namcos23.cpp. See NamcoSystem23.cpp.
+ *
+ * Based on original work by R. Belmont, Ryan Holtz, Phil Stroffolino and
+ * Olivier Galibert in MAME. Portions Copyright (c) R. Belmont, Ryan Holtz,
+ * Phil Stroffolino and Olivier Galibert, used under the BSD 3-Clause License:
+ * see Docs/README.txt.
  */
 
 #ifndef INCLUDED_NAMCOSYSTEM23_H
