@@ -48,7 +48,9 @@
  *                   reads n while busy, then 0
  *   6 RX pointer    the receive ring's next word (low 12 bits)
  *   7 TX pointer    the first word to send (0000-1FFF; a pointer into the
- *                   ring relays a received frame and wraps inside the ring)
+ *                   ring relays a received frame). It wraps inside its half of
+ *                   the buffer: Ridge Racer's three monitor version uses all of
+ *                   0000-0FFF as a ring for what it sends
  *
  * The cabinets make a ring: each one's transmitter feeds the next one's
  * receiver, and the game relays the frames of the others. Between machines,
@@ -123,7 +125,8 @@ namespace NamcoSystem22
     /*
      * The machine's place on the cable. Ring (System 22): each machine's
      * transmitter feeds the next one's receiver. Sender and Relay (Driver's
-     * Eyes, one transmitter wired to the other machines' receivers): the
+     * Eyes and Ridge Racer's three monitor version, one transmitter wired to
+     * the other machines' receivers): the
      * sender's frames go round the ring of instances, each relay taking them
      * and passing them on; what comes back to the sender is dropped.
      */

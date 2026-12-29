@@ -174,7 +174,7 @@ namespace NamcoSystem22
     std::vector<uint16_t> frame(std::min(count, MAX_FRAME));
     for (unsigned i = 0; i < frame.size(); i++)
     {
-      const unsigned index = pointer >= RING ? RING + ((pointer - RING + i) & 0xFFF) : ((pointer + i) & 0x1FFF);
+      const unsigned index = (pointer & RING) | ((pointer + i) & 0xFFF);
       frame[i] = m_ram[index];
     }
     if (m_sent.size() >= MAX_QUEUE)

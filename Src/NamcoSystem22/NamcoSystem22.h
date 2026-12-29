@@ -225,6 +225,14 @@ private:
   Game      m_game;
   bool      m_super = false;              // Super System 22
   bool      m_dirtDash = false;           // Dirt Dash (its own input layout)
+
+  // System 22's DIP switches (0 = on)
+  static constexpr uint32_t ALL_SWITCHES_OFF = 0xFFFFFFFF;
+  static constexpr uint32_t SWITCH_2_1 = 0x00010000;
+  static constexpr uint32_t SWITCH_2_2 = 0x00020000;
+  uint32_t  m_dipSwitches = ALL_SWITCHES_OFF;
+  bool      m_threeMonitors = false;      // Ridge Racer's three monitor version
+
   bool      m_airCombat = false;          // Air Combat 22 (its own input layout, no keycus)
   bool      m_timeCrisis = false;         // Time Crisis (a light gun at 430000)
   bool      m_tokyoWars = false;          // Tokyo Wars (a wheel, two pedals and two triggers)

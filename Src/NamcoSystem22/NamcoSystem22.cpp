@@ -794,7 +794,7 @@ uint32_t CNamcoSystem22::ReadLong(uint32_t addr, uint32_t mask)
     return uint32_t(SysconRead(o)) << 24 | uint32_t(SysconRead(o + 1)) << 16 | uint32_t(SysconRead(o + 2)) << 8 | SysconRead(o + 3);
   }
   if (addr >= 0x50000000 && addr < 0x50000004)
-    return 0xFFFFFFFF;    // DIP switches (all off)
+    return m_dipSwitches;
   if (addr >= 0x50000008 && addr < 0x5000000C)
     return read16(0x50000008, [](unsigned) { return uint16_t(1); });  // no developer pads
   if (addr >= 0x58000000 && addr < 0x58002000)
@@ -2681,6 +2681,30 @@ Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
     else if (m_dirtDash)
       m_output3Speaker = 0.5f;    // the road's noise
 
+    // Ridge Racer's three monitor version: a board for each screen, linked by
+    // their C139s, with the switches SW2:1 and 2 for which one it is (0 = on).
+    // The centre one, unless an environment variable asks for a side.
+    // The centre's board sends the race and the sides' take it, as Driver's Eyes
+    // (the cable is said to be split like that in Ridge Racer Full Scale; this
+    // cabinet's isn't known. The game only turns the sides' view 60 degrees: it
+    // allows for no difference in time between them)
+    m_dipSwitches = ALL_SWITCHES_OFF;
+    m_threeMonitors = game.name == "ridgerac3m";
+    if (m_threeMonitors)
+    {
+      const char *setting = getenv("SUPERMODEL_NAMCOSYSTEM22_SCREEN");
+      const std::string screen = setting ? setting : "";
+      if (screen == "left")
+        m_dipSwitches &= ~SWITCH_2_1;
+      else if (screen != "right")
+        m_dipSwitches &= ~SWITCH_2_2;
+
+      const bool centre = !(m_dipSwitches & SWITCH_2_2);
+      m_link.SetRole(centre ? NamcoSystem22::CLink::Role::Sender : NamcoSystem22::CLink::Role::Relay);
+      InfoLog("Ridge Racer: the %s screen's board%s.", centre ? "centre" : screen.c_str(),
+              m_server ? ", linked" : " (no link: the network is off)");
+    }
+
     // the start lamp's MCU output (MAME's table above mcu_port4_w)
     if (m_airCombat || m_tokyoWars)
       m_startLampBit = 1;
@@ -2725,7 +2749,7 @@ Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
   // as the Model 1, 2 and 3 boards)
   if (game.netboard_present)
     m_link.Init(m_server, LinkTypes::System22Link, m_config["AddressOut"].ValueAs<std::string>(), uint16_t(m_config["PortOut"].ValueAs<unsigned>()),
-                m_config["NetFrameSync"].ValueAsDefault<bool>(true));
+                m_threeMonitors || m_config["NetFrameSync"].ValueAsDefault<bool>(true));
   m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outRL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);

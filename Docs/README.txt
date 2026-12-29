@@ -823,6 +823,26 @@ Machines with the same number do not see each other.  Give each one another car,
 color or team as well.
 
 
+Ridge Racer (Three Monitor Version)
+-----------------------------------
+
+This cabinet has a board for each of its three screens.  Run a copy of
+Supermodel for each one, linked as above, with the environment variable
+SUPERMODEL_NAMCOSYSTEM22_SCREEN set to 'left' or 'right' for the sides.  Without
+it, a copy is the center screen, which has the controls and can also be played
+alone.
+
+On Windows, with all three on the same computer, each from a folder of its own:
+
+  Center:  Supermodel ridgerac3m.zip -net -port-in=1970 -port-out=1971
+
+  Left:    set SUPERMODEL_NAMCOSYSTEM22_SCREEN=left
+           Supermodel ridgerac3m.zip -net -port-in=1971 -port-out=1972
+
+  Right:   set SUPERMODEL_NAMCOSYSTEM22_SCREEN=right
+           Supermodel ridgerac3m.zip -net -port-in=1972 -port-out=1970
+
+
 Sega Rally 2
 ------------
 
