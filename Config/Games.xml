@@ -13092,6 +13092,7 @@
         <input type="analog_joystick2" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">

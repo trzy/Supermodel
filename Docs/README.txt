@@ -793,11 +793,12 @@ Start, Service, Test.
 Namco System 22 Games (Linked Play)
 -----------------------------------
 
-'Ace Driver', 'Ace Driver: Victory Lap', 'Cyber Cycles', 'Rave Racer', 'Ridge
-Racer 2' and 'Tokyo Wars' can be linked.  Turn on the network in each copy of
-Supermodel (option '-net', or in the settings), and make a ring of them: each
-one's outgoing address and port ('-address-out', '-port-out') are the next one's
-address and incoming port ('-port-in').  For two copies on the same computer:
+'Ace Driver', 'Ace Driver: Victory Lap', 'Cyber Commando', 'Cyber Cycles', 'Rave
+Racer', 'Ridge Racer 2' and 'Tokyo Wars' can be linked.  Turn on the network in
+each copy of Supermodel (option '-net', or in the settings), and make a ring of
+them: each one's outgoing address and port ('-address-out', '-port-out') are the
+next one's address and incoming port ('-port-in').  For two copies on the same
+computer:
 
   Supermodel raverace.zip -net -port-in=1970 -port-out=1971
   Supermodel raverace.zip -net -port-in=1971 -port-out=1970
@@ -809,6 +810,9 @@ OPTIONS.  The bottom line of most menus says which controls to use.
 
   Ace Driver,     PCB ID NUMBER.  Kept when you leave Test mode.
   Victory Lap
+  Cyber Commando  CPU NO. (the gun trigger changes it, the missile button leaves
+                  the page).  Answer Yes! when the game asks if you want to
+                  fight a challenger.
   Cyber Cycles    ID NUMBER.
   Rave Racer      CPU NUMBER (the wheel chooses, the gas pedal selects).  Kept
                   when you leave the page with EXIT.
