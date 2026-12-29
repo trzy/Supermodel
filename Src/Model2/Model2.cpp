@@ -586,7 +586,7 @@ uint32_t CModel2::GeoFeed()
       m_geoParse = GeoParse::Function;
       return 0x07800f0f;
     }
-    uint32_t word = m_bufferRAM[m_geoFeedAddress & 0x7fff];
+    uint32_t word = GeoList()[m_geoFeedAddress & 0x7fff];
     m_geoFeedAddress++;
     switch (m_geoParse)
     {
@@ -778,7 +778,7 @@ void CModel2::RunGeometrizer()
   if (m_geoCompare)
   {
     m_video3d.m_pushTrace = [&](uint32_t data) { hle.push_back(data); };
-    m_video3d.GeoParse(m_geoReadAddress);
+    m_video3d.GeoParse(m_geoReadAddress, GeoList());
     m_video3d.m_pushTrace = [&](uint32_t data) { lle.push_back(data); };
   }
 
@@ -820,6 +820,28 @@ void CModel2::RunGeometrizer()
 /******************************************************************************
  Geometrizer ports
 ******************************************************************************/
+
+// The game starts a display list. Daytona USA writes it at the read address,
+// over the last one, and relies on being done by the geometrizer's next start,
+// at a vblank: it is, when it starts from the vblank. Linked, it starts from
+// the communication board's flip gate, when the other machine's data comes, and
+// without the frame sync (NetFrameSync) that can be anywhere in the frame. The
+// geometrizer then read a list half written, with the last one's words after
+// it, as commands: one of these filled the table of texture parameters, which
+// the game sends at its start only, and the level of detail was wrong until the
+// next start (textures black or plain). So the last complete list is kept, and
+// used until the new one is complete: the game then sets the read address.
+void CModel2::GeoListStart()
+{
+  if (m_comm.Networked() && m_geoListCloses && m_geoWriteAddress == m_geoReadAddress)
+  {
+    // (one given up half way does not replace the last complete one)
+    if (!m_geoListOpen)
+      m_geoLastList = m_bufferRAM;
+    m_geoListOpen = true;
+  }
+  m_geoListCloses = false;
+}
 
 void CModel2::GeoPush(uint32_t data)
 {
@@ -867,9 +889,16 @@ void CModel2::GeoWrite(uint32_t offset, uint32_t data)
     }
   }
   else if (address == 0x1008)
+  {
     m_geoWriteAddress = data & 0xfffff;
+    GeoListStart();
+  }
   else if (address == 0x3008)
+  {
     m_geoReadAddress = data & 0xfffff;
+    m_geoListOpen = false;
+    m_geoListCloses = true;
+  }
   else
     DebugLog("Model 2: geo_w %08X = %08X\n", address, data);
 }
@@ -2789,7 +2818,7 @@ void CModel2::RunFrame(void)
         if (m_geoLLE)
           RunGeometrizer();
         else
-          m_video3d.GeoParse(m_geoReadAddress);
+          m_video3d.GeoParse(m_geoReadAddress, GeoList());
       }
       if (m_intEna & 1)
       {
@@ -2904,6 +2933,7 @@ void CModel2::Reset(void)
   }
   m_geoWriteAddress = 0;
   m_geoReadAddress = 0;
+  m_geoListOpen = m_geoListCloses = false;
   GeoDefaultLengths(m_geoCommandLength, m_geoDataLength);
   m_coproBank = 0;
   m_coproSinCosBase = m_coproInvBase = m_coproISqrtBase = 0;
@@ -3039,6 +3069,11 @@ void CModel2::SaveState(CBlockFile *SaveState)
   m_video3d.SaveState(SaveState);
   m_uart.SaveState(SaveState, "Model 2 UART");
   m_comm.SaveState(SaveState);
+  if (m_geoListOpen)
+  {
+    SaveState->NewBlock("Model 2 last display list", __FILE__);
+    WriteVector(SaveState, m_geoLastList);
+  }
   m_eeprom.SaveState(SaveState);
   if (m_extra != Extra::None)
   {
@@ -3192,6 +3227,14 @@ void CModel2::LoadState(CBlockFile *SaveState)
   m_video3d.LoadState(SaveState);
   m_uart.LoadState(SaveState, "Model 2 UART");
   m_comm.LoadState(SaveState);
+  // The display list being written when the state was saved
+  m_geoListOpen = Result::OKAY == SaveState->FindBlock("Model 2 last display list");
+  m_geoListCloses = false;
+  if (m_geoListOpen)
+  {
+    m_geoLastList.resize(m_bufferRAM.size());
+    ReadVector(SaveState, m_geoLastList);
+  }
   m_eeprom.LoadState(SaveState);
   if (m_extra != Extra::None && Result::OKAY == SaveState->FindBlock("Model 2 protection"))
   {

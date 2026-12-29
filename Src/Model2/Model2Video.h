@@ -94,7 +94,7 @@ namespace Model2
 
     // At vblank (when the board starts a frame): walks the display list in
     // buffer RAM from readAddress and sorts the frame's polygons
-    void GeoParse(uint32_t readAddress);
+    void GeoParse(uint32_t readAddress, const uint32_t *bufferRAM);
 
     // Model 2B with the geometrizer's program run (a SHARC): its output goes
     // to the z-sort/rasterizer input instead (MAME's model2_3d_push, which its

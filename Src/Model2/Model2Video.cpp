@@ -3053,8 +3053,9 @@ const std::vector<GPUVertex> &CVideo::BuildGPU()
  Supermodel interface
 ******************************************************************************/
 
-void CVideo::GeoParse(uint32_t readAddress)
+void CVideo::GeoParse(uint32_t readAddress, const uint32_t *bufferRAM)
 {
+  m_bufferram = bufferRAM;
   m_geo_read_start_address = readAddress;
   geo_parse();
 }

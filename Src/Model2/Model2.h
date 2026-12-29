@@ -315,6 +315,13 @@ private:
   // Geometrizer ports
   uint32_t  m_geoCtl = 0, m_geoCount = 0;
   uint32_t  m_geoWriteAddress = 0, m_geoReadAddress = 0;
+  // Linked machines only: the last complete display list, kept when the game
+  // starts to write over it (see GeoListStart)
+  std::vector<uint32_t> m_geoLastList;
+  bool      m_geoListOpen = false;        // the list at the read address is being written
+  bool      m_geoListCloses = false;      // the game sets the read address once a list is written
+  void      GeoListStart();
+  const uint32_t *GeoList() const { return m_geoListOpen ? m_geoLastList.data() : m_bufferRAM.data(); }
   bool      m_geoLLE = false;             // 2B: run the geometrizer's program instead of the simulation
   bool      m_geoCompare = false;         // 2B: run both and compare (debugging aid)
   uint64_t  m_geoCompareStats[5] = {};    // words: exact, 1-4 apart, up to 0x400, more, unmatched
