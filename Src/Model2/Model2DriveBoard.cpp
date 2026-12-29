@@ -31,6 +31,9 @@
 #include "Inputs/Inputs.h"
 
 #include <algorithm>
+#include <zlib.h>
+
+static constexpr UINT32 EPR16488A_CRC32 = 0x546C5D1A;   // Daytona USA's drive program
 
 CModel2DriveBoard::CModel2DriveBoard(const Util::Config::Node &config)
   : CDriveBoard(config)
@@ -88,6 +91,7 @@ void CModel2DriveBoard::LoadState(CBlockFile *SaveState)
 void CModel2DriveBoard::Reset(void)
 {
   CDriveBoard::Reset();
+  m_daytona = crc32(0, m_rom, 0x10000) == EPR16488A_CRC32;
   m_motor = 0xFF;
   m_adcValue = 0x80;
   m_adcBit = 0;
@@ -154,6 +158,16 @@ UINT8 CModel2DriveBoard::Read8(UINT32 addr)
   if (addr >= 0xE000)
     return m_ram[addr - 0xE000];
   return 0xFF;
+}
+
+void CModel2DriveBoard::Write8(UINT32 addr, UINT8 data)
+{
+  CDriveBoard::Write8(addr, data);
+  // Daytona's program sets the wheel's centre (E122) only in the measurement
+  // that switch 4 skips, and keeps 00 without it: set here as the measurement
+  // sets it, when the program says it is ready (E001)
+  if (m_daytona && addr == 0xE001 && data == 1)
+    m_ram[0xE122 - 0xE000] = 0x80;
 }
 
 UINT8 CModel2DriveBoard::IORead8(UINT32 portNum)

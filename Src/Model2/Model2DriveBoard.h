@@ -53,6 +53,9 @@
  * such spring, that measures the wheel's own friction instead and takes about
  * a minute (and a wheel that never moves fails it: no force at all). With it
  * on, which Supermodel sets, the board skips it and takes 5 as its base.
+ * Daytona's program sets the wheel's centre (80) in that measurement only:
+ * skipped, it keeps 00, and its centring springs push to one side for good.
+ * The centre is set for it (Write8).
  * Sega Rally's program (EPR-17891) checks the same switch, but measures each
  * way to 30 from the centre, a step every 2560 interrupts, and adds the power
  * only when a command pushes the wheel further out, against the spring; with
@@ -81,6 +84,7 @@ public:
   void RunFrame(void) override;
 
   UINT8 Read8(UINT32 addr) override;
+  void Write8(UINT32 addr, UINT8 data) override;
   UINT8 IORead8(UINT32 portNum) override;
   void IOWrite8(UINT32 portNum, UINT8 data) override;
 
@@ -93,6 +97,7 @@ private:
   void SendForce(INT8 force);
   void StopForce(void);
 
+  bool  m_daytona = false;      // the program is Daytona's (EPR-16488A)
   UINT8 m_motor = 0xFF;         // port 46
   UINT8 m_adcValue = 0x80;      // the value being shifted out
   UINT8 m_adcBit = 0;           // bits left to shift out
