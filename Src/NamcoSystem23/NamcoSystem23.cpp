@@ -65,7 +65,7 @@
  *   0F200000-0F203FFF  C422 RAM; 0F300000-0F30000F its registers
  *
  * The interrupts (MAME's System 23 numbers): vblank IP2, the C361 or the sub
- * CPU IP3, the C435 IP4, the C422 IP5, the sub CPU serial IP7.
+ * CPU IP3, the C435 IP4, the C422 IP5, the RS-232 port IP6.
  */
 
 #include "NamcoSystem23/NamcoSystem23.h"
@@ -407,14 +407,23 @@ uint16_t CNamcoSystem23::Read16(uint32_t addr)
       // game then runs without the camera features. Race On! has one too, bit
       // 5, but it can't take the player's photo that way, and waits for the
       // picture for good: it has CNamcoGMEN. Its bit 4 off runs a test of the
-      // steering wheel's motor, which isn't here either.
-      return uint16_t((m_raceOn ? 0x00EF : m_gmen ? 0x00BF : 0x00FF) | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
+      // steering wheel's motor, and the game then uses the motor (CNamcoSTR).
+      return uint16_t(((m_raceOn && !m_strPresent) ? 0x00EF : (m_gmen && !m_raceOn) ? 0x00BF : 0x00FF) | ((m_irqCause & IRQ_C361) ? 0x400 : 0) | ((m_irqCause & IRQ_C422) ? 0 : 0x2000) | 0x4000);
     case 0x4: case 0x6: return 1;         // developer pads: none
     default: return 0;
     }
   }
   if (m_raceOn && addr >= CNamcoGMEN::BASE && addr < CNamcoGMEN::END)
     return m_gmenBoard.Read16(addr);
+  // The RS-232 port, with Race On!'s motor board on it
+  if (m_strPresent && addr == 0x0E800000)
+    return m_rs232.ReadStatus();
+  if (m_strPresent && addr == 0x0E800002)
+  {
+    const uint8_t data = m_rs232.ReadData();
+    SetCause(IRQ_RS232, m_rs232.IRQ());
+    return data;
+  }
   // Sub CPU serial (MAME: always ready, no data)
   if (addr == 0x0E800000)
   {
@@ -586,6 +595,16 @@ void CNamcoSystem23::Write16(uint32_t addr, uint16_t data, uint16_t mask)
   if (m_raceOn && addr >= CNamcoGMEN::BASE && addr < CNamcoGMEN::END)
   {
     m_gmenBoard.Write16(addr, data, mask);
+    return;
+  }
+  // The RS-232 port, with Race On!'s motor board on it
+  if (m_strPresent && (addr == 0x0E800000 || addr == 0x0E800002))
+  {
+    if (addr == 0x0E800000)
+      m_rs232.WriteControl(uint8_t(data));
+    else
+      m_rs232.WriteData(uint8_t(data));
+    SetCause(IRQ_RS232, m_rs232.IRQ());
     return;
   }
   // Sub CPU serial: data out (MAME: the interrupt raised, nothing sent)
@@ -1047,7 +1066,8 @@ void CNamcoSystem23::UpdateIRQs()
   m_main.SetIRQLine(1, (m_irqCause & (IRQ_C361 | IRQ_SUBCPU)) != 0);
   m_main.SetIRQLine(2, (m_irqCause & IRQ_C435) != 0);
   m_main.SetIRQLine(3, (m_irqCause & IRQ_C422) != 0);
-  m_main.SetIRQLine(5, (m_irqCause & IRQ_RS232) != 0);
+  // (MAME has it on IP7, which is the timer's. Race On!'s handler for it is IP6's)
+  m_main.SetIRQLine(4, (m_irqCause & IRQ_RS232) != 0);
 }
 
 
@@ -1149,6 +1169,8 @@ void CNamcoSystem23::RunLine(int line)
     m_amc.Run(n);
     m_io.SetDownstream(true, m_amc.SenseInitialized());
   }
+  if (m_strPresent)
+    RunSteeringBoard();
   // the FCA-1 board, in bit times
   if (m_fcaPresent)
   {
@@ -1157,6 +1179,33 @@ void CNamcoSystem23::RunLine(int line)
     const int n = int(m_ioOwed);
     m_ioOwed -= n;
     m_fca.Run(n);
+  }
+}
+
+// Race On!'s motor board and the serial line to it, for a line's time
+void CNamcoSystem23::RunSteeringBoard()
+{
+  constexpr double linesPerSecond = FRAME_HZ * TOTAL_LINES;
+
+  uint8_t sent = 0;
+  if (m_rs232.Run(float(CNamcoSTR::CHARACTERS_PER_SECOND / linesPerSecond), sent))
+    m_str.Receive(sent);
+
+  // (a character's time apart)
+  m_strReplyOwed = std::min(m_strReplyOwed + CNamcoSTR::CHARACTERS_PER_SECOND / linesPerSecond, 1.0);
+  if (m_strReplyOwed >= 1.0 && m_str.HasReply() && m_rs232.CanReceive())
+  {
+    m_rs232.Receive(m_str.TakeReply());
+    m_strReplyOwed = 0;
+  }
+  SetCause(IRQ_RS232, m_rs232.IRQ());
+
+  m_str.SetPowerLine((m_io.Output() & STR_POWER_LINE) != 0);
+  m_strOwed += CNamcoSTR::TICKS_PER_SECOND / linesPerSecond;
+  while (m_strOwed >= 1.0)
+  {
+    m_str.Tick();
+    m_strOwed -= 1.0;
   }
 }
 
@@ -1250,6 +1299,8 @@ void CNamcoSystem23::UpdateInputs()
     };
     const int wheel = std::clamp(int(m_inputs->steering->value), 0, 255);
     in.analog[0] = uint16_t((wheel << 2) | (wheel >> 6));
+    if (m_strPresent)
+      m_str.SetWheel(in.analog[0], int(CNamcoSTR::TICKS_PER_SECOND / FRAME_HZ));
     in.analog[1] = pedal(m_inputs->accelerator->value);
     in.analog[2] = pedal(m_inputs->brake->value);
     in.start1 = sw(m_inputs->viewChange);
@@ -1420,6 +1471,8 @@ void CNamcoSystem23::RunFrame(void)
   m_frameNumber++;
   if (m_amcPresent)
     m_wheelMotor.SetForce(m_amc.MotorForce());
+  if (m_strPresent)
+    m_wheelMotor.SetForce(m_str.TakeForce(), CNamcoSTR::MAX_FORCE);
   MixAudio();
   // Debugging aid: where the CPUs are, each second
   if (getenv("SUPERMODEL_NAMCOSYSTEM23_LOG") && (m_frameNumber % 60) == 0)
@@ -1687,6 +1740,10 @@ void CNamcoSystem23::Reset(void)
   if (m_fcaPresent)
     m_fca.Reset();
   m_gmenBoard.Reset();
+  m_str.Reset();
+  m_rs232.Reset();
+  m_strOwed = 0;
+  m_strReplyOwed = 0;
   m_restFrames = REST_FRAMES;
   std::fill(std::begin(m_raftPressure), std::end(m_raftPressure), uint16_t(0));
   m_raftLines = 0;
@@ -1782,6 +1839,14 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
     m_fca.SaveState(SaveState);
   if (m_raceOn)
     m_gmenBoard.SaveState(SaveState);
+  if (m_strPresent)
+  {
+    SaveState->NewBlock("Namco STR", __FILE__);
+    m_str.SaveState(SaveState);
+    m_rs232.SaveState(SaveState);
+    SaveState->Write(m_strOwed);
+    SaveState->Write(m_strReplyOwed);
+  }
   m_c352.SaveState(SaveState, "Namco System 23 C352");
   m_poly.SaveState(SaveState);
   m_link.SaveState(SaveState);
@@ -1862,6 +1927,19 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
     m_fca.LoadState(SaveState);
   if (m_raceOn)
     m_gmenBoard.LoadState(SaveState);
+  // (without the block: saved with force feedback off)
+  if (m_strPresent)
+  {
+    m_str.Reset();
+    m_rs232.Reset();
+    if (SaveState->FindBlock("Namco STR") == Result::OKAY)
+    {
+      m_str.LoadState(SaveState);
+      m_rs232.LoadState(SaveState);
+      SaveState->Read(m_strOwed);
+      SaveState->Read(m_strReplyOwed);
+    }
+  }
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
@@ -1990,6 +2068,13 @@ bool CNamcoSystem23::LoadROMs(const ROMSet &rom_set)
   {
     m_amcPresent = true;
     m_amc.Init(&m_amcHost, m_amcROM.data(), m_amcROM.size());
+  }
+  // Race On!'s motor board. Without it the game is told that there is none
+  m_strPresent = false;
+  if (m_raceOn && m_ioPresent && m_config["ForceFeedback"].ValueAsDefault<bool>(false) && rom_set.GetROM("str").size)
+  {
+    m_strPresent = load("str", m_strROM, 0x80000, false);
+    m_str.Init(m_strROM.data(), m_strROM.size());
   }
   // The link: the C422, System 22's C139 (the same buffer and registers; the
   // games drive it as System 22's do). To the next machine with the network

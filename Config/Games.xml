@@ -15541,6 +15541,9 @@
       <region name="subcpu" stride="1" chunk_size="1">
         <file offset="0" name="ro2vera.ic3" crc32="0xA763ECB7" size="0x80000" />
       </region>
+      <region name="str" stride="1" chunk_size="1" required="false">
+        <file offset="0" name="ro1_str-0a.ic16" crc32="0x27D39E1F" size="0x80000" />
+      </region>
       <region name="data" stride="2" chunk_size="1">
         <file offset="0" name="ro1mtah.2j" crc32="0x216ABFB1" size="0x800000" />
         <file offset="1" name="ro1mtal.2h" crc32="0x17646306" size="0x800000" />

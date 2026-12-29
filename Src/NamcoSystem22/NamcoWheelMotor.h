@@ -60,13 +60,13 @@ public:
     m_enabled = enabled;
   }
 
-  // The motor's force: -63 (left) to 63 (right)
-  void SetForce(int force)
+  // The motor's force: -63 (left) to 63 (right), or to another maximum
+  void SetForce(int force, int maximum = MAX_FORCE)
   {
-    force = std::clamp(force, -MAX_FORCE, MAX_FORCE);
+    force = std::clamp(force, -maximum, maximum);
     if (force == m_force)
       return;
-    Send(FFConstantForce, float(force) / float(MAX_FORCE));
+    Send(FFConstantForce, float(force) / float(maximum));
     m_force = force;
   }
 

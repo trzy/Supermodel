@@ -616,6 +616,10 @@ In 'Rave Racer', the steering wheel's motor must first be turned on in the test
 menu: select CHECK (with the gas pedal), select FEEDBACK STEERING the same way,
 and turn the wheel to change it to ON.
 
+'Race On!' has it too, with its motor board's ROM (ro1_str-0a.ic16) in the ZIP
+archive. The game then tests the board when it starts.  Save states made without
+force feedback don't have it: start the game again to use it.
+
 Force feedback will only work with the DirectInput (the default on Windows) and
 XInput input systems.  XInput is intended only for XBox 360 controllers, which
 do not support force feedback through DirectInput.
