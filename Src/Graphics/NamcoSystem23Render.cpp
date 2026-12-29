@@ -487,8 +487,9 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     m_gpuTried = true;
     m_gpuReady = InitGPU();
   }
-  const bool sprites = frame.spriteROM && m_gpuReady && InitSprites(frame);
-  m_target = sprites ? m_sceneFBO : m_aaTarget;
+  const bool scene = m_gpuReady && InitScene();
+  const bool sprites = scene && frame.spriteROM && InitSprites(frame);
+  m_target = scene ? m_sceneFBO : m_aaTarget;
   BeginDraw(m_wideScreen && m_gpuReady);
   if (!m_gpuReady)
   {
@@ -501,6 +502,8 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
   glScissor(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
   glClearColor(float((frame.bgColor >> 16) & 0xFF) / 255.0f, float((frame.bgColor >> 8) & 0xFF) / 255.0f, float(frame.bgColor & 0xFF) / 255.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
+  glStencilMask(0xFF);
+  glClear(GL_STENCIL_BUFFER_BIT);
   if (sprites)
   {
     glDepthMask(GL_TRUE);
@@ -578,7 +581,18 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     glUniform2f(m_polyShader.uniformLocMap["xMap"], float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
     glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
     glBindVertexArray(m_polyVAO);
-    glDrawArrays(GL_TRIANGLES, 0, GLsizei(vertices.size()));
+    // (each marks its pixels, or takes the mark off them)
+    glEnable(GL_STENCIL_TEST);
+    glStencilMask(STENCIL_OVER_TEXT);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+    size_t first = 0;
+    for (const NamcoSystem23GPUList::Run &run : frame.polygons->runs)
+    {
+      glStencilFunc(GL_ALWAYS, run.overText ? STENCIL_OVER_TEXT : 0, STENCIL_OVER_TEXT);
+      glDrawArrays(GL_TRIANGLES, GLint(first), GLsizei(run.end - first));
+      first = run.end;
+    }
+    glDisable(GL_STENCIL_TEST);
     glBindVertexArray(0);
     m_polyShader.DisableShader();
     glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
@@ -594,9 +608,16 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
 
   if (sprites)
     DrawSprites(*frame.polygons, false);
-  // the text layer
+  // the text layer, but for where what is seen goes over it
   if (frame.textLayer)
+  {
+    glEnable(GL_STENCIL_TEST);
+    glStencilMask(0);
+    glStencilFunc(GL_EQUAL, 0, STENCIL_OVER_TEXT);
     DrawImage(frame.textLayer, true);
+    glDisable(GL_STENCIL_TEST);
+    glStencilMask(0xFF);
+  }
   if (sprites)
     DrawSprites(*frame.polygons, true);
   if (frame.gamma)
@@ -620,11 +641,14 @@ void CNamcoSystem23Render::DrawSprites(const NamcoSystem23GPUList &list, bool ov
     glBindBuffer(GL_ARRAY_BUFFER, 0);
   }
 
-  glStencilMask(0xFF);
+  // A pixel no sprite has taken yet has 0 in STENCIL_SPRITES. One that shows the
+  // sprite loses the polygons' mark; one behind the polygons keeps it.
+  glStencilMask(STENCIL_SPRITES);
   glClear(GL_STENCIL_BUFFER_BIT);
+  glStencilMask(0xFF);
   glEnable(GL_STENCIL_TEST);
-  glStencilFunc(GL_EQUAL, 0, 0xFF);
-  glStencilOp(GL_KEEP, GL_INCR, GL_INCR);
+  glStencilFunc(GL_GREATER, 1, STENCIL_SPRITES);
+  glStencilOp(GL_KEEP, GL_INCR, GL_REPLACE);
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
   glEnable(GL_BLEND);
@@ -726,6 +750,41 @@ void CNamcoSystem23Render::ApplyGamma(const uint16_t *gamma)
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
 }
 
+// The frame buffer the picture is drawn in, with a depth buffer (for the sprites)
+// and a stencil buffer
+bool CNamcoSystem23Render::InitScene()
+{
+  if (m_sceneTried)
+    return m_sceneReady;
+  m_sceneTried = true;
+
+  glGenTextures(1, &m_sceneColor);
+  glBindTexture(GL_TEXTURE_2D, m_sceneColor);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  glBindTexture(GL_TEXTURE_2D, 0);
+
+  glGenRenderbuffers(1, &m_sceneDepth);
+  glBindRenderbuffer(GL_RENDERBUFFER, m_sceneDepth);
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels));
+  glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+  glGenFramebuffers(1, &m_sceneFBO);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sceneColor, 0);
+  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_sceneDepth);
+  const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (!complete)
+  {
+    ErrorLog("Namco System 23 renderer: unable to make the frame buffer.");
+    return false;
+  }
+  m_sceneReady = true;
+  return true;
+}
+
 bool CNamcoSystem23Render::InitSprites(const GPUFrame &frame)
 {
   if (m_spritesTried)
@@ -753,30 +812,6 @@ bool CNamcoSystem23Render::InitSprites(const GPUFrame &frame)
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, 4096, GLsizei(frame.spriteROMSize / 4096), 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, frame.spriteROM);
-
-  glGenTextures(1, &m_sceneColor);
-  glBindTexture(GL_TEXTURE_2D, m_sceneColor);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-  glBindTexture(GL_TEXTURE_2D, 0);
-
-  glGenRenderbuffers(1, &m_sceneDepth);
-  glBindRenderbuffer(GL_RENDERBUFFER, m_sceneDepth);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels));
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
-
-  glGenFramebuffers(1, &m_sceneFBO);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sceneColor, 0);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_sceneDepth);
-  const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  if (!complete)
-  {
-    ErrorLog("Namco System 23 renderer: unable to make the sprites' frame buffer.");
-    return false;
-  }
 
   glGenVertexArrays(1, &m_spriteVAO);
   glGenBuffers(1, &m_spriteVBO);

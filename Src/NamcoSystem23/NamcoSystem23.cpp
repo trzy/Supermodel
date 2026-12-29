@@ -1496,8 +1496,8 @@ void CNamcoSystem23::MakeImage()
   else
     m_poly.Render(m_image.data(), m_pens.data());
 
-  // text layer, over the 3D (MAME draws it under and over, by its priority
-  // bitmap: the polygons always mark theirs for the text to go over them)
+  // text layer, over the 3D but for the polygons that go over it (see
+  // CNamcoSystem23Poly::OverText)
   if (layerFlags & 4)
   {
     const bool fade = (fadeFlags & 2) && fadeFactor;
@@ -1529,6 +1529,8 @@ void CNamcoSystem23::MakeImage()
         const uint8_t bits = BEByte(m_textRAM, charAddr);
         const uint8_t pen = (col & 1) ? (bits & 15) : (bits >> 4);
         if (pen == 15)
+          continue;
+        if (!gpu && m_poly.OverText(int(x), y))
           continue;
         const uint32_t n = uint32_t(palBase | ((tile >> 12) << 4) | pen);
         int r = (m_pens[n] >> 16) & 0xFF, g = (m_pens[n] >> 8) & 0xFF, b = m_pens[n] & 0xFF;

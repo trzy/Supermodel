@@ -69,6 +69,16 @@ struct NamcoSystem23GPUSpriteVertex
 struct NamcoSystem23GPUList
 {
   std::vector<NamcoSystem23GPUVertex> vertices;   // triangles
+
+  // The vertices in runs, in order: the polygons of a run all go over the text
+  // layer, or all under it
+  struct Run
+  {
+    size_t end;       // the vertex after its last
+    bool overText;
+  };
+  std::vector<Run> runs;
+
   std::vector<NamcoSystem23GPUSpriteVertex> sprites;   // triangles, the sprite on top first
   uint32_t fadeColor = 0;                    // 0xRRGGBB, the sprites' (a polygon has its own)
   uint32_t fogColor = 0;                     // 0xRRGGBB
@@ -146,6 +156,10 @@ public:
   // (the software renderer) after the text layer: the sprites that go over it
   void DrawSpritesOverText(uint32_t *image);
   static constexpr int MAX_SPRITES = 0x280;
+
+  // (the software renderer) whether what is seen of the 3D at a pixel goes over
+  // the text layer
+  bool OverText(int x, int y) const { return m_overText[size_t(y) * WIDTH + size_t(x)] != 0; }
 
   // Wide screen (the GPU renderer): viewports at the screen's left and right
   // edges reach this many native pixels further (CNamcoSystem23Render::WideExtension)
@@ -287,6 +301,7 @@ private:
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
   void EmitGPU(const Poly &p);
+  static bool OverText(const RenderData &rd);
   void DrawPolygon(const Poly &p);
   void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
   // the sprites
@@ -369,6 +384,8 @@ private:
   std::vector<SpritePixel> m_spriteLayer;
   std::vector<int> m_polyAtPixel;       // the polygon seen at each pixel: its place in the drawing order, from 1 (0: none)
   int m_drawing = 0;                    // the one being drawn
+
+  std::vector<uint8_t> m_overText;      // see OverText()
 
   // the render list (being made) and the polygons
   std::vector<RenderEntry> m_entries;   // the list being built

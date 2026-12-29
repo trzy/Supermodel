@@ -1409,6 +1409,21 @@ bool CNamcoSystem23Poly::StencilLookup(uint32_t x, uint32_t y) const
   return !((m_c412SRAM[offs] >> bit) & 1);
 }
 
+// Colour mode 1 puts a polygon over the text layer, as on Super System 22, but
+// not a half blended one: where it's the one seen, the text layer isn't. Its
+// place among the polygons is the same as ever. Seen on boards:
+// - Motocross Go! plays its attract's video on the text layer, and cuts letters
+//   out of a black sheet of these polygons in front of it.
+// - Downhill Bikers' marker for the section of the course is over the bar.
+// - 500 GP's ranking has the picture of the course over its panel; the fences by
+//   the road, half blended in the same mode, are under the text.
+// Angler King's fishing rod is one, and stays in the hand that holds it. MAME has
+// the rule (without the half blend), but doesn't use it.
+bool CNamcoSystem23Poly::OverText(const RenderData &rd)
+{
+  return (rd.cmode & 7) == 1 && !rd.blend;
+}
+
 // MAME's render_scanline. x0..x1 and y are on the screen.
 void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx)
 {
@@ -1507,6 +1522,7 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       continue;
     }
     dest[vx] = uint32_t((r << 16) | (g << 8) | b);
+    m_overText[size_t(y) * WIDTH + vx] = OverText(rd) ? 1 : 0;
     if (m_spriteROM)
       m_polyAtPixel[size_t(y) * WIDTH + vx] = m_drawing;
   }
@@ -1645,6 +1661,7 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   if (gpu)
   {
     gpu->vertices.clear();
+    gpu->runs.clear();
     gpu->corners.clear();
     gpu->sprites.clear();
     gpu->fadeColor = uint32_t(((m_c404[0x16] & 0xFF) << 16) | ((m_c404[0x17] & 0xFF) << 8) | (m_c404[0x18] & 0xFF));
@@ -1676,13 +1693,22 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
       std::fill(m_polyAtPixel.begin(), m_polyAtPixel.end(), 0);
   }
 
+  if (!m_gpu)
+    m_overText.assign(size_t(WIDTH) * HEIGHT, 0);
+
   m_drawing = 0;
   for (int i = 0; i < m_polyCount; i++)
   {
     m_drawing++;
     const Poly &p = *m_order[i];
     if (m_gpu)
+    {
       EmitGPU(p);
+      const bool overText = OverText(p.rd);
+      if (m_gpu->runs.empty() || m_gpu->runs.back().overText != overText)
+        m_gpu->runs.push_back({ 0, overText });
+      m_gpu->runs.back().end = m_gpu->vertices.size();
+    }
     else
       DrawPolygon(p);
   }
@@ -1930,6 +1956,7 @@ void CNamcoSystem23Poly::MixSprites(uint32_t *image, bool overText)
         rgb |= uint32_t((int((pixel.rgb >> shift) & 0xFF) * amount + int((image[i] >> shift) & 0xFF) * (0x100 - amount)) >> 8) << shift;
     }
     image[i] = rgb;
+    m_overText[i] = overText ? 1 : 0;
   }
 }
 

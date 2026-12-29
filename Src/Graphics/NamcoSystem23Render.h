@@ -112,6 +112,7 @@ private:
   void EndDraw();
   void DrawImage(const uint32_t *image, bool blend);
   void ApplyGamma(const uint16_t *gamma);
+  bool InitScene();
   bool InitSprites(const GPUFrame &frame);
   void DrawSprites(const NamcoSystem23GPUList &list, bool overText);
 
@@ -145,15 +146,27 @@ private:
   size_t m_textileSize = 0;
   std::vector<float> m_cornerRows;
 
+  // The frame buffer the picture is drawn in. Its stencil buffer has the pixels
+  // where a polygon that goes over the text layer is seen, and the ones that the
+  // sprites have taken; its depth buffer, for the sprites, the polygons' places
+  // in the drawing order (the nearer, the later).
+  // The board has neither as far as we know: STENCIL_OVER_TEXT stands in for a bit
+  // it probably keeps with each pixel's colour, for the mixer to choose between the
+  // 3D and the text
+  static constexpr GLuint STENCIL_OVER_TEXT = 0x80;
+  static constexpr GLuint STENCIL_SPRITES = 0x7F;
+  bool m_sceneTried = false;
+  bool m_sceneReady = false;
+  GLuint m_sceneFBO = 0;
+  GLuint m_sceneColor = 0;
+  GLuint m_sceneDepth = 0;
+  GLuint m_target = 0;                    // the frame buffer drawn in: that one or m_aaTarget
+
   // System 22.5's sprites: the program, its vertices, the tiles (4096 bytes a
-  // row). The picture is drawn in a frame buffer of its own then, with a depth
-  // buffer for the polygons' places in the drawing order (the nearer, the
-  // later) and a stencil buffer for the pixels the sprites have taken
+  // row)
   bool m_spritesTried = false, m_spritesReady = false;
   GLSLShader m_spriteShader;
   GLuint m_spriteVAO = 0, m_spriteVBO = 0, m_spriteTiles = 0;
-  GLuint m_sceneFBO = 0, m_sceneColor = 0, m_sceneDepth = 0;
-  GLuint m_target = 0;                    // the frame buffer drawn in: that one or m_aaTarget
 
   // The C404's gamma, last: the picture copied to a texture and drawn back
   // through the table (256 x 1, RGB)
