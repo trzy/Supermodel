@@ -50,7 +50,9 @@
  *   7 TX pointer    the first word to send (0000-1FFF; a pointer into the
  *                   ring relays a received frame). It wraps inside its half of
  *                   the buffer: Ridge Racer's three monitor version uses all of
- *                   0000-0FFF as a ring for what it sends
+ *                   0000-0FFF as a ring for what it sends. It moves on with
+ *                   the words sent: Time Crisis II sends a message of more
+ *                   than FF words in pieces and sets it for the first only
  *
  * The cabinets make a ring: each one's transmitter feeds the next one's
  * receiver, and the game relays the frames of the others. Between machines,

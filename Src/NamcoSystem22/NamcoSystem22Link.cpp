@@ -160,7 +160,13 @@ namespace NamcoSystem22
     case 5:
       if ((m_reg[5] & 0x1FF) && !m_txBusy)
       {
-        Transmit(m_reg[7] & 0x1FFF, m_reg[5] & 0x1FF);
+        const unsigned pointer = m_reg[7] & 0x1FFF;
+        const unsigned count = m_reg[5] & 0x1FF;
+
+        Transmit(pointer, count);
+
+        // The pointer moves on with the words sent
+        m_reg[7] = uint16_t((m_reg[7] & 0xF000) | ((pointer + count) & 0xFFF));
         m_txBusy = 1;   // (done at the next tick)
       }
       break;
