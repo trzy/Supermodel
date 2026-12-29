@@ -22,7 +22,8 @@
  * NamcoSystem22Link.h
  *
  * The C139 SCI, the serial chip that links System 22 cabinets (Ridge Racer 2,
- * Rave Racer, Ace Driver, Tokyo Wars, Dirt Dash...). MAME has no model of it
+ * Rave Racer, Ace Driver, Victory Lap, Cyber Cycles, Tokyo Wars; Dirt Dash, Aqua
+ * Jet and Air Combat 22 send nothing by it). MAME has no model of it
  * (its register 0 reads 4, writes are ignored); this one is worked out from
  * Ridge Racer 2's driver (the interrupt handler at 1BE4C, the frame builder at
  * 1C5CA, the sender at 1BF38) and agrees with the model of the

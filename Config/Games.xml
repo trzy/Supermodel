@@ -12916,6 +12916,7 @@
         <input type="shiftupdown" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">
@@ -12973,6 +12974,7 @@
         <input type="shiftupdown" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">
@@ -13037,6 +13039,7 @@
         <input type="shiftupdown" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">
@@ -13062,6 +13065,7 @@
         <input type="shiftupdown" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">
@@ -13277,6 +13281,7 @@
         <input type="vehicle" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">
@@ -13342,6 +13347,7 @@
         <input type="vehicle" />
         <input type="viewchange" />
       </inputs>
+      <netboard>true</netboard>
     </hardware>
     <roms>
       <region name="maincpu" stride="4" chunk_size="1">
