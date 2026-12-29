@@ -192,7 +192,15 @@ private:
     bool flipY;
     bool halfDepth;   // the viewport's sort mode: see SortDepth
     float vpFov;
-    struct { uint16_t model, model2; int16_t m[9]; int32_t v[3]; float scaling; bool transpose; int32_t lightVector[3]; } model;
+    struct
+    {
+      uint16_t model, model2;
+      int16_t m[9];
+      int32_t v[3];
+      int16_t scale[3];   // along the model's own x, y and z: 0x4000 for 1
+      bool transpose;
+      int32_t lightVector[3];
+    } model;
     uint16_t direct[28];
     struct { uint32_t type, h, pal, zbias, i[4], u[4], v[4], x[4], y[4], z[4]; } immediate;
   };
@@ -315,7 +323,17 @@ private:
   int16_t m_spm[9] = {};
   int32_t m_spv[3] = {};
   int32_t m_lightVector[3] = {};
-  uint16_t m_scaling = 0x4000, m_tx = 0, m_ty = 0, m_absolutePriority = 0, m_modelBlendFactor = 0, m_palette = 0, m_lightPower = 0, m_lightAmbient = 0;
+  uint16_t m_absolutePriority = 0;    // command 4.1
+  uint16_t m_tx = 0;                  // 4.2
+  uint16_t m_ty = 0;                  // 4.3
+  int16_t m_scaleX = 0x4000;          // 4.4: or the scale of all three axes
+  int16_t m_scaleY = 0;               // 4.5
+  int16_t m_scaleZ = 0;               // 4.9
+  uint16_t m_scaleMode = 0;           // 4.A: bit 15, a scale for each axis (see RenderCommand)
+  uint16_t m_modelBlendFactor = 0;    // 4.5 as well
+  uint16_t m_palette = 0;             // 4.6
+  uint16_t m_lightPower = 0;          // 4.7
+  uint16_t m_lightAmbient = 0;        // 4.8
   int16_t m_vpOffsetX = 0, m_vpOffsetY = 0;
   uint8_t m_vpLayer = 0;
   bool m_vpFlipX = false;

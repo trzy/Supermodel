@@ -116,9 +116,21 @@ void CNamcoSystem23Poly::Reset()
   memset(m_matrices, 0, sizeof(m_matrices));
   memset(m_vectors, 0, sizeof(m_vectors));
   memset(m_lightVector, 0, sizeof(m_lightVector));
-  m_scaling = 0x4000;
-  m_tx = m_ty = m_absolutePriority = m_modelBlendFactor = m_palette = m_lightPower = m_lightAmbient = 0;
-  m_vpOffsetX = m_vpOffsetY = 0;
+
+  m_absolutePriority = 0;
+  m_tx = 0;
+  m_ty = 0;
+  m_scaleX = 0x4000;
+  m_scaleY = 0;
+  m_scaleZ = 0;
+  m_scaleMode = 0;
+  m_modelBlendFactor = 0;
+  m_palette = 0;
+  m_lightPower = 0;
+  m_lightAmbient = 0;
+
+  m_vpOffsetX = 0;
+  m_vpOffsetY = 0;
   m_vpLayer = 0;
   m_vpFlipX = false;
   m_vpFlipY = false;
@@ -238,11 +250,16 @@ void CNamcoSystem23Poly::PIOWrite(uint16_t data)
     case 0x0100: m_absolutePriority = m_buffer[1]; break;
     case 0x0200: m_tx = m_buffer[1]; break;
     case 0x0300: m_ty = m_buffer[1]; break;
-    case 0x0400: if ((h & 0xFF) == 1) m_scaling = m_buffer[1]; break;
-    case 0x0500: m_modelBlendFactor = m_buffer[1]; break;
+    case 0x0400: m_scaleX = int16_t(m_buffer[1]); break;
+    case 0x0500:   // the use is up to the model command: its bit 7 scales, its bit 8 blends
+      m_scaleY = int16_t(m_buffer[1]);
+      m_modelBlendFactor = m_buffer[1];
+      break;
     case 0x0600: m_palette = m_buffer[1]; break;
     case 0x0700: m_lightPower = m_buffer[1]; break;
     case 0x0800: m_lightAmbient = m_buffer[1]; break;
+    case 0x0900: m_scaleZ = int16_t(m_buffer[1]); break;
+    case 0x0A00: m_scaleMode = m_buffer[1]; break;
     case 0x0F00: StateSet(); break;
     default: break;
     }
@@ -615,7 +632,32 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
   // the dust behind the wheels through 0 to 0xE9D8 and 0xFB0F, -0.35 and
   // -0.07: tiny specks (mirrored) on a real board, and 3.65 and 3.92 times
   // as big, the size of the bike, if the value is taken as unsigned
-  re->model.scaling = ((m_buffer[0] >> 7) & 1) ? float(int16_t(m_scaling) / 16384.0) : 1.0f;
+  //
+  // One scale for the whole model (command 4.4), or one for each of its own
+  // axes: x (4.4), y (4.5, otherwise the blend factor) and z (4.9). Crisis
+  // Zone's program has a routine that takes a single scale, and writes it to all
+  // three. Another draws a character's shadow, flat models along z, a disc and a
+  // long part for each leg: it sends the width, 1 and the width for the disc,
+  // and the width, 1 and the length on the ground for the long part. With the
+  // width for all three, the legs reach well past the feet. It is also the only
+  // game to send command 4.A (8000, each frame); the others send 4.4 alone, with
+  // anything left in the other two. So bit 15 of 4.A is taken for the switch:
+  // that's from what the games send, and not tested on the chip. MAME takes 4.4
+  // for all three, and ignores 4.9 and 4.A.
+  auto setScale = [re](int16_t x, int16_t y, int16_t z)
+  {
+    re->model.scale[0] = x;
+    re->model.scale[1] = y;
+    re->model.scale[2] = z;
+  };
+  const bool scaled = (m_buffer[0] >> 7) & 1;
+  if (!scaled)
+    setScale(0x4000, 0x4000, 0x4000);
+  else if (m_scaleMode & 0x8000)
+    setScale(m_scaleX, m_scaleY, m_scaleZ);
+  else
+    setScale(m_scaleX, m_scaleX, m_scaleX);
+
   re->model.transpose = (m_buffer[0] >> 6) & 1;
   re->modelBlendFactor = m_modelBlendFactor;
   // The model drawn other than its data says (MAME ignores both, and 4.6):
@@ -703,9 +745,16 @@ void CNamcoSystem23Poly::ApplyTransform(int32_t xi, int32_t yi, int32_t zi, cons
   memcpy(m, re.model.m, sizeof(m));
   if (re.model.transpose)
     Transpose(m);
-  x = (float((m[0] * int64_t(xi) + m[1] * int64_t(yi) + m[2] * int64_t(zi)) >> 14) * re.model.scaling + float(re.model.v[0])) / 16384.f;
-  y = (float((m[3] * int64_t(xi) + m[4] * int64_t(yi) + m[5] * int64_t(zi)) >> 14) * re.model.scaling + float(re.model.v[1])) / 16384.f;
-  z = (float((m[6] * int64_t(xi) + m[7] * int64_t(yi) + m[8] * int64_t(zi)) >> 14) * re.model.scaling + float(re.model.v[2])) / 16384.f;
+
+  // The scales are along the model's own axes, so before the matrix
+  const int64_t sx = int64_t(xi) * re.model.scale[0];
+  const int64_t sy = int64_t(yi) * re.model.scale[1];
+  const int64_t sz = int64_t(zi) * re.model.scale[2];
+
+  // 14 fractional bits from the scale, 14 from the matrix
+  x = (float((m[0] * sx + m[1] * sy + m[2] * sz) >> 28) + float(re.model.v[0])) / 16384.f;
+  y = (float((m[3] * sx + m[4] * sy + m[5] * sz) >> 28) + float(re.model.v[1])) / 16384.f;
+  z = (float((m[6] * sx + m[7] * sy + m[8] * sz) >> 28) + float(re.model.v[2])) / 16384.f;
 }
 
 void CNamcoSystem23Poly::ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z)
@@ -1940,7 +1989,10 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_matrices);
   file->Write(m_vectors);
   file->Write(m_lightVector);
-  file->Write(m_scaling);
+  file->Write(m_scaleX);
+  file->Write(m_scaleY);
+  file->Write(m_scaleZ);
+  file->Write(m_scaleMode);
   file->Write(m_tx);
   file->Write(m_ty);
   file->Write(m_absolutePriority);
@@ -1983,7 +2035,10 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_matrices);
   file->Read(m_vectors);
   file->Read(m_lightVector);
-  file->Read(m_scaling);
+  file->Read(m_scaleX);
+  file->Read(m_scaleY);
+  file->Read(m_scaleZ);
+  file->Read(m_scaleMode);
   file->Read(m_tx);
   file->Read(m_ty);
   file->Read(m_absolutePriority);

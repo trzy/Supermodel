@@ -1702,9 +1702,13 @@ void CNamcoSystem23::Reset(void)
  Save states and NVRAM
 ******************************************************************************/
 
+// (its name has the version of the format, so that older states are refused
+// before anything is loaded; Main.cpp's version is for all the systems)
+static const char s_stateBlock[] = "Namco System 23 v2";
+
 void CNamcoSystem23::SaveState(CBlockFile *SaveState)
 {
-  SaveState->NewBlock("Namco System 23", __FILE__);
+  SaveState->NewBlock(s_stateBlock, __FILE__);
   SaveState->Write(m_mainRAM.data(), uint32_t(m_mainRAM.size() * 4));
   SaveState->Write(m_sharedRAM.data(), uint32_t(m_sharedRAM.size() * 4));
   SaveState->Write(m_nvram.data(), uint32_t(m_nvram.size() * 4));
@@ -1780,9 +1784,9 @@ void CNamcoSystem23::SaveState(CBlockFile *SaveState)
 
 void CNamcoSystem23::LoadState(CBlockFile *SaveState)
 {
-  if (SaveState->FindBlock("Namco System 23") != Result::OKAY)
+  if (SaveState->FindBlock(s_stateBlock) != Result::OKAY)
   {
-    ErrorLog("Unable to load Namco System 23 state. Save state file is corrupt.");
+    ErrorLog("Unable to load Namco System 23 state. Save state file is corrupt or from an older version.");
     return;
   }
   SaveState->Read(m_mainRAM.data(), uint32_t(m_mainRAM.size() * 4));
