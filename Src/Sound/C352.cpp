@@ -120,6 +120,8 @@ void CC352::RampVolume(Voice &v, int ch, uint8_t val)
 
 void CC352::Generate(float *const out[4], int numSamples)
 {
+  const uint16_t rearLeftFlag = m_rearFollowsFront ? FLG_PHASEFL : FLG_PHASERL;
+
   for (int i = 0; i < numSamples; i++)
   {
     int sum[4] = { 0, 0, 0, 0 };
@@ -147,7 +149,7 @@ void CC352::Generate(float *const out[4], int numSamples)
       }
       const uint16_t f = v.reg[FLAGS];
       sum[0] += (((f & FLG_PHASEFL) ? -s : s) * v.curr_vol[0]) >> 8;   // left
-      sum[2] += (((f & FLG_PHASERL) ? -s : s) * v.curr_vol[2]) >> 8;
+      sum[2] += (((f & rearLeftFlag) ? -s : s) * v.curr_vol[2]) >> 8;
       sum[1] += (((f & FLG_PHASEFR) ? -s : s) * v.curr_vol[1]) >> 8;   // right
       sum[3] += (((f & FLG_PHASEFR) ? -s : s) * v.curr_vol[3]) >> 8;
     }

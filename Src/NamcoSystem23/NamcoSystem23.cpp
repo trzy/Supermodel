@@ -2182,6 +2182,7 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_sub.Init(&m_subHost);
   m_sub.SetSCIExternalClock(0, double(SUB_CLOCK) / (14745600.0 / 8.0));
   m_c352.SetROM(m_c352ROM.data(), m_c352ROM.size());
+  m_c352.SetRearFollowsFront(true);   // (MixAudio adds them. Race On! has the front in reverse)
   m_outL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outRL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);

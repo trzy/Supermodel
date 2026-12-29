@@ -55,6 +55,12 @@ public:
   void SetROM(const uint8_t *rom, size_t size) { m_rom = rom; m_romSize = size; }
   void Reset();
 
+  // For an owner that adds the front and rear outputs together: the rear left
+  // takes the front left's polarity. The rear right always has the front
+  // right's, but the left ones have a flag each. Between speakers of their own a
+  // difference is only that; added together, the two cancel out
+  void SetRearFollowsFront(bool follow) { m_rearFollowsFront = follow; }
+
   // 16-bit registers at word offsets (MAME's read/write; mask = mem_mask)
   uint16_t Read(unsigned offset) const;
   void Write(unsigned offset, uint16_t data, uint16_t mask);
@@ -106,6 +112,7 @@ private:
 
   const uint8_t *m_rom = nullptr;
   size_t m_romSize = 0;
+  bool m_rearFollowsFront = false;
   Voice m_voice[32];
   int16_t m_mulawtab[256];
   uint16_t m_random = 0x1234;
