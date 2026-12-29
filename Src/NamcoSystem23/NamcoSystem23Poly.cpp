@@ -628,10 +628,11 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
   re->bit13 = (m_buffer[0] >> 13) & 1;
   re->model.model = m_buffer[1];
   re->model.model2 = (size == 4) ? m_buffer[2] : 0;
-  // The scale is signed, 0x4000 for 1. Downhill Bikers shrinks each speck of
-  // the dust behind the wheels through 0 to 0xE9D8 and 0xFB0F, -0.35 and
-  // -0.07: tiny specks (mirrored) on a real board, and 3.65 and 3.92 times
-  // as big, the size of the bike, if the value is taken as unsigned
+  // The scale is signed, 0x4000 for 1. With bit 8 the model is a blend of two,
+  // and commands 4.4 and 4.5 are how much of each (they add up to 1), so it isn't
+  // scaled, even with bit 7. Downhill Bikers sets both for the dust behind the
+  // wheels, with weights like -0.53 and 1.53. Scaled by the first, as in MAME,
+  // the specks are hard to see; on a real board they are big and bright.
   //
   // One scale for the whole model (command 4.4), or one for each of its own
   // axes: x (4.4), y (4.5, otherwise the blend factor) and z (4.9). Crisis
@@ -650,7 +651,8 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
     re->model.scale[1] = y;
     re->model.scale[2] = z;
   };
-  const bool scaled = (m_buffer[0] >> 7) & 1;
+  const bool blended = (m_buffer[0] >> 8) & 1;
+  const bool scaled = ((m_buffer[0] >> 7) & 1) && !blended;
   if (!scaled)
     setScale(0x4000, 0x4000, 0x4000);
   else if (m_scaleMode & 0x8000)
