@@ -336,6 +336,8 @@ private:
   uint8_t  m_volControl = 0;              // the MB87078 (Super 22)
   uint16_t m_volLatch[4] = { 0x7F, 0x7F, 0x7F, 0x7F };
   float    m_outputGain[4] = { 1.0f, 1.0f, 1.0f, 1.0f };   // the C352's outputs
+  float    m_output2Speaker = 0.0f;       // the level of the cabinet's own speaker on output 2 (0: none)
+  float    m_output3Speaker = 0.0f;       // and on output 3
 
   CMasterDSPBus m_masterBus { *this };
   CSlaveDSPBus  m_slaveBus { *this };

@@ -1707,9 +1707,9 @@ void CNamcoSystem22::ResetAudio()
 
 // The C352's front outputs, and its rear ones on a cabinet with rear speakers
 // (Games.xml audio QuadFrontRear: Cyber Commando; MAME's routes, 1.0 to each
-// speaker; the other cabinets wire outputs 2 and 3 to a gas tank speaker, a
-// subwoofer or a seat, not played), resampled to the output rate (linear
-// interpolation, as the other boards)
+// speaker), resampled to the output rate (linear interpolation, as the other
+// boards). Other cabinets wire outputs 2 and 3 to a speaker of their own, in the
+// seat or the gas tank: played in the middle, on both sides
 void CNamcoSystem22::MixAudio()
 {
   if (m_outRate != OUTPUT_RATE * FRAME_HZ / OutputRefreshHz(m_config))
@@ -1737,8 +1737,9 @@ void CNamcoSystem22::MixAudio()
       GenerateSound(size_t(i + 2 - (m_sndBase + m_snd[0].size())));
     const size_t j = size_t(i - m_sndBase);
     const auto at = [&](int c) { return m_snd[c][j] + (m_snd[c][j + 1] - m_snd[c][j]) * frac; };
-    m_outL[k] = at(0);
-    m_outR[k] = at(1);
+    const float ownSpeakers = at(2) * m_output2Speaker + at(3) * m_output3Speaker;
+    m_outL[k] = at(0) + ownSpeakers;
+    m_outR[k] = at(1) + ownSpeakers;
     if (rearSpeakers)
     {
       m_outRL[k] = at(2);
@@ -2636,6 +2637,19 @@ Result CNamcoSystem22::Init(const Game &game, const ROMSet &rom_set)
     m_alpineRacer2 = name == "alpinr2b";
     polyMemory.alpineRacer2 = m_alpineRacer2;
     m_alpine = name == "alpinerd" || m_alpineSurfer || m_alpineRacer2;
+
+    // the speakers on the C352's outputs 2 and 3 (MAME's routes and levels). Air
+    // Combat 22's subwoofer on output 2 isn't played: it gets the front outputs'
+    // sound again, and the cabinet lets only the bass through
+    if (m_tokyoWars)
+    {
+      m_output2Speaker = 0.5f;    // a bass shaker
+      m_output3Speaker = 1.0f;    // the headrest: the crew's voices
+    }
+    else if (m_cyberCycles || name == "aquajet")
+      m_output2Speaker = 1.0f;    // in the gas tank
+    else if (m_dirtDash)
+      m_output3Speaker = 0.5f;    // the road's noise
 
     // the start lamp's MCU output (MAME's table above mcu_port4_w)
     if (m_airCombat || m_tokyoWars)
