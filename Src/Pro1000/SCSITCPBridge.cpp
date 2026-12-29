@@ -100,4 +100,5 @@ CSCSITCPBridge::CSCSITCPBridge(CSCSIHostAdapter &hostAdapter, std::shared_ptr<CN
   {
     return ProcessCommand(connection, message, size);
   });
+  m_server->Start();
 }

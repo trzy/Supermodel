@@ -95,7 +95,10 @@ public:
   /*
    * Start(void):
    *
-   * Starts the server thread and listens on the TCP port.
+   * Starts the server thread and listens on the TCP port. Does nothing if it
+   * is started already. The subsystem that uses the server calls it, after it
+   * registers its handlers: a message that arrives before then has no handler,
+   * and the server closes the connection.
    *
    * Returns:
    *    False if the server cannot listen on the port. Connect() can still

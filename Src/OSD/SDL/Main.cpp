@@ -2798,11 +2798,10 @@ int main(int argc, char **argv)
   }
 
   // Network server: for the net board, and for the programs that connect to
-  // the PRO-1000. If it cannot listen, emulation continues.
+  // the PRO-1000. The subsystem that uses it starts it.
   if (game.platform == Game::PLATFORM_PRO1000 || (game.netboard_present && s_runtime_config["Network"].ValueAs<bool>()))
   {
     netServer = std::make_shared<CNetServer>(s_runtime_config["PortIn"].ValueAs<unsigned>(), "Supermodel " + SupermodelVersion() + " (" + game.name + ")");
-    netServer->Start();
   }
 
   // Console input is created only when something reads it: the emulated

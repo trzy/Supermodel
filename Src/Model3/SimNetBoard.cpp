@@ -553,8 +553,8 @@ void CSimNetBoard::ConnectProc(void)
 		if (m_quit)
 			return;
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		// The next machine closes the connection if our join reaches it before
-		// its own link exists (its server starts first): connect again
+		// The next machine can close the connection while we wait for the previous
+		// one (someone restarts it): connect again
 		m_link->Connect();
 	}
 
