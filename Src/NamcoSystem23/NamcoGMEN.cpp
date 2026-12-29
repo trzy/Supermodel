@@ -37,12 +37,23 @@ namespace
 
   constexpr uint32_t READY = 0x04, WHICH = 0x06, TAKEN = 0x08, ANSWER = 0x10, COMMAND = 0x20, PARAMETER = 0x24;
   constexpr uint32_t CONVERSATION = 0x100;   // its size
+  constexpr uint32_t CABINETS = 0x40;
+  constexpr uint32_t CABINET_SIZE = 0x10;
+  constexpr uint32_t CABINET_FRAMES = 0x00;
+  constexpr uint32_t CABINET_CLOCK = 0x06;
+  constexpr uint16_t NUM_CABINETS = 10;
+  constexpr double FIREWIRE_HZ = 8000.0;     // one cycle each 125 us
   constexpr uint32_t PICTURES = 0x8000;
   constexpr uint16_t GREY = 0x39CE;
 
   // the commands that matter here
+  constexpr uint16_t FRAME = 0x02;           // the game sends it once a frame
   constexpr uint16_t SET_CAMERA = 0x20, GET_CAMERA = 0x21;
+  constexpr uint16_t SET_CABINET = 0x40;
   constexpr uint16_t CAMERA_OFF = 0, CAMERA_ON = 3, CAMERA_SHOOT = 4;
+
+  // (its name has the version of the format, as CNamcoSystem23's)
+  constexpr char STATE_BLOCK[] = "Namco GMEN v2";
 }
 
 void CNamcoGMEN::Reset()
@@ -50,11 +61,16 @@ void CNamcoGMEN::Reset()
   std::fill(std::begin(m_ram), std::end(m_ram), uint16_t(0));
   m_loading = false;
   m_mode = CAMERA_OFF;
+  m_cabinet = 0;
+  m_clock = 0.0;
 }
 
 // A picture for each frame, once the game is done with the one before
-void CNamcoGMEN::VBlank()
+void CNamcoGMEN::VBlank(double frameHz)
 {
+  if (!m_loading)
+    m_clock += FIREWIRE_HZ / frameHz;
+
   if (m_loading || m_mode != CAMERA_ON)
     return;
 
@@ -83,6 +99,8 @@ uint16_t CNamcoGMEN::Read16(uint32_t addr)
     std::fill(std::begin(m_ram), std::begin(m_ram) + CONVERSATION / 2, uint16_t(0));
     m_loading = true;
     m_mode = CAMERA_OFF;
+    m_cabinet = 0;
+    m_clock = 0.0;
   }
   else if (addr == DOORBELL)
     Command();
@@ -111,6 +129,14 @@ void CNamcoGMEN::Command()
   uint16_t answer = 0;
   switch (command)
   {
+  case FRAME:
+  {
+    const uint32_t cabinet = CABINETS + m_cabinet * CABINET_SIZE;
+    Word(0)++;
+    Word(cabinet + CABINET_FRAMES)++;
+    Word(cabinet + CABINET_CLOCK) = uint16_t(uint64_t(m_clock));
+    break;
+  }
   case SET_CAMERA:
     // (a photo taken, the camera stops)
     m_mode = Word(PARAMETER + 2);
@@ -122,6 +148,9 @@ void CNamcoGMEN::Command()
   case GET_CAMERA:
     answer = m_mode;
     break;
+  case SET_CABINET:
+    m_cabinet = std::min(Word(PARAMETER + 2), uint16_t(NUM_CABINETS - 1));
+    break;
   default:
     break;
   }
@@ -132,17 +161,27 @@ void CNamcoGMEN::Command()
 
 void CNamcoGMEN::SaveState(CBlockFile *file)
 {
-  file->NewBlock("Namco GMEN", __FILE__);
+  file->NewBlock(STATE_BLOCK, __FILE__);
   file->Write(m_ram);
   file->Write(m_loading);
   file->Write(m_mode);
+  file->Write(m_cabinet);
+  file->Write(m_clock);
 }
 
 void CNamcoGMEN::LoadState(CBlockFile *file)
 {
-  if (file->FindBlock("Namco GMEN") != Result::OKAY)
+  if (!IsInState(file))
     return;
   file->Read(m_ram);
   file->Read(m_loading);
   file->Read(m_mode);
+  file->Read(m_cabinet);
+  file->Read(m_clock);
+}
+
+// Finds its block, false if there is none (or one of an older version)
+bool CNamcoGMEN::IsInState(CBlockFile *file)
+{
+  return file->FindBlock(STATE_BLOCK) == Result::OKAY;
 }

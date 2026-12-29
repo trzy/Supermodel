@@ -27,7 +27,8 @@
  *
  * Only the board's side of that conversation is here, as Race On! has it, for
  * one cabinet; there is no SH-2, and the pictures are a plain grey. In the RAM:
- *   00       (32 bits) counts, while the board waits for its program
+ *   00       (32 bits) counts, while the board waits for its program. Then (16
+ *            bits) the frames, one for each FRAME command
  *   04       a new picture is ready: set by the board, cleared by the game
  *   06       which of the two pictures it is: 1 at 8000, 0 at C000
  *   08       1: the game has taken over the last one; cleared by the board.
@@ -35,7 +36,10 @@
  *            1, or -1 for the last; 0 when the board has it. 04 is then 0
  *   10       (32 bits) a command's answer
  *   20       a command, 0 when it's done; 24, 28, 2C its parameters
- *   40-BF    each cabinet's state, 16 bytes each, copied to the others
+ *   40-DF    each cabinet's state, 16 bytes each, copied to the others. The
+ *            board has two of the words: 0 is a count of frames, which the game
+ *            clears to start one (its select screens' music waits for 6), and 6
+ *            the FireWire's clock, 8 kHz, which the game takes random numbers from
  *   8000     the blocks, then the pictures: 128 x 64, 15-bit colour
  * and a read of 0E400000 starts the board, one of 0E600000 a command.
  */
@@ -54,12 +58,13 @@ public:
   static constexpr uint32_t END = 0x0E800000;
 
   void Reset();
-  void VBlank();
+  void VBlank(double frameHz);
   uint16_t Read16(uint32_t addr);
   void Write16(uint32_t addr, uint16_t data, uint16_t mask);
 
   void SaveState(CBlockFile *file);
   void LoadState(CBlockFile *file);
+  static bool IsInState(CBlockFile *file);
 
 private:
   uint16_t &Word(uint32_t offset) { return m_ram[offset >> 1]; }
@@ -68,6 +73,8 @@ private:
   uint16_t m_ram[0x8000] = {};
   bool m_loading = false;     // waiting for its program
   uint16_t m_mode = 0;        // the camera: 0 off, 3 sending pictures
+  uint16_t m_cabinet = 0;     // which one of the linked cabinets this is
+  double m_clock = 0.0;       // the FireWire's, since the program started
 };
 
 #endif  // INCLUDED_NAMCOGMEN_H
