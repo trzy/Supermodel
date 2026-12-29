@@ -1513,10 +1513,10 @@ void CNamcoSystem23::MakeImage()
     {
       const uint32_t sy = uint32_t(y + m_c361YScroll) & 0x3FF;
       const uint32_t tmy = (sy >> 4) & 0x3F, ty = sy & 15;
-      // A scroll written during line n shows from line n + 8 (MAME's two
-      // 4-line offsets); Time Crisis II's banner tears without it.
-      // m_rowScroll[n] holds the value at the start of line n.
-      const uint32_t scrollX = uint32_t(m_rowScroll[std::max(0, y - 7)] - 0x35C) & 0x3FF;
+      // The scroll at the start of the line. Crisis Zone waits for the first line
+      // of its ticker's row of tiles, then writes the ticker's (MAME shows it 8
+      // lines later, which leaves the tops of the letters behind).
+      const uint32_t scrollX = uint32_t(m_rowScroll[y] - 0x35C) & 0x3FF;
       uint32_t *dst = &m_image[size_t(y) * CNamcoSystem23Render::WIDTH];
       uint32_t *layer = &m_textLayer[size_t(y) * CNamcoSystem23Render::WIDTH];
       for (uint32_t x = 0; x < CNamcoSystem23Render::WIDTH; x++)
