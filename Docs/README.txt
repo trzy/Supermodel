@@ -842,6 +842,27 @@ On Windows, with all three on the same computer, each from a folder of its own:
   Right:   set SUPERMODEL_NAMCOSYSTEM22_SCREEN=right
            Supermodel ridgerac3m.zip -net -port-in=1972 -port-out=1970
 
+On three computers, each one's '-address-out' is the address of the next: the
+left's for the center, the right's for the left, and the center's for the right.
+They can all use the same port.  If they are 192.168.1.10 (center), 192.168.1.11
+(left) and 192.168.1.12 (right):
+
+  Center:  Supermodel ridgerac3m.zip -net -port-in=1970 -port-out=1970
+             -address-out=192.168.1.11
+
+  Left:    set SUPERMODEL_NAMCOSYSTEM22_SCREEN=left
+           Supermodel ridgerac3m.zip -net -port-in=1970 -port-out=1970
+             -address-out=192.168.1.12
+
+  Right:   set SUPERMODEL_NAMCOSYSTEM22_SCREEN=right
+           Supermodel ridgerac3m.zip -net -port-in=1970 -port-out=1970
+             -address-out=192.168.1.10
+
+(Each 'Supermodel' command is one line.)  Use the same version of Supermodel on
+all of them, and allow it through each one's firewall.  The machines wait for
+each other at every frame, so a wired network is best.  The link has no
+password: do not open its port to the Internet.
+
 
 Sega Rally 2
 ------------
