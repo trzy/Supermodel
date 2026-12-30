@@ -1418,7 +1418,9 @@ void CNamcoSystem23::UpdateFCA1Inputs()
     m_testSwitch = !m_testSwitch;
   m_testKeyWas = testKey;
 
-  bool start = sw(m_inputs->start[0]), service = sw(m_inputs->service[0]);
+  bool enter = sw(m_inputs->start[0]);
+  bool cast = false;
+  bool service = sw(m_inputs->service[0]);
   bool up = sw(m_inputs->gearShiftUp) || sw(m_inputs->service[1]);
   bool down = sw(m_inputs->gearShiftDown) || sw(m_inputs->test[1]);
   bool view = sw(m_inputs->viewChange);
@@ -1440,13 +1442,17 @@ void CNamcoSystem23::UpdateFCA1Inputs()
     in.analog[2] = analog(unsigned(m_inputs->fishingRodX->value));
     in.analog[3] = analog(unsigned(m_inputs->fishingRodY->value));
     reel = unsigned(m_inputs->fishingReel->value);
-    start = start || sw(m_inputs->fishingCast);   // Enter
+    // the player's one button starts, chooses and casts; the operator's Enter,
+    // for the test menu, is on Start 2
+    cast = sw(m_inputs->start[0]) || sw(m_inputs->fishingCast);
+    enter = sw(m_inputs->start[1]);
     down = down || sw(m_inputs->fishingSelect);   // Select Down
   }
   in.system = m_testSwitch ? 0x80 : 0;
-  // Start (button 1), Select Up and Down, service, and 500 GP's View (button
-  // 9) and cabinet (button 10: set for the standard one)
-  in.player = (start ? 0x02 : 0) | (down ? 0x10 : 0) | (up ? 0x20 : 0) | (service ? 0x40 : 0);
+  // Enter (button 1; 500 GP's Start), Angler King's button, Select Up and Down,
+  // service, and 500 GP's View (button 9) and cabinet (button 10: set for the
+  // standard one)
+  in.player = (enter ? 0x02 : 0) | (cast ? 0x04 : 0) | (down ? 0x10 : 0) | (up ? 0x20 : 0) | (service ? 0x40 : 0);
   if (fishing)
   {
     m_reelCount = uint16_t(m_reelCount + reel * kReelCountsPerFrame / 255);
