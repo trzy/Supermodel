@@ -1882,7 +1882,11 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
 
    0      bit 0: sprites off; bit 2 clear: the y positions are in pairs of lines
    1, 2   the first and the last sprite
-   3, 5   the x offset, in two parts; 6: the y offset
+   5, 6   the x and y offsets. The picture's left edge is at 80 + word 5: Rapid
+          River's title fills the screen from 80, and Final Furlong's clip window
+          is its 640 pixels from 280. Word 3 (30 and 3A) isn't in it, though it is
+          on Super System 22. MAME adds it, and puts Final Furlong's sprites 10
+          pixels to the left of a board's
    100-   eight clip windows: x1, x2, y1, y2
    400-   the link table
    2000-  the sprites, eight words each:
@@ -1924,7 +1928,7 @@ void CNamcoSystem23Poly::ReadSprites()
   m_sprites.clear();
   const bool on = (m_c404[0x1F] & 2) != 0 && !(SpriteWord(0) & 1);
   const bool linePairs = !(SpriteWord(0) & 4);
-  const int offsetX = int16_t(SpriteWord(3) + SpriteWord(5) + 0x50);
+  const int offsetX = int16_t(SpriteWord(5) + 0x80);
   const int offsetY = int16_t(SpriteWord(6) + (linePairs ? 0x15 : 0x2A));
   const int first = SpriteWord(1);
   const int last = SpriteWord(2);
