@@ -130,16 +130,12 @@ void CNamcoSystem23Poly::Reset()
   m_lightPower = 0;
   m_lightAmbient = 0;
 
-  m_vpOffsetX = 0;
-  m_vpOffsetY = 0;
+  m_area = Area();
   m_vpLayer = 0;
-  m_vpFlipX = false;
-  m_vpFlipY = false;
   m_vpHalfDepth = false;
   m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
   m_clipDataLine = 0;
-  m_window = ClipWindow();
   m_directBufPos = 0;
   m_directBufOpen = m_directBufNonEmpty = false;
   m_entryCount = 0;
@@ -414,14 +410,10 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->absolutePriority = m_absolutePriority;
   re->lightPower = m_lightPower;
   re->lightAmbient = m_lightAmbient;
-  re->vpOffsetX = m_vpOffsetX;
-  re->vpOffsetY = m_vpOffsetY;
+  re->area = m_area;
   re->layer = m_vpLayer;
-  re->flipX = m_vpFlipX;
-  re->flipY = m_vpFlipY;
   re->halfDepth = m_vpHalfDepth;
   re->depthOffset = m_depthOffset;
-  re->window = m_window;
   re->vpFov = m_clipData[23];
   return re;
 }
@@ -459,9 +451,9 @@ void CNamcoSystem23Poly::SetClipWindow()
       DebugLog("Namco System 23: a clip plane off the eye (%g); taken as through it.\n", m_clipData[4 * k + 3]);
       m_warnedPlaneDistance = true;
     }
-    m_window.line[k][0] = m_clipData[4 * k];
-    m_window.line[k][1] = m_clipData[4 * k + 1];
-    m_window.line[k][2] = m_clipData[4 * k + 2] * f;
+    m_area.window.line[k][0] = m_clipData[4 * k];
+    m_area.window.line[k][1] = m_clipData[4 * k + 1];
+    m_area.window.line[k][2] = m_clipData[4 * k + 2] * f;
   }
 }
 
@@ -525,8 +517,8 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
   {
     const uint32_t raw = (uint32_t(param[7]) << 16) | param[8];
     const uint16_t ox = uint16_t(raw & 0xFFF), oy = uint16_t((raw >> 12) & 0xFFF);
-    m_vpOffsetX = int16_t(int16_t(ox << 4) >> 4);
-    m_vpOffsetY = int16_t(-(int16_t(oy << 4) >> 4));
+    m_area.offsetX = int16_t(int16_t(ox << 4) >> 4);
+    m_area.offsetY = int16_t(-(int16_t(oy << 4) >> 4));
     // Word 3's low bits: the layer of what follows, added to its priority
     // (see PlaceKey). Panic Park's attract puts the 3D lettering
     // ("THE 2 PLAYER GAME IS FULL OF LAUGHS") in layer 0 and the world and
@@ -554,8 +546,8 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
     // System 22 games. That it takes both is from what the games send, and not
     // tested on the chip. Word 4 is two bytes that a game can set, 10 and 10
     // otherwise (20 and 20 in the older System 22 games); not known what for.
-    m_vpFlipX = (param[5] & 0x04) != 0;
-    m_vpFlipY = (param[5] & 0x08) == 0;
+    m_area.flipX = (param[5] & 0x04) != 0;
+    m_area.flipY = (param[5] & 0x08) == 0;
     m_vpHalfDepth = (param[5] & 0x50) == 0x50;
     break;
   }
@@ -684,10 +676,8 @@ void CNamcoSystem23Poly::AddDirect(bool viewportDefaults)
   RenderEntry *re = NewEntry(DIRECT);
   if (!re)
     return;
-  re->vpOffsetX = 0;
-  re->vpOffsetY = 0;
+  re->area = Area();
   re->vpFov = 320.f;
-  re->window = ClipWindow();
   memcpy(re->direct, m_directBuf, sizeof(m_directBuf));
   m_entryCount++;
 }
@@ -767,8 +757,8 @@ void CNamcoSystem23Poly::ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const R
 // viewport's offset)
 void CNamcoSystem23Poly::Project(Vertex &v, const RenderEntry &re)
 {
-  v.x = float(320 + re.vpOffsetX) + re.vpFov * v.x;
-  v.y = float(240 - re.vpOffsetY) - re.vpFov * v.y;
+  v.x = float(320 + re.area.offsetX) + re.vpFov * v.x;
+  v.y = float(240 - re.area.offsetY) - re.vpFov * v.y;
   v.p[0] = 1.0f / v.p[0];
 }
 
@@ -829,12 +819,12 @@ int CNamcoSystem23Poly::Clip(int n, const Vertex *in, Vertex *out, const ClipWin
 
 // The clip window with wide screen: a side that reaches the edge of the screen
 // goes on past it
-CNamcoSystem23Poly::ClipWindow CNamcoSystem23Poly::WideWindow(const ClipWindow &w, int vpOffsetX) const
+CNamcoSystem23Poly::ClipWindow CNamcoSystem23Poly::WideWindow(const Area &area) const
 {
-  ClipWindow wide = w;
+  ClipWindow wide = area.window;
   for (auto &line : wide.line)
   {
-    const float a = line[0], x = (a != 0) ? 320 + vpOffsetX - line[2] / a : 0.f;   // where it crosses the screen
+    const float a = line[0], x = (a != 0) ? 320 + area.offsetX - line[2] / a : 0.f;   // where it crosses the screen
     if (line[1] == 0 && ((a > 0 && x > WIDTH - 0.5f) || (a < 0 && x < 0.5f)))
       line[2] -= std::fabs(a) * m_wideExtension;
   }
@@ -1088,14 +1078,14 @@ void CNamcoSystem23Poly::SetFogBanks(const uint16_t banks[4][0x100], const uint1
 
 bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32_t header, const RenderEntry &re, int &depth)
 {
-  p.vertexCount = Clip(n, pv, p.pv, re.window, re.vpFov);
+  p.vertexCount = Clip(n, pv, p.pv, re.area.window, re.vpFov);
   float z = p.vertexCount ? SortDepth(p.pv, p.vertexCount, header, re) : -1.f;
   float farZ = FarthestDepth(p.pv, p.vertexCount);
   if (m_gpu && m_wideExtension > 0)
   {
     // the picture goes on past the window; the sort goes by the board's, unless
     // the polygon is all outside it
-    p.vertexCount = Clip(n, pv, p.pv, WideWindow(re.window, re.vpOffsetX), re.vpFov);
+    p.vertexCount = Clip(n, pv, p.pv, WideWindow(re.area), re.vpFov);
     if (z < 0.f && p.vertexCount)
     {
       z = SortDepth(p.pv, p.vertexCount, header, re);
@@ -1121,9 +1111,9 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
     v.y /= v.p[0];
 
     // Mirrored after the culling, so the side that is drawn doesn't change
-    if (re.flipX)
+    if (re.area.flipX)
       v.x = -v.x;
-    if (re.flipY)
+    if (re.area.flipY)
       v.y = -v.y;
 
     Project(v, re);
@@ -1649,37 +1639,27 @@ bool CNamcoSystem23Poly::DrawnBefore(const Poly &l, const Poly &r)
  the game's next scene. So a pixel has its colour and how much fog is over it.
 ******************************************************************************/
 
+bool CNamcoSystem23Poly::Area::operator==(const Area &other) const
+{
+  const float *line = &window.line[0][0];
+  return offsetX == other.offsetX && offsetY == other.offsetY && flipX == other.flipX && flipY == other.flipY
+      && std::equal(line, line + 12, &other.window.line[0][0]);
+}
+
+void CNamcoSystem23Poly::AddCleared(const Area &area)
+{
+  if (std::find(m_cleared.begin(), m_cleared.end(), area) == m_cleared.end())
+    m_cleared.push_back(area);
+}
+
 // The parts of the screen that the list shown clears
 void CNamcoSystem23Poly::FindCleared()
 {
-  auto same = [](const Area &a, const Area &b)
-  {
-    return a.offsetX == b.offsetX && a.offsetY == b.offsetY && a.flipX == b.flipX && a.flipY == b.flipY
-        && std::equal(&a.window.line[0][0], &a.window.line[0][0] + 12, &b.window.line[0][0]);
-  };
-  auto add = [&](const Area &area)
-  {
-    for (const Area &a : m_cleared)
-      if (same(a, area))
-        return;
-    m_cleared.push_back(area);
-  };
-
   m_cleared.clear();
   for (int i = 0; i < m_shownCount; i++)
-  {
-    const RenderEntry &re = m_shown[i];
-    if (re.type == DIRECT)
-      continue;
-    Area area;
-    area.window = re.window;
-    area.offsetX = re.vpOffsetX;
-    area.offsetY = re.vpOffsetY;
-    area.flipX = re.flipX;
-    area.flipY = re.flipY;
-    add(area);
-  }
-  add(m_shownArea);
+    if (m_shown[i].type != DIRECT)
+      AddCleared(m_shown[i].area);
+  AddCleared(m_shownArea);
 }
 
 // The corners of an area on the screen (x, y); returns how many
@@ -1702,7 +1682,7 @@ int CNamcoSystem23Poly::AreaCorners(const Area &area, Vertex *out) const
     screen[i].y = (corners[i][1] - centreY) * signY;
     screen[i].p[0] = 1.f;
   }
-  const ClipWindow window = extension ? WideWindow(area.window, area.offsetX) : area.window;
+  const ClipWindow window = extension ? WideWindow(area) : area.window;
   const int n = Clip(4, screen, out, window, 1.f);
   for (int i = 0; i < n; i++)
   {
@@ -1721,9 +1701,10 @@ void CNamcoSystem23Poly::ClearFrame()
     m_gpu->clearAll = all;
 
   FramePixel background;
-  background.r = uint16_t((m_c404[0x08] & 0xFF) << 8);
-  background.g = uint16_t((m_c404[0x09] & 0xFF) << 8);
-  background.b = uint16_t((m_c404[0x0A] & 0xFF) << 8);
+  const uint32_t rgb = C404Color(C404_BACKGROUND);
+  background.r = uint16_t((rgb >> 8) & 0xFF00);
+  background.g = uint16_t(rgb & 0xFF00);
+  background.b = uint16_t((rgb << 8) & 0xFF00);
   if (!m_gpu)
   {
     m_frame ^= 1;
@@ -1778,29 +1759,22 @@ void CNamcoSystem23Poly::ClearFrame()
 // colour and the fade
 void CNamcoSystem23Poly::ShowFrame(uint32_t *image)
 {
-  const int32_t fogR = m_c404[0x05] & 0xFF;
-  const int32_t fogG = m_c404[0x06] & 0xFF;
-  const int32_t fogB = m_c404[0x07] & 0xFF;
-  const int32_t fadeR = m_c404[0x16] & 0xFF;
-  const int32_t fadeG = m_c404[0x17] & 0xFF;
-  const int32_t fadeB = m_c404[0x18] & 0xFF;
-  const int32_t left = FadeFactor();
-  auto show = [left](int32_t color, int32_t fogColor, int32_t fog, int32_t fade)
+  const uint32_t fogColor = C404Color(C404_FOG_COLOR);
+  const uint32_t fadeColor = C404Color(C404_FADE_COLOR);
+  const int fadeFactor = FadeFactor();
+  auto show = [=](int color, int fog, int shift)
   {
-    color = (color * 0xFF + fogColor * fog) / 0xFF00;
-    if (left != 0xFF)
-      color = (color * left + fade * (0x100 - left)) >> 8;
-    return uint32_t(color);
+    color = (color * 0xFF + int((fogColor >> shift) & 0xFF) * fog) / 0xFF00;
+    if (fadeFactor != 0xFF)
+      color = (color * fadeFactor + int((fadeColor >> shift) & 0xFF) * (0x100 - fadeFactor)) >> 8;
+    return uint32_t(color) << shift;
   };
 
   const std::vector<FramePixel> &frame = m_frames[m_frame];
   for (size_t i = 0; i < frame.size(); i++)
   {
     const FramePixel &p = frame[i];
-    const uint32_t r = show(p.r, fogR, p.fog, fadeR);
-    const uint32_t g = show(p.g, fogG, p.fog, fadeG);
-    const uint32_t b = show(p.b, fogB, p.fog, fadeB);
-    image[i] = (r << 16) | (g << 8) | b;
+    image[i] = show(p.r, p.fog, 16) | show(p.g, p.fog, 8) | show(p.b, p.fog, 0);
     m_overText[i] = p.overText ? 1 : 0;
   }
 }
@@ -1816,10 +1790,10 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
     gpu->corners.clear();
     gpu->sprites.clear();
     gpu->clears.clear();
-    gpu->bgColor = uint32_t(((m_c404[0x08] & 0xFF) << 16) | ((m_c404[0x09] & 0xFF) << 8) | (m_c404[0x0A] & 0xFF));
+    gpu->bgColor = C404Color(C404_BACKGROUND);
     gpu->fadeFactor = FadeFactor();
-    gpu->fadeColor = uint32_t(((m_c404[0x16] & 0xFF) << 16) | ((m_c404[0x17] & 0xFF) << 8) | (m_c404[0x18] & 0xFF));
-    gpu->fogColor = uint32_t(((m_c404[0x05] & 0xFF) << 16) | ((m_c404[0x06] & 0xFF) << 8) | (m_c404[0x07] & 0xFF));
+    gpu->fadeColor = C404Color(C404_FADE_COLOR);
+    gpu->fogColor = C404Color(C404_FOG_COLOR);
   }
   ClearFrame();
   const bool polys = (m_c404[0x1F] & 1) != 0;   // the C404's layer flags: 3D on
@@ -1891,11 +1865,7 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   std::swap(m_shown, m_entries);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
-  m_shownArea.window = m_window;
-  m_shownArea.offsetX = m_vpOffsetX;
-  m_shownArea.offsetY = m_vpOffsetY;
-  m_shownArea.flipX = m_vpFlipX;
-  m_shownArea.flipY = m_vpFlipY;
+  m_shownArea = m_area;
 }
 
 
@@ -2061,8 +2031,8 @@ void CNamcoSystem23Poly::DrawSprite(const Sprite &s)
       rgb |= uint32_t((int((from >> shift) & 0xFF) * amount + int((to >> shift) & 0xFF) * (0x100 - amount)) >> 8) << shift;
     return rgb;
   };
-  const uint32_t fogColor = uint32_t(((m_c404[0x05] & 0xFF) << 16) | ((m_c404[0x06] & 0xFF) << 8) | (m_c404[0x07] & 0xFF));
-  const uint32_t fadeColor = uint32_t(((m_c404[0x16] & 0xFF) << 16) | ((m_c404[0x17] & 0xFF) << 8) | (m_c404[0x18] & 0xFF));
+  const uint32_t fogColor = C404Color(C404_FOG_COLOR);
+  const uint32_t fadeColor = C404Color(C404_FADE_COLOR);
   const int fadeFactor = m_c404[0x19] & 0xFF;
   const uint8_t alphaPen = uint8_t(m_c404[0x10]);
 
@@ -2191,14 +2161,10 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_lightPower);
   file->Write(m_lightAmbient);
   file->Write(m_palette);
-  file->Write(m_vpOffsetX);
-  file->Write(m_vpOffsetY);
+  file->Write(m_area);
   file->Write(m_vpLayer);
-  file->Write(m_vpFlipX);
-  file->Write(m_vpFlipY);
   file->Write(m_vpHalfDepth);
   file->Write(m_depthOffset);
-  file->Write(m_window);
   file->Write(m_clipData);
   file->Write(m_clipDataLine);
   file->Write(m_directBuf);
@@ -2238,14 +2204,10 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_lightPower);
   file->Read(m_lightAmbient);
   file->Read(m_palette);
-  file->Read(m_vpOffsetX);
-  file->Read(m_vpOffsetY);
+  file->Read(m_area);
   file->Read(m_vpLayer);
-  file->Read(m_vpFlipX);
-  file->Read(m_vpFlipY);
   file->Read(m_vpHalfDepth);
   file->Read(m_depthOffset);
-  file->Read(m_window);
   file->Read(m_clipData);
   file->Read(m_clipDataLine);
   file->Read(m_directBuf);

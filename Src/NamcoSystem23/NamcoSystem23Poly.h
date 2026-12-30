@@ -201,8 +201,10 @@ private:
     ClipWindow window;
     int16_t offsetX = 0;
     int16_t offsetY = 0;
-    bool flipX = false;
+    bool flipX = false;   // mirrored
     bool flipY = false;
+
+    bool operator==(const Area &other) const;
   };
 
   // A pixel of a frame buffer. The colour is without the fog's: its red, green and
@@ -226,12 +228,9 @@ private:
     bool ownPalette;  // the model command's bit 11, clear: else it's drawn in palette
     uint8_t palette;
     uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
-    int16_t vpOffsetX, vpOffsetY;
-    ClipWindow window;
+    Area area;             // the viewport's
     int32_t depthOffset;   // added to the sort keys (state packet 0009)
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
-    bool flipX;   // the viewport's picture mirrored
-    bool flipY;
     bool halfDepth;   // the viewport's sort mode: see SortDepth
     float vpFov;
     struct
@@ -321,8 +320,13 @@ private:
   static void ApplyMatRot(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z);
   static void Project(Vertex &v, const RenderEntry &re);
   static int Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
-  ClipWindow WideWindow(const ClipWindow &w, int vpOffsetX) const;
+  ClipWindow WideWindow(const Area &area) const;
   void FillCommon(RenderData &rd, const RenderEntry &re);
+  static constexpr int C404_FOG_COLOR = 0x05;
+  static constexpr int C404_BACKGROUND = 0x08;
+  static constexpr int C404_FADE_COLOR = 0x16;
+  // The colour in three of the C404's registers, from the given one: 0xRRGGBB
+  uint32_t C404Color(int reg) const { return uint32_t(((m_c404[reg] & 0xFF) << 16) | ((m_c404[reg + 1] & 0xFF) << 8) | (m_c404[reg + 2] & 0xFF)); }
   // How much of the 3D the C404's fade leaves (0xFF: no fade)
   int FadeFactor() const { return (m_c404[0x1A] & 1) ? 0xFF - (m_c404[0x19] & 0xFF) : 0xFF; }
   uint8_t Fog(int type, int distance) const { return m_fogOn[type] ? m_fogTable[type][distance] : uint8_t(0); }
@@ -330,6 +334,7 @@ private:
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
   // clearing and showing a frame buffer
+  void AddCleared(const Area &area);
   void FindCleared();
   int AreaCorners(const Area &area, Vertex *out) const;
   void ClearFrame();
@@ -383,16 +388,13 @@ private:
   uint16_t m_palette = 0;             // 4.6
   uint16_t m_lightPower = 0;          // 4.7
   uint16_t m_lightAmbient = 0;        // 4.8
-  int16_t m_vpOffsetX = 0, m_vpOffsetY = 0;
+  Area m_area;                 // the viewport's (its window is from m_clipData)
   uint8_t m_vpLayer = 0;
-  bool m_vpFlipX = false;
-  bool m_vpFlipY = false;
   bool m_vpHalfDepth = false;
   int m_wideExtension = 0;     // see SetWideExtension()
   int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
   float m_clipData[24] = {};
   int m_clipDataLine = 0;
-  ClipWindow m_window;      // from m_clipData
   bool m_warnedPlaneDistance = false;
   uint16_t m_directBuf[28] = {};
   int m_directBufPos = 0;

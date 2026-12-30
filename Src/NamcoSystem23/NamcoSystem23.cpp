@@ -1768,7 +1768,7 @@ void CNamcoSystem23::Reset(void)
 
 // (its name has the version of the format, so that older states are refused
 // before anything is loaded; Main.cpp's version is for all the systems)
-static const char s_stateBlock[] = "Namco System 23 v3";
+static const char s_stateBlock[] = "Namco System 23 v4";
 
 void CNamcoSystem23::SaveState(CBlockFile *SaveState)
 {
