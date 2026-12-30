@@ -245,8 +245,8 @@ void CNamcoSystem23Poly::PIOWrite(uint16_t data)
     switch (h & 0x3F00)
     {
     case 0x0100: m_absolutePriority = m_buffer[1]; break;
-    case 0x0200: m_tx = m_buffer[1]; break;
-    case 0x0300: m_ty = m_buffer[1]; break;
+    case 0x0200: m_tx = int16_t(m_buffer[1]); break;
+    case 0x0300: m_ty = int16_t(m_buffer[1]); break;
     case 0x0400: m_scaleX = int16_t(m_buffer[1]); break;
     case 0x0500:   // the use is up to the model command: its bit 7 scales, its bit 8 blends
       m_scaleY = int16_t(m_buffer[1]);

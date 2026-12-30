@@ -222,7 +222,12 @@ private:
   struct RenderEntry
   {
     int type;
-    uint16_t absolutePriority, tx, ty, modelBlendFactor, lightPower, lightAmbient;
+    uint16_t absolutePriority;
+    int16_t tx;       // added to the texture coordinates, or the one texel (see RenderCommand)
+    int16_t ty;
+    uint16_t modelBlendFactor;
+    uint16_t lightPower;
+    uint16_t lightAmbient;
     bool bit13;       // the model command's bit 13 (not a mirror: see RenderCommand)
     bool oneTexel;    // the model command's bit 10: all in the texel at tx, ty
     bool ownPalette;  // the model command's bit 11, clear: else it's drawn in palette
@@ -378,8 +383,8 @@ private:
   int32_t m_spv[3] = {};
   int32_t m_lightVector[3] = {};
   uint16_t m_absolutePriority = 0;    // command 4.1
-  uint16_t m_tx = 0;                  // 4.2
-  uint16_t m_ty = 0;                  // 4.3
+  int16_t m_tx = 0;                   // 4.2: signed, as Downhill Bikers' riders look both ways
+  int16_t m_ty = 0;                   // 4.3
   int16_t m_scaleX = 0x4000;          // 4.4: or the scale of all three axes
   int16_t m_scaleY = 0;               // 4.5
   int16_t m_scaleZ = 0;               // 4.9
