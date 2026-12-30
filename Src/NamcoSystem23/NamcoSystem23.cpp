@@ -1271,6 +1271,14 @@ void CNamcoSystem23::UpdateInputs()
   if (atRest)
     m_restFrames--;
 
+  // Downhill Bikers' handlebar and Race On!'s wheel: from 1, not 0. Both games
+  // take 0 as full right (they negate it as a 16-bit number, which overflows)
+  auto steeringADC = [this]
+  {
+    const int value = std::clamp(int(m_inputs->steering->value), 0, 255);
+    return uint16_t(0x200 + (value - 0x80) * 0x1FF / 0x80);
+  };
+
   if (m_asca3)
   {
     // Downhill Bikers (MAME's downhill ports): the confirm button (Enter) on
@@ -1279,8 +1287,7 @@ void CNamcoSystem23::UpdateInputs()
     // pedal turns rotary encoder 1, its speed from the accelerator
     in.enter = sw(m_inputs->start[0]);
     in.start = sw(m_inputs->start[1]);
-    const unsigned steer = m_inputs->steering ? std::min(unsigned(m_inputs->steering->value), 255u) : 0x80;
-    in.analog[6] = uint16_t((steer << 2) | (steer >> 6));
+    in.analog[6] = steeringADC();
     const unsigned brake = m_inputs->brake ? std::min(unsigned(m_inputs->brake->value), 255u) : 0;
     in.brakeL = in.brakeR = brake >= 0x40;
     const unsigned pedal = m_inputs->accelerator ? std::min(unsigned(m_inputs->accelerator->value), 255u) : 0;
@@ -1297,8 +1304,7 @@ void CNamcoSystem23::UpdateInputs()
     {
       return uint16_t(1020 - std::clamp(value, 0, 255) * (1020 - 636) / 255);
     };
-    const int wheel = std::clamp(int(m_inputs->steering->value), 0, 255);
-    in.analog[0] = uint16_t((wheel << 2) | (wheel >> 6));
+    in.analog[0] = steeringADC();
     if (m_strPresent)
       m_str.SetWheel(in.analog[0], int(CNamcoSTR::TICKS_PER_SECOND / FRAME_HZ));
     in.analog[1] = pedal(m_inputs->accelerator->value);
