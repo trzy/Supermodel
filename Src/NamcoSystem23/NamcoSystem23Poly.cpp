@@ -1346,8 +1346,10 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
     }
     else
       v.p[0] = 1.f;
-    v.p[1] = float((src[0] >> 4) + 0.5) * v.p[0];
-    v.p[2] = float((src[1] >> 4) + 0.5) * v.p[0];
+    // (the texture's corners, as they are: MAME adds 0.5, which takes the last row
+    // and column of Downhill Bikers' message panels from the picture after them)
+    v.p[1] = float(src[0] >> 4) * v.p[0];
+    v.p[2] = float(src[1] >> 4) * v.p[0];
     v.p[3] = (float(src[4] >> 8) - p.rd.intensityBase) * v.p[0];
     v.x = float(int16_t(src[2]) + 320);
     v.y = float(int16_t(src[3]) + 240);
