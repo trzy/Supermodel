@@ -239,6 +239,7 @@ private:
   bool LoadROMs(const ROMSet &rom_set);
   void RunLine(int line);
   void MakeImage();
+  void UpdateFog();
   void WriteDump();
 
   Util::Config::Node &m_config;
@@ -357,7 +358,6 @@ private:
   NamcoSystem23GPUList m_gpuList;
   std::vector<uint32_t> m_textLayer;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
   std::vector<uint16_t> m_gpuStencil;     // the C412's SRAM at vblank
-  uint32_t m_bgColor = 0;
   unsigned m_unmappedLogs = 0;
 };
 

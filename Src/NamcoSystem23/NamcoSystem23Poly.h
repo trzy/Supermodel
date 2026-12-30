@@ -79,9 +79,16 @@ struct NamcoSystem23GPUList
   };
   std::vector<Run> runs;
 
+  // What is cleared to the background's colour first: all of it, or these
+  // triangles (native x, y)
+  bool clearAll = false;
+  std::vector<float> clears;
+  uint32_t bgColor = 0;                      // 0xRRGGBB
+
   std::vector<NamcoSystem23GPUSpriteVertex> sprites;   // triangles, the sprite on top first
-  uint32_t fadeColor = 0;                    // 0xRRGGBB, the sprites' (a polygon has its own)
   uint32_t fogColor = 0;                     // 0xRRGGBB
+  uint32_t fadeColor = 0;                    // 0xRRGGBB
+  int fadeFactor = 0xFF;                     // how much of the 3D the fade leaves (0xFF: no fade)
   std::vector<float> corners;                // 8 a corner: x, y, 0, 0, then 1/z and (u, v, intensity) - base, over z (Vertex::p)
 };
 
@@ -113,10 +120,10 @@ public:
   void DirectBufWrite(uint16_t data);       // 0CC00000
   void CtlDirectPolyWrite(uint16_t data);   // 0D00000C
 
-  // Draws the render list made since the last call into image (640 x 480,
-  // 0x00RRGGBB), with the palette's colours (pens), then starts a new list.
-  // With gpu, makes the triangles for the GPU renderer there instead (image
-  // and pens aren't used).
+  // Draws the render list made since the last call with the palette's colours
+  // (pens), into the next of the two frame buffers, and what is then in that one
+  // into image (640 x 480, 0x00RRGGBB). Then starts a new list. With gpu, makes the
+  // triangles for the GPU renderer there instead (image and pens aren't used).
   void Render(uint32_t *image, const uint32_t *pens, NamcoSystem23GPUList *gpu = nullptr);
 
   // For the GPU renderer: each texture tile id's tile address | attributes
@@ -141,7 +148,7 @@ public:
     return texAddr < m_texSize ? m_texROM[texAddr] : 0xFF;
   }
 
-  // The fog of the frame about to be drawn: the C412's table in use (256
+  // The fog of the list that Render() draws next: the C412's table in use (256
   // distances), or nullptr for none
   void SetFog(const uint16_t *distances);
 
@@ -188,6 +195,28 @@ private:
     float line[4][3] = { { 1, 0, -320 }, { -1, 0, -320 }, { 0, 1, -240 }, { 0, -1, -240 } };
   };
 
+  // Where a viewport is on the screen
+  struct Area
+  {
+    ClipWindow window;
+    int16_t offsetX = 0;
+    int16_t offsetY = 0;
+    bool flipX = false;
+    bool flipY = false;
+  };
+
+  // A pixel of a frame buffer. The colour is without the fog's: its red, green and
+  // blue are times 0x100, or times 0xFF - the fog. fog is the fog's part: 0, or
+  // 0xFF times the fog + 1.
+  struct FramePixel
+  {
+    uint16_t r = 0;
+    uint16_t g = 0;
+    uint16_t b = 0;
+    uint16_t fog = 0;
+    bool overText = false;
+  };
+
   struct RenderEntry
   {
     int type;
@@ -197,7 +226,6 @@ private:
     bool ownPalette;  // the model command's bit 11, clear: else it's drawn in palette
     uint8_t palette;
     uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
-    uint8_t screenFadeR, screenFadeG, screenFadeB, screenFadeFactor, fadeFlags;
     int16_t vpOffsetX, vpOffsetY;
     ClipWindow window;
     int32_t depthOffset;   // added to the sort keys (state packet 0009)
@@ -227,7 +255,6 @@ private:
     int tbase;
     uint8_t cmode;
     bool stencil, shade, blend, alphaEnabled;
-    int32_t fadeFactor, fadeFactorInv, fadeR, fadeG, fadeB;
     bool polyFade;
     int32_t polyR, polyG, polyB;
     int32_t alpha, alphaInv;
@@ -296,10 +323,17 @@ private:
   static int Clip(int n, const Vertex *in, Vertex *out, const ClipWindow &w, float fov);
   ClipWindow WideWindow(const ClipWindow &w, int vpOffsetX) const;
   void FillCommon(RenderData &rd, const RenderEntry &re);
+  // How much of the 3D the C404's fade leaves (0xFF: no fade)
+  int FadeFactor() const { return (m_c404[0x1A] & 1) ? 0xFF - (m_c404[0x19] & 0xFF) : 0xFF; }
   uint8_t Fog(int type, int distance) const { return m_fogOn[type] ? m_fogTable[type][distance] : uint8_t(0); }
   void RenderModel(const RenderEntry &re);
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
+  // clearing and showing a frame buffer
+  void FindCleared();
+  int AreaCorners(const Area &area, Vertex *out) const;
+  void ClearFrame();
+  void ShowFrame(uint32_t *image);
   void EmitGPU(const Poly &p);
   static bool OverText(const RenderData &rd);
   void DrawPolygon(const Poly &p);
@@ -386,18 +420,22 @@ private:
   int m_drawing = 0;                    // the one being drawn
 
   std::vector<uint8_t> m_overText;      // see OverText()
+  std::vector<FramePixel> m_frames[2];  // the software renderer's frame buffers
+  int m_frame = 0;                      // the one drawn into last
+  int m_framesToClear = 2;              // how many have nothing to keep
+  std::vector<Area> m_cleared;          // what to clear in this frame
 
   // the render list (being made) and the polygons
   std::vector<RenderEntry> m_entries;   // the list being built
   int m_entryCount = 0;
   std::vector<RenderEntry> m_shown;     // the list built in the frame before
   int m_shownCount = 0;
+  Area m_shownArea;                     // the viewport in force at its end
   std::vector<Poly> m_polys;
   std::vector<const Poly *> m_order;
   int m_polyCount = 0;
 
   // while drawing
-  uint32_t *m_image = nullptr;
   const uint32_t *m_pens = nullptr;
   NamcoSystem23GPUList *m_gpu = nullptr;
 };

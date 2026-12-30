@@ -109,6 +109,7 @@ void CNamcoSystem23Poly::Init(INamcoSystem23PolyHost *host, const uint32_t *poin
 
 void CNamcoSystem23Poly::Reset()
 {
+  m_framesToClear = 2;
   m_bufferPos = 0;
   std::fill(m_spriteData.begin(), m_spriteData.end(), uint16_t(0));
   m_spriteMode = false;
@@ -410,11 +411,6 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->polyAlphaColor = uint8_t(m_c404[0x0F]);
   re->polyAlphaPen = uint8_t(m_c404[0x10]);
   re->polyAlpha = uint8_t(m_c404[0x11]);
-  re->screenFadeR = uint8_t(m_c404[0x16]);
-  re->screenFadeG = uint8_t(m_c404[0x17]);
-  re->screenFadeB = uint8_t(m_c404[0x18]);
-  re->screenFadeFactor = uint8_t(m_c404[0x19]);
-  re->fadeFlags = uint8_t(m_c404[0x1A]);
   re->absolutePriority = m_absolutePriority;
   re->lightPower = m_lightPower;
   re->lightAmbient = m_lightAmbient;
@@ -847,17 +843,6 @@ CNamcoSystem23Poly::ClipWindow CNamcoSystem23Poly::WideWindow(const ClipWindow &
 
 void CNamcoSystem23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
 {
-  rd.fadeFactor = 0xFF;
-  rd.fadeFactorInv = 1;
-  rd.fadeR = rd.fadeG = rd.fadeB = 0;
-  if (re.fadeFlags & 1)   // global fade
-  {
-    rd.fadeFactor = 0xFF - re.screenFadeFactor;
-    rd.fadeFactorInv = 0x100 - rd.fadeFactor;
-    rd.fadeR = re.screenFadeR;
-    rd.fadeG = re.screenFadeG;
-    rd.fadeB = re.screenFadeB;
-  }
   // poly fade (0xFF is neutral)
   rd.polyFade = re.polyFadeR != 0xFF || re.polyFadeG != 0xFF || re.polyFadeB != 0xFF;
   rd.polyR = re.polyFadeR;
@@ -1430,7 +1415,7 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
   const RenderData &rd = p.rd;
   if (y < 0 || y >= HEIGHT)
     return;
-  uint32_t *dest = m_image + size_t(y) * WIDTH;
+  FramePixel *dest = &m_frames[m_frame][size_t(y) * WIDTH];
 
   uint32_t palBase = rd.palBase;
   uint32_t penMask = 0xFF;
@@ -1448,11 +1433,9 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
     penShift = 4 * (~rd.cmode & 1);
   }
   const uint32_t *pens = m_pens + palBase;
-  const bool colorFade = rd.fadeFactor != 0xFF;
   const bool polyAlpha = rd.alpha != 0xFF;
-  const int32_t fogR = m_c404[0x05] & 0xFF;
-  const int32_t fogG = m_c404[0x06] & 0xFF;
-  const int32_t fogB = m_c404[0x07] & 0xFF;
+  const int32_t unfogged = rd.fog ? 0xFF - rd.fog : 0x100;
+  const int32_t fog = rd.fog ? 0xFF * (rd.fog + 1) : 0;
 
   for (int x = x0; x < x1; x++)
   {
@@ -1491,27 +1474,18 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       g = (g * rd.polyG) >> 8;
       b = (b * rd.polyB) >> 8;
     }
-    if (rd.fog)
-    {
-      const int32_t unfogged = 0xFF - rd.fog;
-      r = ((r * unfogged) + (fogR * (0x100 - unfogged))) >> 8;
-      g = ((g * unfogged) + (fogG * (0x100 - unfogged))) >> 8;
-      b = ((b * unfogged) + (fogB * (0x100 - unfogged))) >> 8;
-    }
-    if (colorFade)
-    {
-      r = ((r * rd.fadeFactor) + (rd.fadeR * rd.fadeFactorInv)) >> 8;
-      g = ((g * rd.fadeFactor) + (rd.fadeG * rd.fadeFactorInv)) >> 8;
-      b = ((b * rd.fadeFactor) + (rd.fadeB * rd.fadeFactorInv)) >> 8;
-    }
+    r *= unfogged;
+    g *= unfogged;
+    b *= unfogged;
+    int32_t f = fog;
     const bool alphaHere = polyAlpha && (rd.alphaEnabled || pen == rd.alphaPen);
     if (alphaHere)
     {
-      const uint32_t d = dest[vx];
-      const int32_t dr = (d >> 16) & 0xFF, dg = (d >> 8) & 0xFF, db = d & 0xFF;
-      r = ((r * rd.alpha) + (dr * rd.alphaInv)) >> 8;
-      g = ((g * rd.alpha) + (dg * rd.alphaInv)) >> 8;
-      b = ((b * rd.alpha) + (db * rd.alphaInv)) >> 8;
+      const FramePixel &d = dest[vx];
+      r = ((r * rd.alpha) + (d.r * rd.alphaInv)) >> 8;
+      g = ((g * rd.alpha) + (d.g * rd.alphaInv)) >> 8;
+      b = ((b * rd.alpha) + (d.b * rd.alphaInv)) >> 8;
+      f = ((f * rd.alpha) + (d.fog * rd.alphaInv)) >> 8;
     }
     else if (rd.blend && ((vx ^ y) & 1) != 0)
     {
@@ -1521,8 +1495,12 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       // them darkened every overlap. Seen on the board.
       continue;
     }
-    dest[vx] = uint32_t((r << 16) | (g << 8) | b);
-    m_overText[size_t(y) * WIDTH + vx] = OverText(rd) ? 1 : 0;
+    FramePixel &pixel = dest[vx];
+    pixel.r = uint16_t(r);
+    pixel.g = uint16_t(g);
+    pixel.b = uint16_t(b);
+    pixel.fog = uint16_t(f);
+    pixel.overText = OverText(rd);
     if (m_spriteROM)
       m_polyAtPixel[size_t(y) * WIDTH + vx] = m_drawing;
   }
@@ -1586,7 +1564,7 @@ void CNamcoSystem23Poly::DrawPolygon(const Poly &p)
 //   [0] palette base (bits 0-14), cmode (16-18), tbase >> 12 (20-24), stencil
 //       (25), poly fade (26), alpha enabled (27), blend (28), not convex (29)
 //   [1] poly fade red, green, blue (0-23), alpha pen (24-31)
-//   [2] fade factor (0-7: FF = none), fade red, green, blue (8-31)
+//   [2] fog (0-7)
 //   [3] alpha (0-7: FF = none)
 void CNamcoSystem23Poly::EmitGPU(const Poly &p)
 {
@@ -1603,8 +1581,8 @@ void CNamcoSystem23Poly::EmitGPU(const Poly &p)
   g.data[0] = (rd.palBase & 0x7FFF) | (uint32_t(rd.cmode & 7) << 16) | ((uint32_t(rd.tbase) >> 12) << 20)
             | (rd.stencil ? (1u << 25) : 0) | (rd.polyFade ? (1u << 26) : 0) | (rd.alphaEnabled ? (1u << 27) : 0) | (rd.blend ? (1u << 28) : 0);
   g.data[1] = uint32_t(rd.polyR & 0xFF) | (uint32_t(rd.polyG & 0xFF) << 8) | (uint32_t(rd.polyB & 0xFF) << 16) | (uint32_t(rd.alphaPen) << 24);
-  g.data[2] = uint32_t(rd.fadeFactor & 0xFF) | (uint32_t(rd.fadeR & 0xFF) << 8) | (uint32_t(rd.fadeG & 0xFF) << 16) | (uint32_t(rd.fadeB & 0xFF) << 24);
-  g.data[3] = uint32_t(rd.alpha & 0xFF) | (uint32_t(rd.fog) << 8);
+  g.data[2] = uint32_t(rd.fog);
+  g.data[3] = uint32_t(rd.alpha & 0xFF);
   const int n = p.vertexCount;
   g.corners[0] = uint32_t(m_gpu->corners.size() / 8);
   g.corners[1] = uint32_t(n);
@@ -1653,9 +1631,182 @@ bool CNamcoSystem23Poly::DrawnBefore(const Poly &l, const Poly &r)
   return l.index < r.index;
 }
 
+/******************************************************************************
+ The frame buffers
+
+ There are two, one shown while the other is drawn, and they aren't cleared: each
+ viewport clears its own window, to the background's colour, and the rest keeps
+ what it had two frames before. Downhill Bikers' attract is made of that: its
+ screen in four plays a video in one quarter at a time, with the last picture of
+ the others still there, and its new scenes slide in, or open from the middle,
+ over the old one. The game draws the last picture of a scene twice, so that both
+ buffers have it. A frame with only a viewport, and nothing in it, is cleared as
+ well: Race On! and Rapid River have screens of just text or direct polygons, which
+ have no viewport of their own.
+
+ The C404 mixes in the fog's colour and the fade as the picture is shown, over
+ all of it. Seen on a board: the quarters that stand still change their fog with
+ the game's next scene. So a pixel has its colour and how much fog is over it.
+******************************************************************************/
+
+// The parts of the screen that the list shown clears
+void CNamcoSystem23Poly::FindCleared()
+{
+  auto same = [](const Area &a, const Area &b)
+  {
+    return a.offsetX == b.offsetX && a.offsetY == b.offsetY && a.flipX == b.flipX && a.flipY == b.flipY
+        && std::equal(&a.window.line[0][0], &a.window.line[0][0] + 12, &b.window.line[0][0]);
+  };
+  auto add = [&](const Area &area)
+  {
+    for (const Area &a : m_cleared)
+      if (same(a, area))
+        return;
+    m_cleared.push_back(area);
+  };
+
+  m_cleared.clear();
+  for (int i = 0; i < m_shownCount; i++)
+  {
+    const RenderEntry &re = m_shown[i];
+    if (re.type == DIRECT)
+      continue;
+    Area area;
+    area.window = re.window;
+    area.offsetX = re.vpOffsetX;
+    area.offsetY = re.vpOffsetY;
+    area.flipX = re.flipX;
+    area.flipY = re.flipY;
+    add(area);
+  }
+  add(m_shownArea);
+}
+
+// The corners of an area on the screen (x, y); returns how many
+int CNamcoSystem23Poly::AreaCorners(const Area &area, Vertex *out) const
+{
+  const int extension = m_gpu ? m_wideExtension : 0;
+  const float left = float(-extension);
+  const float right = float(WIDTH + extension);
+  const float corners[4][2] = { { left, 0.f }, { right, 0.f }, { right, float(HEIGHT) }, { left, float(HEIGHT) } };
+  const float centreX = float(320 + area.offsetX);
+  const float centreY = float(240 - area.offsetY);
+  const float signX = area.flipX ? -1.f : 1.f;
+  const float signY = area.flipY ? 1.f : -1.f;
+
+  // the whole screen, one away from the eye, clipped to the window
+  Vertex screen[4] = {};
+  for (int i = 0; i < 4; i++)
+  {
+    screen[i].x = (corners[i][0] - centreX) * signX;
+    screen[i].y = (corners[i][1] - centreY) * signY;
+    screen[i].p[0] = 1.f;
+  }
+  const ClipWindow window = extension ? WideWindow(area.window, area.offsetX) : area.window;
+  const int n = Clip(4, screen, out, window, 1.f);
+  for (int i = 0; i < n; i++)
+  {
+    out[i].x = centreX + out[i].x * signX;
+    out[i].y = centreY + out[i].y * signY;
+  }
+  return n;
+}
+
+// Clears what this frame clears, or has the GPU do it
+void CNamcoSystem23Poly::ClearFrame()
+{
+  const bool all = m_framesToClear > 0 || !(m_c404[0x1F] & 1);
+  m_framesToClear = std::max(m_framesToClear - 1, 0);
+  if (m_gpu)
+    m_gpu->clearAll = all;
+
+  FramePixel background;
+  background.r = uint16_t((m_c404[0x08] & 0xFF) << 8);
+  background.g = uint16_t((m_c404[0x09] & 0xFF) << 8);
+  background.b = uint16_t((m_c404[0x0A] & 0xFF) << 8);
+  if (!m_gpu)
+  {
+    m_frame ^= 1;
+    m_frames[m_frame].resize(size_t(WIDTH) * HEIGHT);
+  }
+  if (all)
+  {
+    if (!m_gpu)
+      std::fill(m_frames[m_frame].begin(), m_frames[m_frame].end(), background);
+    return;
+  }
+
+  FindCleared();
+  for (const Area &area : m_cleared)
+  {
+    Vertex corners[MAX_CORNERS];
+    const int n = AreaCorners(area, corners);
+    if (m_gpu)
+    {
+      for (int i = 1; i + 1 < n; i++)
+        for (int corner : { 0, i, i + 1 })
+          m_gpu->clears.insert(m_gpu->clears.end(), { corners[corner].x, corners[corner].y });
+      continue;
+    }
+    for (int y = 0; y < HEIGHT; y++)
+    {
+      const float yc = float(y) + 0.5f;
+      float left = float(WIDTH);
+      float right = 0.f;
+      for (int i = 0; i < n; i++)
+      {
+        const Vertex &a = corners[i];
+        const Vertex &b = corners[(i + 1) % n];
+        if ((a.y <= yc) == (b.y <= yc))
+          continue;
+        const float x = a.x + (yc - a.y) / (b.y - a.y) * (b.x - a.x);
+        left = std::min(left, x);
+        right = std::max(right, x);
+      }
+      const int x0 = std::clamp(int(std::ceil(left - 0.5f)), 0, WIDTH);
+      const int x1 = std::clamp(int(std::ceil(right - 0.5f)), 0, WIDTH);
+      if (x0 < x1)
+      {
+        const auto row = m_frames[m_frame].begin() + y * WIDTH;
+        std::fill(row + x0, row + x1, background);
+      }
+    }
+  }
+}
+
+// (the software renderer) the frame buffer as the C404 shows it, with the fog's
+// colour and the fade
+void CNamcoSystem23Poly::ShowFrame(uint32_t *image)
+{
+  const int32_t fogR = m_c404[0x05] & 0xFF;
+  const int32_t fogG = m_c404[0x06] & 0xFF;
+  const int32_t fogB = m_c404[0x07] & 0xFF;
+  const int32_t fadeR = m_c404[0x16] & 0xFF;
+  const int32_t fadeG = m_c404[0x17] & 0xFF;
+  const int32_t fadeB = m_c404[0x18] & 0xFF;
+  const int32_t left = FadeFactor();
+  auto show = [left](int32_t color, int32_t fogColor, int32_t fog, int32_t fade)
+  {
+    color = (color * 0xFF + fogColor * fog) / 0xFF00;
+    if (left != 0xFF)
+      color = (color * left + fade * (0x100 - left)) >> 8;
+    return uint32_t(color);
+  };
+
+  const std::vector<FramePixel> &frame = m_frames[m_frame];
+  for (size_t i = 0; i < frame.size(); i++)
+  {
+    const FramePixel &p = frame[i];
+    const uint32_t r = show(p.r, fogR, p.fog, fadeR);
+    const uint32_t g = show(p.g, fogG, p.fog, fadeG);
+    const uint32_t b = show(p.b, fogB, p.fog, fadeB);
+    image[i] = (r << 16) | (g << 8) | b;
+    m_overText[i] = p.overText ? 1 : 0;
+  }
+}
+
 void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSystem23GPUList *gpu)
 {
-  m_image = image;
   m_pens = pens;
   m_gpu = gpu;
   if (gpu)
@@ -1664,9 +1815,13 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
     gpu->runs.clear();
     gpu->corners.clear();
     gpu->sprites.clear();
+    gpu->clears.clear();
+    gpu->bgColor = uint32_t(((m_c404[0x08] & 0xFF) << 16) | ((m_c404[0x09] & 0xFF) << 8) | (m_c404[0x0A] & 0xFF));
+    gpu->fadeFactor = FadeFactor();
     gpu->fadeColor = uint32_t(((m_c404[0x16] & 0xFF) << 16) | ((m_c404[0x17] & 0xFF) << 8) | (m_c404[0x18] & 0xFF));
     gpu->fogColor = uint32_t(((m_c404[0x05] & 0xFF) << 16) | ((m_c404[0x06] & 0xFF) << 8) | (m_c404[0x07] & 0xFF));
   }
+  ClearFrame();
   const bool polys = (m_c404[0x1F] & 1) != 0;   // the C404's layer flags: 3D on
   m_polyCount = 0;
   if (polys)
@@ -1693,9 +1848,6 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
       std::fill(m_polyAtPixel.begin(), m_polyAtPixel.end(), 0);
   }
 
-  if (!m_gpu)
-    m_overText.assign(size_t(WIDTH) * HEIGHT, 0);
-
   m_drawing = 0;
   for (int i = 0; i < m_polyCount; i++)
   {
@@ -1711,6 +1863,11 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
     }
     else
       DrawPolygon(p);
+  }
+  if (!m_gpu)
+  {
+    m_overText.resize(size_t(WIDTH) * HEIGHT);
+    ShowFrame(image);
   }
 
   if (m_spriteROM)
@@ -1734,6 +1891,11 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   std::swap(m_shown, m_entries);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
+  m_shownArea.window = m_window;
+  m_shownArea.offsetX = m_vpOffsetX;
+  m_shownArea.offsetY = m_vpOffsetY;
+  m_shownArea.flipX = m_vpFlipX;
+  m_shownArea.flipY = m_vpFlipY;
 }
 
 
@@ -2059,6 +2221,7 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
 {
   if (file->FindBlock("Namco System 23 C435") != Result::OKAY)
     return;
+  m_framesToClear = 2;   // (the frame buffers aren't in the state)
   file->Read(m_buffer);
   file->Read(m_bufferPos);
   file->Read(m_matrices);

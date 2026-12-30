@@ -22,11 +22,13 @@
  * NamcoSystem23Render.h
  *
  * The Namco System 23 renderer. The GPU draws the polygons at the output
- * resolution, over the background colour: CNamcoSystem23Poly sorts them (back to
- * front, no depth buffer) and clips them, and the fragment shader does what
+ * resolution, into one of two frame buffers: CNamcoSystem23Poly sorts them (back
+ * to front, no depth buffer) and clips them, and the fragment shader does what
  * its software rasterizer does per pixel (the span along the scan line, texture
- * tiles, stencil, colour modes, shading, the poly fade, the fade, alpha).
- * Then the text layer, drawn by CNamcoSystem23 at the native resolution (its
+ * tiles, stencil, colour modes, shading, the poly fade, alpha). The buffers keep
+ * their pixels from frame to frame but for the parts that the frame clears (see
+ * CNamcoSystem23Poly::FindCleared). Another shader shows the buffer, with the
+ * fog's colour and the fade. Then the text layer, drawn by CNamcoSystem23 at the native resolution (its
  * fade and alpha done), goes over them. Alpha blends in the GPU's arithmetic
  * (rounded, not truncated), so a translucent pixel can be 1 off the software
  * renderer's.
@@ -59,7 +61,7 @@ public:
   struct GPUFrame
   {
     const NamcoSystem23GPUList *polygons = nullptr;
-    uint32_t bgColor = 0;                     // 0xRRGGBB
+    uint64_t number = 0;                      // the emulated frame: the same one again is only shown again
     const uint32_t *textLayer = nullptr;      // 640 x 480, 0xAARRGGBB (A: 0 clear, FF opaque, else its weight)
     const uint32_t *pens = nullptr;           // 0x8000: 0xRRGGBB (the palette)
     const uint16_t *stencil = nullptr;        // 0x20000: the C412's SRAM
@@ -113,6 +115,10 @@ private:
   void DrawImage(const uint32_t *image, bool blend);
   void ApplyGamma(const uint16_t *gamma);
   bool InitScene();
+  void DrawPolygons(const GPUFrame &frame);
+  void SetXMap(GLint location) const;
+  void ClearFrame(const NamcoSystem23GPUList &list);
+  void ShowFrame(const NamcoSystem23GPUList &list);
   bool InitSprites(const GPUFrame &frame);
   void DrawSprites(const NamcoSystem23GPUList &list, bool overText);
 
@@ -146,10 +152,12 @@ private:
   size_t m_textileSize = 0;
   std::vector<float> m_cornerRows;
 
-  // The frame buffer the picture is drawn in. Its stencil buffer has the pixels
-  // where a polygon that goes over the text layer is seen, and the ones that the
-  // sprites have taken; its depth buffer, for the sprites, the polygons' places
-  // in the drawing order (the nearer, the later).
+  // The board's two frame buffers, one drawn into in each frame. Their colour is
+  // as CNamcoSystem23Poly::FramePixel (the fog's part in the alpha), 1.0 for
+  // 0xFFFF. Their stencil buffer has the pixels where a polygon that goes over the
+  // text layer is seen, and the ones that the sprites have taken; the depth buffer,
+  // for the sprites, the polygons' places in the drawing order (the nearer, the
+  // later).
   // The board has neither as far as we know: STENCIL_OVER_TEXT stands in for a bit
   // it probably keeps with each pixel's colour, for the mixer to choose between the
   // 3D and the text
@@ -157,10 +165,21 @@ private:
   static constexpr GLuint STENCIL_SPRITES = 0x7F;
   bool m_sceneTried = false;
   bool m_sceneReady = false;
-  GLuint m_sceneFBO = 0;
+  GLuint m_polyFBO[2] = {};
+  GLuint m_polyColor[2] = {};
+  GLuint m_polyDepth[2] = {};
+  int m_frame = 0;                        // the one drawn into last
+  bool m_frameDrawn = false;
+  uint64_t m_frameNumber = 0;             // the emulated frame in it
+  GLSLShader m_clearShader;
+  GLuint m_clearVAO = 0;
+  GLuint m_clearVBO = 0;
+  GLSLShader m_showShader;
+
+  // The picture: the frame buffer shown, then the sprites and the text over it
+  GLuint m_sceneFBO[2] = {};              // (the same colour, with the depth and stencil of each)
   GLuint m_sceneColor = 0;
-  GLuint m_sceneDepth = 0;
-  GLuint m_target = 0;                    // the frame buffer drawn in: that one or m_aaTarget
+  GLuint m_target = 0;                    // the frame buffer drawn in: one of those or m_aaTarget
 
   // System 22.5's sprites: the program, its vertices, the tiles (4096 bytes a
   // row)

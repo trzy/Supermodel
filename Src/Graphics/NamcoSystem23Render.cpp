@@ -136,7 +136,6 @@ uniform sampler2D  corners;   // 1024 a row, two a corner: (x, y), (1/z, u, v, i
 uniform uint textileSize;
 uniform uint tileIdMask;
 uniform vec4 area;            // the frame buffer's x, y, width, height of the 640 x 480 picture
-uniform ivec3 fogColor;
 uniform bool nativeChecker;   // the half blend's checkerboard: on the native pixels, else on the output's
 
 flat in vec3  fsBase;
@@ -144,7 +143,8 @@ flat in vec4  fsClip;
 flat in uvec4 fsData;
 flat in uvec2 fsCorners;
 
-out vec4 fragColor;
+layout(location = 0, index = 0) out vec4 fragColor;
+layout(location = 0, index = 1) out vec4 fragAlpha;   // how much of it (the fog's part blends too, so it can't be in the colour)
 
 uint Fetch(usampler2D s, uint index, uint shift)
 {
@@ -274,16 +274,9 @@ void main(void)
   if ((d0 & (1u << 26)) != 0u)
     c = (c * ivec3(int(d1 & 0xFFu), int((d1 >> 8) & 0xFFu), int((d1 >> 16) & 0xFFu))) >> 8;
 
-  // the fog
-  int fog = int((fsData.w >> 8) & 0xFFu);
-  if (fog != 0)
-    c = (c * (0xFF - fog) + fogColor * (fog + 1)) >> 8;
-
-  // the fade
-  uint d2 = fsData.z;
-  int f = int(d2 & 0xFFu);
-  if (f != 0xFF)
-    c = (c * f + ivec3(int((d2 >> 8) & 0xFFu), int((d2 >> 16) & 0xFFu), int((d2 >> 24) & 0xFFu)) * (0x100 - f)) >> 8;
+  // the fog's part. Its colour, and the fade, come as the frame is shown
+  int fog = int(fsData.z & 0xFFu);
+  vec4 color = (fog != 0) ? vec4(vec3(c * (0xFF - fog)), float(0xFF * (fog + 1))) : vec4(vec3(c * 0x100), 0.0);
 
   // alpha (the poly alpha; the alpha pen), or the half blend: a checkerboard
   // of the native pixels, the polygon on every other one
@@ -301,7 +294,58 @@ void main(void)
     if (((c.x ^ c.y) & 1) != 0)
       discard;
   }
-  fragColor = vec4(vec3(c) / 255.0, a);
+  fragColor = color / 65535.0;
+  fragAlpha = vec4(a);
+}
+)glsl";
+
+/*
+ * What a frame clears first (NamcoSystem23GPUList::clears), and how the frame
+ * buffer is shown: CNamcoSystem23Poly::ShowFrame
+ */
+static const char s_clearVertexShader[] = R"glsl(
+#version 410 core
+
+layout(location = 0) in vec2 inPos;   // native x, y (y down)
+
+uniform vec2 xMap;   // as the polygons'
+
+void main(void)
+{
+  gl_Position = vec4((inPos.x / 320.0 - 1.0) * xMap.x + xMap.y, 1.0 - inPos.y / 240.0, 0.0, 1.0);
+}
+)glsl";
+
+static const char s_clearFragmentShader[] = R"glsl(
+#version 410 core
+
+uniform vec4 color;
+
+out vec4 fragColor;
+
+void main(void)
+{
+  fragColor = color;
+}
+)glsl";
+
+static const char s_showFragmentShader[] = R"glsl(
+#version 410 core
+
+uniform sampler2D frame;
+uniform ivec3 fogColor;
+uniform ivec3 fadeColor;
+uniform int fadeFactor;       // 0xFF: no fade
+
+out vec4 fragColor;
+
+void main(void)
+{
+  ivec4 pixel = ivec4(texelFetch(frame, ivec2(gl_FragCoord.xy), 0) * 65535.0 + 0.5);
+  ivec3 c = (pixel.rgb * 0xFF + fogColor * pixel.a) / 0xFF00;
+  if (fadeFactor != 0xFF)
+    c = (c * fadeFactor + fadeColor * (0x100 - fadeFactor)) >> 8;
+  fragColor = vec4(vec3(c) / 255.0, 1.0);
 }
 )glsl";
 
@@ -487,27 +531,124 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     m_gpuTried = true;
     m_gpuReady = InitGPU();
   }
-  const bool scene = m_gpuReady && InitScene();
-  const bool sprites = scene && frame.spriteROM && InitSprites(frame);
-  m_target = scene ? m_sceneFBO : m_aaTarget;
-  BeginDraw(m_wideScreen && m_gpuReady);
-  if (!m_gpuReady)
+  const bool ready = m_gpuReady && frame.polygons && InitScene();
+  const bool sprites = ready && frame.spriteROM && InitSprites(frame);
+  const bool drawn = m_frameDrawn && m_frameNumber == frame.number;
+  if (!drawn)
+    m_frame ^= 1;
+  m_target = ready ? m_sceneFBO[m_frame] : m_aaTarget;
+  BeginDraw(m_wideScreen && ready);
+  if (!ready)
   {
     EndDraw();
     return;
   }
+  if (!drawn)
+    DrawPolygons(frame);
+  m_frameDrawn = true;
+  m_frameNumber = frame.number;
+  ShowFrame(*frame.polygons);
 
-  // the background (with wide screen, over the whole width)
-  glEnable(GL_SCISSOR_TEST);
-  glScissor(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
-  glClearColor(float((frame.bgColor >> 16) & 0xFF) / 255.0f, float((frame.bgColor >> 8) & 0xFF) / 255.0f, float(frame.bgColor & 0xFF) / 255.0f, 1.0f);
-  glClear(GL_COLOR_BUFFER_BIT);
-  glStencilMask(0xFF);
-  glClear(GL_STENCIL_BUFFER_BIT);
   if (sprites)
+    DrawSprites(*frame.polygons, false);
+  // the text layer, but for where what is seen goes over it
+  if (frame.textLayer)
   {
-    glDepthMask(GL_TRUE);
-    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_STENCIL_TEST);
+    glStencilMask(0);
+    glStencilFunc(GL_EQUAL, 0, STENCIL_OVER_TEXT);
+    DrawImage(frame.textLayer, true);
+    glDisable(GL_STENCIL_TEST);
+    glStencilMask(0xFF);
+  }
+  if (sprites)
+    DrawSprites(*frame.polygons, true);
+  if (frame.gamma)
+    ApplyGamma(frame.gamma);
+  EndDraw();
+}
+
+// Where a native x is in the viewport drawn. With wide screen that is the whole
+// width, and the 4:3 area is m_xOffset - m_wideX into it, m_xPixels wide
+void CNamcoSystem23Render::SetXMap(GLint location) const
+{
+  const float x43 = float(int(m_xOffset) - m_wideX);
+  glUniform2f(location, float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
+}
+
+// Clears the parts of the frame buffer that the frame does: to the background's
+// colour, under the text layer
+void CNamcoSystem23Render::ClearFrame(const NamcoSystem23GPUList &list)
+{
+  // (0xRR00 and so on, 1.0 for 0xFFFF)
+  const float r = float((list.bgColor >> 8) & 0xFF00) / 65535.0f;
+  const float g = float(list.bgColor & 0xFF00) / 65535.0f;
+  const float b = float((list.bgColor << 8) & 0xFF00) / 65535.0f;
+
+  glStencilMask(0xFF);
+  glDepthMask(GL_TRUE);
+  glClear(GL_DEPTH_BUFFER_BIT);
+  if (list.clearAll)
+  {
+    glClearColor(r, g, b, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    return;
+  }
+  if (list.clears.empty())
+    return;
+
+  glBindBuffer(GL_ARRAY_BUFFER, m_clearVBO);
+  glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(list.clears.size() * sizeof(float)), list.clears.data(), GL_STREAM_DRAW);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  glDisable(GL_BLEND);
+  glDisable(GL_DEPTH_TEST);
+  glEnable(GL_STENCIL_TEST);
+  glStencilFunc(GL_ALWAYS, 0, 0xFF);
+  glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+  m_clearShader.EnableShader();
+  glUniform4f(m_clearShader.uniformLocMap["color"], r, g, b, 0.0f);
+  SetXMap(m_clearShader.uniformLocMap["xMap"]);
+  glBindVertexArray(m_clearVAO);
+  glDrawArrays(GL_TRIANGLES, 0, GLsizei(list.clears.size() / 2));
+  glBindVertexArray(0);
+  m_clearShader.DisableShader();
+  glDisable(GL_STENCIL_TEST);
+}
+
+// The frame buffer, with the fog's colour and the fade, into the picture
+void CNamcoSystem23Render::ShowFrame(const NamcoSystem23GPUList &list)
+{
+  auto setColor = [this](const char *name, uint32_t rgb)
+  {
+    glUniform3i(m_showShader.uniformLocMap[name], GLint((rgb >> 16) & 0xFF), GLint((rgb >> 8) & 0xFF), GLint(rgb & 0xFF));
+  };
+
+  glBindFramebuffer(GL_FRAMEBUFFER, m_target);
+  glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
+  glDisable(GL_BLEND);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_polyColor[m_frame]);
+  m_showShader.EnableShader();
+  glUniform1i(m_showShader.uniformLocMap["frame"], 0);
+  setColor("fogColor", list.fogColor);
+  setColor("fadeColor", list.fadeColor);
+  glUniform1i(m_showShader.uniformLocMap["fadeFactor"], list.fadeFactor);
+  glBindVertexArray(m_imageVAO);
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+  glBindVertexArray(0);
+  m_showShader.DisableShader();
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
+}
+
+// The frame's polygons, into its frame buffer
+void CNamcoSystem23Render::DrawPolygons(const GPUFrame &frame)
+{
+  glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO[m_frame]);
+  glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
+  ClearFrame(*frame.polygons);
+  if (frame.spriteROM)
+  {
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_ALWAYS);
   }
@@ -548,7 +689,7 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
   glBindTexture(GL_TEXTURE_2D, m_tilemap);
 
   // the polygons, in order (blending keeps the order of the primitives)
-  if (frame.polygons && !frame.polygons->vertices.empty())
+  if (!frame.polygons->vertices.empty())
   {
     const std::vector<NamcoSystem23GPUVertex> &vertices = frame.polygons->vertices;
     // (whole rows: the list grows to the end of its last one)
@@ -562,7 +703,7 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(vertices.size() * sizeof(NamcoSystem23GPUVertex)), vertices.data(), GL_STREAM_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glBlendFunc(GL_SRC1_ALPHA, GL_ONE_MINUS_SRC1_ALPHA);
     m_polyShader.EnableShader();
     glUniform1i(m_polyShader.uniformLocMap["textile"], UNIT_TEXTILE);
     glUniform1i(m_polyShader.uniformLocMap["tilemap"], UNIT_TILEMAP);
@@ -572,14 +713,8 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
     glUniform1ui(m_polyShader.uniformLocMap["textileSize"], GLuint(frame.textileSize));
     glUniform1ui(m_polyShader.uniformLocMap["tileIdMask"], GLuint(frame.tileIdMask));
     glUniform4f(m_polyShader.uniformLocMap["area"], float(m_xOffset), float(m_yOffset), float(m_xPixels), float(m_yPixels));
-    const uint32_t fogColor = frame.polygons->fogColor;
-    glUniform3i(m_polyShader.uniformLocMap["fogColor"], GLint((fogColor >> 16) & 0xFF), GLint((fogColor >> 8) & 0xFF), GLint(fogColor & 0xFF));
     glUniform1i(m_polyShader.uniformLocMap["nativeChecker"], m_nativeChecker ? 1 : 0);
-    // with wide screen the viewport is the whole width, and the 4:3 area is
-    // m_xOffset - m_wideX into it, m_xPixels wide
-    const float x43 = float(int(m_xOffset) - m_wideX);
-    glUniform2f(m_polyShader.uniformLocMap["xMap"], float(m_xPixels) / float(m_wideW), (2.0f * x43 + float(m_xPixels)) / float(m_wideW) - 1.0f);
-    glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
+    SetXMap(m_polyShader.uniformLocMap["xMap"]);
     glBindVertexArray(m_polyVAO);
     // (each marks its pixels, or takes the mark off them)
     glEnable(GL_STENCIL_TEST);
@@ -593,9 +728,9 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
       first = run.end;
     }
     glDisable(GL_STENCIL_TEST);
+    glStencilMask(0xFF);
     glBindVertexArray(0);
     m_polyShader.DisableShader();
-    glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
   }
   for (int unit : { UNIT_TEXTILE, UNIT_TILEMAP, UNIT_PENS, UNIT_STENCIL, UNIT_CORNERS })
   {
@@ -605,24 +740,6 @@ void CNamcoSystem23Render::DrawFrame(const GPUFrame &frame)
 
   glDisable(GL_DEPTH_TEST);
   glDepthMask(GL_FALSE);
-
-  if (sprites)
-    DrawSprites(*frame.polygons, false);
-  // the text layer, but for where what is seen goes over it
-  if (frame.textLayer)
-  {
-    glEnable(GL_STENCIL_TEST);
-    glStencilMask(0);
-    glStencilFunc(GL_EQUAL, 0, STENCIL_OVER_TEXT);
-    DrawImage(frame.textLayer, true);
-    glDisable(GL_STENCIL_TEST);
-    glStencilMask(0xFF);
-  }
-  if (sprites)
-    DrawSprites(*frame.polygons, true);
-  if (frame.gamma)
-    ApplyGamma(frame.gamma);
-  EndDraw();
 }
 
 void CNamcoSystem23Render::DrawSprites(const NamcoSystem23GPUList &list, bool overText)
@@ -750,35 +867,78 @@ void CNamcoSystem23Render::ApplyGamma(const uint16_t *gamma)
   glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
 }
 
-// The frame buffer the picture is drawn in, with a depth buffer (for the sprites)
-// and a stencil buffer
+// The board's two frame buffers, and the one the picture is made in
 bool CNamcoSystem23Render::InitScene()
 {
   if (m_sceneTried)
     return m_sceneReady;
   m_sceneTried = true;
 
-  glGenTextures(1, &m_sceneColor);
-  glBindTexture(GL_TEXTURE_2D, m_sceneColor);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-  glBindTexture(GL_TEXTURE_2D, 0);
+  if (!m_clearShader.LoadShaders(s_clearVertexShader, s_clearFragmentShader) || !m_showShader.LoadShaders(s_imageVertexShader, s_showFragmentShader))
+  {
+    ErrorLog("Namco System 23 renderer: unable to compile the frame buffer shaders.");
+    return false;
+  }
+  m_clearShader.GetUniformLocationMap("color");
+  m_clearShader.GetUniformLocationMap("xMap");
+  m_showShader.GetUniformLocationMap("frame");
+  m_showShader.GetUniformLocationMap("fogColor");
+  m_showShader.GetUniformLocationMap("fadeColor");
+  m_showShader.GetUniformLocationMap("fadeFactor");
 
-  glGenRenderbuffers(1, &m_sceneDepth);
-  glBindRenderbuffer(GL_RENDERBUFFER, m_sceneDepth);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels));
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
+  glGenVertexArrays(1, &m_clearVAO);
+  glGenBuffers(1, &m_clearVBO);
+  glBindVertexArray(m_clearVAO);
+  glBindBuffer(GL_ARRAY_BUFFER, m_clearVBO);
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
+  glBindVertexArray(0);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
 
-  glGenFramebuffers(1, &m_sceneFBO);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sceneColor, 0);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_sceneDepth);
-  const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+  auto makeColor = [this](GLuint &texture, GLint internalFormat, GLenum type)
+  {
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels), 0, GL_RGBA, type, nullptr);
+    glBindTexture(GL_TEXTURE_2D, 0);
+  };
+  auto makeFrameBuffer = [](GLuint &fbo, GLuint color, GLuint depth)
+  {
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, depth);
+    return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+  };
+
+  const GLboolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
+  glDisable(GL_SCISSOR_TEST);
+  glActiveTexture(GL_TEXTURE0);
+  makeColor(m_sceneColor, GL_RGBA8, GL_UNSIGNED_BYTE);
+  bool complete = true;
+  for (int i = 0; i < 2; i++)
+  {
+    makeColor(m_polyColor[i], GL_RGBA16, GL_UNSIGNED_SHORT);
+    glGenRenderbuffers(1, &m_polyDepth[i]);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_polyDepth[i]);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, GLsizei(m_totalXPixels), GLsizei(m_totalYPixels));
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    complete = makeFrameBuffer(m_polyFBO[i], m_polyColor[i], m_polyDepth[i]) && complete;
+    // (nothing to keep yet)
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClearStencil(0);
+    glStencilMask(0xFF);
+    glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    complete = makeFrameBuffer(m_sceneFBO[i], m_sceneColor, m_polyDepth[i]) && complete;
+  }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (scissorEnabled)
+    glEnable(GL_SCISSOR_TEST);
   if (!complete)
   {
-    ErrorLog("Namco System 23 renderer: unable to make the frame buffer.");
+    ErrorLog("Namco System 23 renderer: unable to make the frame buffers.");
     return false;
   }
   m_sceneReady = true;
@@ -847,7 +1007,6 @@ bool CNamcoSystem23Render::InitGPU()
   m_polyShader.GetUniformLocationMap("textileSize");
   m_polyShader.GetUniformLocationMap("tileIdMask");
   m_polyShader.GetUniformLocationMap("area");
-  m_polyShader.GetUniformLocationMap("fogColor");
   m_polyShader.GetUniformLocationMap("nativeChecker");
   m_polyShader.GetUniformLocationMap("xMap");
   auto makeTexture = [](GLuint &tex)
@@ -923,13 +1082,19 @@ CNamcoSystem23Render::~CNamcoSystem23Render()
 {
   if (m_texture)
     glDeleteTextures(1, &m_texture);
-  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_corners, m_gammaTable, m_gammaCopy, m_spriteTiles, m_sceneColor })
+  for (GLuint tex : { m_textile, m_tilemap, m_pens, m_stencil, m_corners, m_gammaTable, m_gammaCopy, m_spriteTiles, m_sceneColor, m_polyColor[0], m_polyColor[1] })
     if (tex)
       glDeleteTextures(1, &tex);
-  if (m_sceneFBO)
-    glDeleteFramebuffers(1, &m_sceneFBO);
-  if (m_sceneDepth)
-    glDeleteRenderbuffers(1, &m_sceneDepth);
+  for (GLuint fbo : { m_polyFBO[0], m_polyFBO[1], m_sceneFBO[0], m_sceneFBO[1] })
+    if (fbo)
+      glDeleteFramebuffers(1, &fbo);
+  for (GLuint depth : m_polyDepth)
+    if (depth)
+      glDeleteRenderbuffers(1, &depth);
+  if (m_clearVBO)
+    glDeleteBuffers(1, &m_clearVBO);
+  if (m_clearVAO)
+    glDeleteVertexArrays(1, &m_clearVAO);
   if (m_spriteVBO)
     glDeleteBuffers(1, &m_spriteVBO);
   if (m_spriteVAO)

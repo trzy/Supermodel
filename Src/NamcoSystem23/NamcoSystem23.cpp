@@ -1511,6 +1511,20 @@ namespace
   }
 }
 
+// The fog for the list that the board draws next, which is shown a frame later: a
+// game changes the table for its next scene while the last picture of this one is
+// still to be shown
+void CNamcoSystem23::UpdateFog()
+{
+  if (m_gorgon)
+    m_poly.SetFogBanks(m_czRAM, m_czAttr);
+  else
+  {
+    const uint16_t *fogTable = &m_c412PCZ[(m_c412Control & 4) ? 0x100 : 0];
+    m_poly.SetFog((m_c412Flags & 1) ? fogTable : nullptr);
+  }
+}
+
 void CNamcoSystem23::MakeImage()
 {
   const uint16_t *c404 = m_c404;
@@ -1520,34 +1534,15 @@ void CNamcoSystem23::MakeImage()
   const uint16_t palBase = uint16_t((c404[0x1B] << 8) & 0x7F00);
   const uint8_t layerFlags = uint8_t(c404[0x1F]);
 
-  // background
-  int bgR = c404[0x08] & 0xFF, bgG = c404[0x09] & 0xFF, bgB = c404[0x0A] & 0xFF;
-  if ((fadeFlags & 1) && fadeFactor)
-  {
-    const int s1 = 0xFF - fadeFactor, s2 = 0x100 - s1;
-    bgR = (bgR * s1 + fadeR * s2) >> 8;
-    bgG = (bgG * s1 + fadeG * s2) >> 8;
-    bgB = (bgB * s1 + fadeB * s2) >> 8;
-  }
-  m_bgColor = uint32_t((bgR << 16) | (bgG << 8) | bgB);
   const bool gpu = !m_softwareRender;
   if (gpu)
     std::fill(m_textLayer.begin(), m_textLayer.end(), 0);
-  else
-    std::fill(m_image.begin(), m_image.end(), m_bgColor);
 
   // the palette's colours
   for (uint32_t n = 0; n < 0x8000; n++)
     m_pens[n] = uint32_t((BEByte(m_paletteRAM, 2 * n + 1) << 16) | (BEByte(m_paletteRAM, 0x10000 + 2 * n + 1) << 8) | BEByte(m_paletteRAM, 0x20000 + 2 * n + 1));
 
   // 3D (on the GPU, its triangles and the stencil as it is now)
-  if (m_gorgon)
-    m_poly.SetFogBanks(m_czRAM, m_czAttr);
-  else
-  {
-    const uint16_t *fogTable = &m_c412PCZ[(m_c412Control & 4) ? 0x100 : 0];
-    m_poly.SetFog((m_c412Flags & 1) ? fogTable : nullptr);
-  }
   if (gpu)
   {
     m_poly.SetWideExtension(m_render ? int(std::ceil(m_render->WideExtension())) : 0);
@@ -1556,6 +1551,7 @@ void CNamcoSystem23::MakeImage()
   }
   else
     m_poly.Render(m_image.data(), m_pens.data());
+  UpdateFog();
 
   // text layer, over the 3D but for the polygons that go over it (see
   // CNamcoSystem23Poly::OverText)
@@ -1687,7 +1683,7 @@ void CNamcoSystem23::RenderFrame(void)
     {
       CNamcoSystem23Render::GPUFrame frame;
       frame.polygons = &m_gpuList;
-      frame.bgColor = m_bgColor;
+      frame.number = m_frameNumber;
       frame.textLayer = m_textLayer.data();
       frame.pens = m_pens.data();
       frame.stencil = m_gpuStencil.empty() ? m_c412SRAM.data() : m_gpuStencil.data();
@@ -1772,7 +1768,7 @@ void CNamcoSystem23::Reset(void)
 
 // (its name has the version of the format, so that older states are refused
 // before anything is loaded; Main.cpp's version is for all the systems)
-static const char s_stateBlock[] = "Namco System 23 v2";
+static const char s_stateBlock[] = "Namco System 23 v3";
 
 void CNamcoSystem23::SaveState(CBlockFile *SaveState)
 {
@@ -1950,6 +1946,7 @@ void CNamcoSystem23::LoadState(CBlockFile *SaveState)
   m_c352.LoadState(SaveState, "Namco System 23 C352");
   ResetAudio();
   m_poly.LoadState(SaveState);
+  UpdateFog();
   m_link.LoadState(SaveState);
   UpdateIRQs();
 }
