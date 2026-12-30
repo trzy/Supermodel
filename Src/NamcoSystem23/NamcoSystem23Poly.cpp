@@ -1265,9 +1265,17 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
       p.rd.palBase = uint32_t(color) << 8;
       p.rd.shade = true;
       p.rd.tbase = re.oneTexel ? 0 : int(tbase);
-      p.rd.cmode = uint8_t(cmode);
       p.rd.alphaEnabled = ((color & 0x7F) != re.polyAlphaColor) || ((type >> 21) & 1);
       p.rd.blend = (h >> 10) & 1;
+      p.rd.cmode = uint8_t(cmode);
+      if (p.rd.blend && cmode < 4)
+      {
+        // With the half blend's bit, modes 0 to 3 have 256 colours, and mode 2 is solid:
+        // the video on the big screen of 500 GP's Paul Ricard, seen on a board. (Modes 4
+        // to 7 have 4 colours as ever: Time Crisis II's glints on the water)
+        p.rd.blend = cmode != 2;
+        p.rd.cmode = 0;
+      }
       // Bit 31, the top bit of the palette byte, keeps the polygon out of
       // the C404's poly fade. Time Crisis II tints its Wild Dog scene
       // lavender; a real board leaves the caption, the muzzle flash and the
@@ -1367,7 +1375,8 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
   p.zkey = int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF));
   p.index = m_polyCount;
   FillCommon(p.rd, re);
-  p.rd.stencil = false;
+  // (500 GP's markers on the map of the course have the bit: a mask makes them round)
+  p.rd.stencil = (d[8] & 0x0080) != 0;
   p.rd.palBase = d[2] & 0x7F00;
   p.rd.shade = true;
   p.rd.tbase = ((d[2] & 0x000F) << 12) | (((d[2] >> 7) & 1) << 16);
@@ -1390,19 +1399,19 @@ bool CNamcoSystem23Poly::StencilLookup(uint32_t x, uint32_t y) const
   return !((m_c412SRAM[offs] >> bit) & 1);
 }
 
-// Colour mode 1 puts a polygon over the text layer, as on Super System 22, but
-// not a half blended one: where it's the one seen, the text layer isn't. Its
-// place among the polygons is the same as ever. Seen on boards:
+// Colour mode 1 puts a polygon over the text layer, as on Super System 22: where
+// it's the one seen, the text layer isn't. Its place among the polygons is the same
+// as ever. Seen on boards:
 // - Motocross Go! plays its attract's video on the text layer, and cuts letters
 //   out of a black sheet of these polygons in front of it.
 // - Downhill Bikers' marker for the section of the course is over the bar.
 // - 500 GP's ranking has the picture of the course over its panel; the fences by
-//   the road, half blended in the same mode, are under the text.
+//   the road, half blended in the same mode, are under the text (see RenderModel).
 // Angler King's fishing rod is one, and stays in the hand that holds it. MAME has
-// the rule (without the half blend), but doesn't use it.
+// the rule (for the half blended too), but doesn't use it.
 bool CNamcoSystem23Poly::OverText(const RenderData &rd)
 {
-  return (rd.cmode & 7) == 1 && !rd.blend;
+  return (rd.cmode & 7) == 1;
 }
 
 // The games clear the screen with a polygon: Namco's library starts a frame with
