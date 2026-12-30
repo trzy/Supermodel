@@ -357,6 +357,9 @@ uint16_t CNamcoSystem23::Read16(uint32_t addr)
   {
     switch (addr & 0x1F)
     {
+    // Bits 0-1 are its mode, 2 when it's running. The games send the polygon that
+    // clears the screen only then (see CNamcoSystem23Poly::IsBackground)
+    case 0x00: return m_c412Control;
     case 0x06: return 0x0002;
     case 0x10: return uint16_t(m_c412Addr);
     case 0x12: return uint16_t(m_c412Addr >> 16);
@@ -1774,7 +1777,7 @@ void CNamcoSystem23::Reset(void)
 
 // (its name has the version of the format, so that older states are refused
 // before anything is loaded; Main.cpp's version is for all the systems)
-static const char s_stateBlock[] = "Namco System 23 v4";
+static const char s_stateBlock[] = "Namco System 23 v5";
 
 void CNamcoSystem23::SaveState(CBlockFile *SaveState)
 {

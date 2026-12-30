@@ -25,13 +25,13 @@
  * resolution, into one of two frame buffers: CNamcoSystem23Poly sorts them (back
  * to front, no depth buffer) and clips them, and the fragment shader does what
  * its software rasterizer does per pixel (the span along the scan line, texture
- * tiles, stencil, colour modes, shading, the poly fade, alpha). The buffers keep
- * their pixels from frame to frame but for the parts that the frame clears (see
- * CNamcoSystem23Poly::FindCleared). Another shader shows the buffer, with the
- * fog's colour and the fade. Then the text layer, drawn by CNamcoSystem23 at the native resolution (its
- * fade and alpha done), goes over them. Alpha blends in the GPU's arithmetic
- * (rounded, not truncated), so a translucent pixel can be 1 off the software
- * renderer's.
+ * tiles, stencil, colour modes, shading, the poly fade). The buffers keep their
+ * pixels from frame to frame: it's the games that clear them (see
+ * CNamcoSystem23Poly::IsBackground). Another shader shows the buffer as the C404
+ * does, with the background, the fog's colour, the alpha and the fade. Then the
+ * text layer, drawn by CNamcoSystem23 at the native resolution (its fade and alpha
+ * done), goes over them. It blends in the GPU's arithmetic (rounded, not
+ * truncated), so a translucent pixel can be 1 off the software renderer's.
  *
  * With SoftwareRendering, the frame is drawn in software and shown as an
  * image (the reference).
@@ -117,7 +117,7 @@ private:
   bool InitScene();
   void DrawPolygons(const GPUFrame &frame);
   void SetXMap(GLint location) const;
-  void ClearFrame(const NamcoSystem23GPUList &list);
+  void ClearFrame();
   void ShowFrame(const NamcoSystem23GPUList &list);
   bool InitSprites(const GPUFrame &frame);
   void DrawSprites(const NamcoSystem23GPUList &list, bool overText);
@@ -152,9 +152,9 @@ private:
   size_t m_textileSize = 0;
   std::vector<float> m_cornerRows;
 
-  // The board's two frame buffers, one drawn into in each frame. Their colour is
-  // as CNamcoSystem23Poly::FramePixel (the fog's part in the alpha), 1.0 for
-  // 0xFFFF. Their stencil buffer has the pixels where a polygon that goes over the
+  // The board's two frame buffers, one drawn into in each frame. Their pixels
+  // are as CNamcoSystem23Poly::FramePixel (the fog and the flags in the alpha: see the
+  // polygon shader's fragPixel). Their stencil buffer has the pixels where a polygon that goes over the
   // text layer is seen, and the ones that the sprites have taken; the depth buffer,
   // for the sprites, the polygons' places in the drawing order (the nearer, the
   // later).
@@ -171,9 +171,6 @@ private:
   int m_frame = 0;                        // the one drawn into last
   bool m_frameDrawn = false;
   uint64_t m_frameNumber = 0;             // the emulated frame in it
-  GLSLShader m_clearShader;
-  GLuint m_clearVAO = 0;
-  GLuint m_clearVBO = 0;
   GLSLShader m_showShader;
 
   // The picture: the frame buffer shown, then the sprites and the text over it

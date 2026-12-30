@@ -79,16 +79,14 @@ struct NamcoSystem23GPUList
   };
   std::vector<Run> runs;
 
-  // What is cleared to the background's colour first: all of it, or these
-  // triangles (native x, y)
-  bool clearAll = false;
-  std::vector<float> clears;
+  bool clear = false;                        // the frame buffer first
   uint32_t bgColor = 0;                      // 0xRRGGBB
 
   std::vector<NamcoSystem23GPUSpriteVertex> sprites;   // triangles, the sprite on top first
   uint32_t fogColor = 0;                     // 0xRRGGBB
   uint32_t fadeColor = 0;                    // 0xRRGGBB
   int fadeFactor = 0xFF;                     // how much of the 3D the fade leaves (0xFF: no fade)
+  int alpha = 0;                             // how much of the background shows through the 3D (0 none, 0xFF all)
   std::vector<float> corners;                // 8 a corner: x, y, 0, 0, then 1/z and (u, v, intensity) - base, over z (Vertex::p)
 };
 
@@ -203,20 +201,19 @@ private:
     int16_t offsetY = 0;
     bool flipX = false;   // mirrored
     bool flipY = false;
-
-    bool operator==(const Area &other) const;
   };
 
-  // A pixel of a frame buffer. The colour is without the fog's: its red, green and
-  // blue are times 0x100, or times 0xFF - the fog. fog is the fog's part: 0, or
-  // 0xFF times the fog + 1.
+  // A pixel of a frame buffer, as the polygon drew it: the C404 does the rest as it
+  // is shown (see ShowFrame)
   struct FramePixel
   {
-    uint16_t r = 0;
-    uint16_t g = 0;
-    uint16_t b = 0;
-    uint16_t fog = 0;
+    uint8_t r = 0;
+    uint8_t g = 0;
+    uint8_t b = 0;
+    uint8_t fog = 0;        // how much of the fog's colour: 0 none, 0xFF all
+    bool alpha = false;     // the C404's alpha applies
     bool overText = false;
+    bool empty = true;      // nothing drawn: the background's colour
   };
 
   struct RenderEntry
@@ -232,7 +229,7 @@ private:
     bool oneTexel;    // the model command's bit 10: all in the texel at tx, ty
     bool ownPalette;  // the model command's bit 11, clear: else it's drawn in palette
     uint8_t palette;
-    uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen, polyAlpha;
+    uint8_t polyFadeR, polyFadeG, polyFadeB, polyAlphaColor, polyAlphaPen;
     Area area;             // the viewport's
     int32_t depthOffset;   // added to the sort keys (state packet 0009)
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
@@ -261,10 +258,13 @@ private:
     bool stencil, shade, blend, alphaEnabled;
     bool polyFade;
     int32_t polyR, polyG, polyB;
-    int32_t alpha, alphaInv;
     uint8_t alphaPen;
     uint8_t fog;          // how much of the fog colour: 0 none, 0xFF all
+    int fogDistance;      // 0 to MAX_FOG_DISTANCE
+    bool background;      // clears: see IsBackground()
   };
+
+  static constexpr int MAX_FOG_DISTANCE = 0x1FFF;
 
   // A polygon's 15 corners at most (4 bits in its header) and one more from each
   // of the five planes that clip it, with room to spare
@@ -339,13 +339,11 @@ private:
   void RenderImmediate(const RenderEntry &re);
   void RenderDirect(const RenderEntry &re);
   // clearing and showing a frame buffer
-  void AddCleared(const Area &area);
-  void FindCleared();
-  int AreaCorners(const Area &area, Vertex *out) const;
   void ClearFrame();
   void ShowFrame(uint32_t *image);
   void EmitGPU(const Poly &p);
   static bool OverText(const RenderData &rd);
+  static bool IsBackground(const Poly &p);
   void DrawPolygon(const Poly &p);
   void DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx);
   // the sprites
@@ -430,14 +428,12 @@ private:
   std::vector<FramePixel> m_frames[2];  // the software renderer's frame buffers
   int m_frame = 0;                      // the one drawn into last
   int m_framesToClear = 2;              // how many have nothing to keep
-  std::vector<Area> m_cleared;          // what to clear in this frame
 
   // the render list (being made) and the polygons
   std::vector<RenderEntry> m_entries;   // the list being built
   int m_entryCount = 0;
   std::vector<RenderEntry> m_shown;     // the list built in the frame before
   int m_shownCount = 0;
-  Area m_shownArea;                     // the viewport in force at its end
   std::vector<Poly> m_polys;
   std::vector<const Poly *> m_order;
   int m_polyCount = 0;

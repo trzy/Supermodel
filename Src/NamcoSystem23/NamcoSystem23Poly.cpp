@@ -406,7 +406,6 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->polyFadeB = uint8_t(m_c404[0x02]);
   re->polyAlphaColor = uint8_t(m_c404[0x0F]);
   re->polyAlphaPen = uint8_t(m_c404[0x10]);
-  re->polyAlpha = uint8_t(m_c404[0x11]);
   re->absolutePriority = m_absolutePriority;
   re->lightPower = m_lightPower;
   re->lightAmbient = m_lightAmbient;
@@ -491,7 +490,7 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
     {
       im.zbias = u32At(5);
       at = 7;
-      nInt = (type == 0x000A) ? 0 : (m_buffer[0] == 0x4F38 ? 4 : 3);
+      nInt = (m_buffer[0] == 0x4F38) ? 4 : (type == 0x000A) ? 0 : 3;
     }
     for (int i = 0; i < nInt; i++, at += 2)
       im.i[i] = u32At(at);
@@ -838,8 +837,6 @@ void CNamcoSystem23Poly::FillCommon(RenderData &rd, const RenderEntry &re)
   rd.polyR = re.polyFadeR;
   rd.polyG = re.polyFadeG;
   rd.polyB = re.polyFadeB;
-  rd.alpha = 0xFF - re.polyAlpha;
-  rd.alphaInv = 0x100 - rd.alpha;
   rd.alphaPen = re.polyAlphaPen;
 }
 
@@ -883,7 +880,8 @@ namespace
 
   // The key from a depth, the polygon's depth word and
   // the depth offset in force (state entry 0009). Model and direct polygons
-  // keep the depth to 0..0x1FFFFF after the bias; immediate polygons don't.
+  // keep the depth to 0..0x1FFFFF after the bias; an immediate polygon's can be
+  // below 0.
   int SortKey(int depth, uint32_t depthWord, int32_t depthOffset, bool clampDepth)
   {
     depth = std::min(depth, kMaxDepth);
@@ -896,9 +894,11 @@ namespace
       depth += DepthBias(depthWord);
       priority += PriorityRaise(depthWord);
     }
+    // (Motocross Go! adds 0x1FFFF to the farthest depth)
+    depth = std::min(depth, kMaxDepth);
     if (clampDepth)
-      depth = std::clamp(depth, 0, kMaxDepth);
-    return depth + (priority << kDepthBits);   // (an immediate polygon's depth can be below 0)
+      depth = std::max(depth, 0);
+    return depth + (priority << kDepthBits);
   }
 }
 
@@ -1097,7 +1097,9 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
   if (re.halfDepth)
     farZ /= 2.f;   // the fog's depth too, as Air Combat 22's (NamcoSystem22Poly.cpp); no game here shows it
-  p.rd.fog = Fog(0, int(std::min(farZ, float(kMaxDepth))) >> 8);
+  p.rd.fogDistance = int(std::min(farZ, float(kMaxDepth))) >> 8;
+  p.rd.fog = Fog(0, p.rd.fogDistance);
+  p.rd.background = false;
 
   // (texture coordinates and shade are interpolated from the polygon's own first
   // corner, not one the clipping makes)
@@ -1307,6 +1309,7 @@ void CNamcoSystem23Poly::RenderImmediate(const RenderEntry &re)
     return;
   p.zkey = PlaceKey(re.layer, SortKey(depth, polyshift, re.depthOffset, false));
   p.index = m_polyCount;
+  p.rd.background = !(re.immediate.pal & 0x8000) && IsBackground(p);
   FillCommon(p.rd, re);
   p.rd.stencil = (h >> 11) & 1;
   p.rd.palBase = re.immediate.pal & 0x7F00;
@@ -1355,10 +1358,10 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
     v.y = float(int16_t(src[3]) + 240);
   }
   // Its distance for the fog is in word 3 (bits 2-14), unless bit 15 of the
-  // palette's word is set. Angler King draws a dummy square in the middle of
-  // the screen at the farthest distance, so all in fog: the background's colour
+  // palette's word is set
   const int fogType = m_spriteROM ? (d[3] & 3) : 0;   // (System 22.5)
-  p.rd.fog = (d[2] & 0x8000) ? uint8_t(0) : Fog(fogType, (d[3] >> 2) & 0x1FFF);
+  p.rd.fogDistance = (d[3] >> 2) & MAX_FOG_DISTANCE;
+  p.rd.fog = (d[2] & 0x8000) ? uint8_t(0) : Fog(fogType, p.rd.fogDistance);
   // The two words are the whole key (see PlaceKey). MAME takes them for a bias on
   // a depth of 0, and masks off bits 9-11 of word 1, the top 3 of the key
   p.zkey = int(uint32_t(d[1] & 0xFFF) << 12 | (d[0] & 0xFFF));
@@ -1371,6 +1374,7 @@ void CNamcoSystem23Poly::RenderDirect(const RenderEntry &re)
   p.rd.cmode = uint8_t((d[2] & 0x0070) >> 4);
   p.rd.alphaEnabled = ((d[2] >> 8) & 0x7F) != re.polyAlphaColor;
   p.rd.blend = false;
+  p.rd.background = !(d[2] & 0x8000) && IsBackground(p);
   m_polyCount++;
 }
 
@@ -1401,6 +1405,22 @@ bool CNamcoSystem23Poly::OverText(const RenderData &rd)
   return (rd.cmode & 7) == 1 && !rd.blend;
 }
 
+// The games clear the screen with a polygon: Namco's library starts a frame with
+// one that covers it, a direct polygon (Downhill Bikers, Race On!, Angler King) or
+// an immediate one (500 GP, Motocross Go!), unless the game has turned that off, as
+// Downhill Bikers does for its screen in four. It has the farthest depth and the
+// farthest distance for the fog, all ones, and shows the background's colour, not
+// its own or the fog's: Downhill Bikers' would be white, and a board is black there.
+// Angler King ends its frames with a small one, that would be blue in the middle of
+// the black screen after a coin.
+//
+// That all ones is what makes it so is from what the games send, and not tested on
+// the chip. A model's polygon can be as far (Race On!'s sky), and is drawn.
+bool CNamcoSystem23Poly::IsBackground(const Poly &p)
+{
+  return p.zkey == 0xFFFFFF && p.rd.fogDistance == MAX_FOG_DISTANCE;
+}
+
 // MAME's render_scanline. x0..x1 and y are on the screen.
 void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const double *pStart, const double *dpdx)
 {
@@ -1425,9 +1445,6 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
     penShift = 4 * (~rd.cmode & 1);
   }
   const uint32_t *pens = m_pens + palBase;
-  const bool polyAlpha = rd.alpha != 0xFF;
-  const int32_t unfogged = rd.fog ? 0xFF - rd.fog : 0x100;
-  const int32_t fog = rd.fog ? 0xFF * (rd.fog + 1) : 0;
 
   for (int x = x0; x < x1; x++)
   {
@@ -1447,6 +1464,11 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       continue;
     if (rd.stencil && StencilLookup(tx, ty))
       continue;
+    if (rd.background)
+    {
+      dest[vx] = FramePixel();
+      continue;
+    }
     ty += uint32_t(rd.tbase);
     const uint8_t pen = TexturePen(tx, ty);
     const uint32_t rgb = pens[(pen >> penShift) & penMask];
@@ -1466,20 +1488,7 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       g = (g * rd.polyG) >> 8;
       b = (b * rd.polyB) >> 8;
     }
-    r *= unfogged;
-    g *= unfogged;
-    b *= unfogged;
-    int32_t f = fog;
-    const bool alphaHere = polyAlpha && (rd.alphaEnabled || pen == rd.alphaPen);
-    if (alphaHere)
-    {
-      const FramePixel &d = dest[vx];
-      r = ((r * rd.alpha) + (d.r * rd.alphaInv)) >> 8;
-      g = ((g * rd.alpha) + (d.g * rd.alphaInv)) >> 8;
-      b = ((b * rd.alpha) + (d.b * rd.alphaInv)) >> 8;
-      f = ((f * rd.alpha) + (d.fog * rd.alphaInv)) >> 8;
-    }
-    else if (rd.blend && ((vx ^ y) & 1) != 0)
+    if (rd.blend && ((vx ^ y) & 1) != 0)
     {
       // The half blend is a checkerboard: the polygon covers every other
       // pixel and leaves the rest. Overlapping pieces cover the same pixels,
@@ -1488,11 +1497,13 @@ void CNamcoSystem23Poly::DrawSpan(const Poly &p, int y, int x0, int x1, const do
       continue;
     }
     FramePixel &pixel = dest[vx];
-    pixel.r = uint16_t(r);
-    pixel.g = uint16_t(g);
-    pixel.b = uint16_t(b);
-    pixel.fog = uint16_t(f);
+    pixel.r = uint8_t(r);
+    pixel.g = uint8_t(g);
+    pixel.b = uint8_t(b);
+    pixel.fog = rd.fog;
+    pixel.alpha = rd.alphaEnabled || pen == rd.alphaPen;
     pixel.overText = OverText(rd);
+    pixel.empty = false;
     if (m_spriteROM)
       m_polyAtPixel[size_t(y) * WIDTH + vx] = m_drawing;
   }
@@ -1554,10 +1565,11 @@ void CNamcoSystem23Poly::DrawPolygon(const Poly &p)
 
 // The polygon for the GPU: its corners, and the triangles that cover it. data:
 //   [0] palette base (bits 0-14), cmode (16-18), tbase >> 12 (20-24), stencil
-//       (25), poly fade (26), alpha enabled (27), blend (28), not convex (29)
+//       (25), poly fade (26), alpha enabled (27), blend (28), not convex (29),
+//       clears (30)
 //   [1] poly fade red, green, blue (0-23), alpha pen (24-31)
 //   [2] fog (0-7)
-//   [3] alpha (0-7: FF = none)
+//   [3] not used
 void CNamcoSystem23Poly::EmitGPU(const Poly &p)
 {
   const RenderData &rd = p.rd;
@@ -1571,10 +1583,11 @@ void CNamcoSystem23Poly::EmitGPU(const Poly &p)
   g.clip[2] = float(WIDTH + m_wideExtension);
   g.clip[3] = float(HEIGHT);
   g.data[0] = (rd.palBase & 0x7FFF) | (uint32_t(rd.cmode & 7) << 16) | ((uint32_t(rd.tbase) >> 12) << 20)
-            | (rd.stencil ? (1u << 25) : 0) | (rd.polyFade ? (1u << 26) : 0) | (rd.alphaEnabled ? (1u << 27) : 0) | (rd.blend ? (1u << 28) : 0);
+            | (rd.stencil ? (1u << 25) : 0) | (rd.polyFade ? (1u << 26) : 0) | (rd.alphaEnabled ? (1u << 27) : 0) | (rd.blend ? (1u << 28) : 0)
+            | (rd.background ? (1u << 30) : 0);
   g.data[1] = uint32_t(rd.polyR & 0xFF) | (uint32_t(rd.polyG & 0xFF) << 8) | (uint32_t(rd.polyB & 0xFF) << 16) | (uint32_t(rd.alphaPen) << 24);
   g.data[2] = uint32_t(rd.fog);
-  g.data[3] = uint32_t(rd.alpha & 0xFF);
+  g.data[3] = 0;
   const int n = p.vertexCount;
   g.corners[0] = uint32_t(m_gpu->corners.size() / 8);
   g.corners[1] = uint32_t(n);
@@ -1626,157 +1639,70 @@ bool CNamcoSystem23Poly::DrawnBefore(const Poly &l, const Poly &r)
 /******************************************************************************
  The frame buffers
 
- There are two, one shown while the other is drawn, and they aren't cleared: each
- viewport clears its own window, to the background's colour, and the rest keeps
- what it had two frames before. Downhill Bikers' attract is made of that: its
- screen in four plays a video in one quarter at a time, with the last picture of
- the others still there, and its new scenes slide in, or open from the middle,
- over the old one. The game draws the last picture of a scene twice, so that both
- buffers have it. A frame with only a viewport, and nothing in it, is cleared as
- well: Race On! and Rapid River have screens of just text or direct polygons, which
- have no viewport of their own.
+ There are two, one shown while the other is drawn, and nothing clears them but
+ the game's own polygon, the size of the screen and behind all the rest (see
+ IsBackground). Downhill Bikers' attract leaves that out where it wants to keep the
+ picture: its screen in four plays a video in one quarter at a time, with the last
+ picture of the others still there, and its new scenes slide in, or open from the
+ middle, over the old one. It draws the last picture of a scene twice, so that both
+ buffers have it. System 22.5's games have no such polygon, so there they are
+ cleared for each frame.
 
- The C404 mixes in the fog's colour and the fade as the picture is shown, over
- all of it. Seen on a board: the quarters that stand still change their fog with
- the game's next scene. So a pixel has its colour and how much fog is over it.
+ The C404 does the rest as the picture is shown, over all of it: the background's
+ colour where nothing is drawn, the fog's colour, its alpha (which lets the
+ background through) and the fade. Seen on boards: Downhill Bikers' quarters that
+ stand still change their fog with the game's next scene, and when Motocross Go!
+ fades a scene out with the alpha, it stays solid, and nothing shows through it.
 ******************************************************************************/
 
-bool CNamcoSystem23Poly::Area::operator==(const Area &other) const
-{
-  const float *line = &window.line[0][0];
-  return offsetX == other.offsetX && offsetY == other.offsetY && flipX == other.flipX && flipY == other.flipY
-      && std::equal(line, line + 12, &other.window.line[0][0]);
-}
-
-void CNamcoSystem23Poly::AddCleared(const Area &area)
-{
-  if (std::find(m_cleared.begin(), m_cleared.end(), area) == m_cleared.end())
-    m_cleared.push_back(area);
-}
-
-// The parts of the screen that the list shown clears
-void CNamcoSystem23Poly::FindCleared()
-{
-  m_cleared.clear();
-  for (int i = 0; i < m_shownCount; i++)
-    if (m_shown[i].type != DIRECT)
-      AddCleared(m_shown[i].area);
-  AddCleared(m_shownArea);
-}
-
-// The corners of an area on the screen (x, y); returns how many
-int CNamcoSystem23Poly::AreaCorners(const Area &area, Vertex *out) const
-{
-  const int extension = m_gpu ? m_wideExtension : 0;
-  const float left = float(-extension);
-  const float right = float(WIDTH + extension);
-  const float corners[4][2] = { { left, 0.f }, { right, 0.f }, { right, float(HEIGHT) }, { left, float(HEIGHT) } };
-  const float centreX = float(320 + area.offsetX);
-  const float centreY = float(240 - area.offsetY);
-  const float signX = area.flipX ? -1.f : 1.f;
-  const float signY = area.flipY ? 1.f : -1.f;
-
-  // the whole screen, one away from the eye, clipped to the window
-  Vertex screen[4] = {};
-  for (int i = 0; i < 4; i++)
-  {
-    screen[i].x = (corners[i][0] - centreX) * signX;
-    screen[i].y = (corners[i][1] - centreY) * signY;
-    screen[i].p[0] = 1.f;
-  }
-  const ClipWindow window = extension ? WideWindow(area) : area.window;
-  const int n = Clip(4, screen, out, window, 1.f);
-  for (int i = 0; i < n; i++)
-  {
-    out[i].x = centreX + out[i].x * signX;
-    out[i].y = centreY + out[i].y * signY;
-  }
-  return n;
-}
-
-// Clears what this frame clears, or has the GPU do it
+// Clears the frame buffer if the game won't
 void CNamcoSystem23Poly::ClearFrame()
 {
-  const bool all = m_framesToClear > 0 || !(m_c404[0x1F] & 1);
+  const bool layerOn = (m_c404[0x1F] & 1) != 0;
+  const bool clear = m_framesToClear > 0 || !layerOn || m_spriteROM;
   m_framesToClear = std::max(m_framesToClear - 1, 0);
   if (m_gpu)
-    m_gpu->clearAll = all;
-
-  FramePixel background;
-  const uint32_t rgb = C404Color(C404_BACKGROUND);
-  background.r = uint16_t((rgb >> 8) & 0xFF00);
-  background.g = uint16_t(rgb & 0xFF00);
-  background.b = uint16_t((rgb << 8) & 0xFF00);
-  if (!m_gpu)
   {
-    m_frame ^= 1;
-    m_frames[m_frame].resize(size_t(WIDTH) * HEIGHT);
-  }
-  if (all)
-  {
-    if (!m_gpu)
-      std::fill(m_frames[m_frame].begin(), m_frames[m_frame].end(), background);
+    m_gpu->clear = clear;
     return;
   }
-
-  FindCleared();
-  for (const Area &area : m_cleared)
-  {
-    Vertex corners[MAX_CORNERS];
-    const int n = AreaCorners(area, corners);
-    if (m_gpu)
-    {
-      for (int i = 1; i + 1 < n; i++)
-        for (int corner : { 0, i, i + 1 })
-          m_gpu->clears.insert(m_gpu->clears.end(), { corners[corner].x, corners[corner].y });
-      continue;
-    }
-    for (int y = 0; y < HEIGHT; y++)
-    {
-      const float yc = float(y) + 0.5f;
-      float left = float(WIDTH);
-      float right = 0.f;
-      for (int i = 0; i < n; i++)
-      {
-        const Vertex &a = corners[i];
-        const Vertex &b = corners[(i + 1) % n];
-        if ((a.y <= yc) == (b.y <= yc))
-          continue;
-        const float x = a.x + (yc - a.y) / (b.y - a.y) * (b.x - a.x);
-        left = std::min(left, x);
-        right = std::max(right, x);
-      }
-      const int x0 = std::clamp(int(std::ceil(left - 0.5f)), 0, WIDTH);
-      const int x1 = std::clamp(int(std::ceil(right - 0.5f)), 0, WIDTH);
-      if (x0 < x1)
-      {
-        const auto row = m_frames[m_frame].begin() + y * WIDTH;
-        std::fill(row + x0, row + x1, background);
-      }
-    }
-  }
+  m_frame ^= 1;
+  m_frames[m_frame].resize(size_t(WIDTH) * HEIGHT);
+  if (clear)
+    std::fill(m_frames[m_frame].begin(), m_frames[m_frame].end(), FramePixel());
 }
 
-// (the software renderer) the frame buffer as the C404 shows it, with the fog's
-// colour and the fade
+// (the software renderer) the frame buffer as the C404 shows it
 void CNamcoSystem23Poly::ShowFrame(uint32_t *image)
 {
+  // how much of color is left, 0xFF all
+  auto mix = [](int color, int with, int left)
+  {
+    return (left == 0xFF) ? color : (color * left + with * (0x100 - left)) >> 8;
+  };
+  const uint32_t background = C404Color(C404_BACKGROUND);
   const uint32_t fogColor = C404Color(C404_FOG_COLOR);
   const uint32_t fadeColor = C404Color(C404_FADE_COLOR);
+  const int alpha = m_c404[0x11] & 0xFF;
   const int fadeFactor = FadeFactor();
-  auto show = [=](int color, int fog, int shift)
-  {
-    color = (color * 0xFF + int((fogColor >> shift) & 0xFF) * fog) / 0xFF00;
-    if (fadeFactor != 0xFF)
-      color = (color * fadeFactor + int((fadeColor >> shift) & 0xFF) * (0x100 - fadeFactor)) >> 8;
-    return uint32_t(color) << shift;
-  };
 
   const std::vector<FramePixel> &frame = m_frames[m_frame];
   for (size_t i = 0; i < frame.size(); i++)
   {
     const FramePixel &p = frame[i];
-    image[i] = show(p.r, p.fog, 16) | show(p.g, p.fog, 8) | show(p.b, p.fog, 0);
+    auto show = [&](int color, int shift)
+    {
+      const int bg = (background >> shift) & 0xFF;
+      if (p.empty)
+        color = bg;
+      else
+      {
+        color = mix(color, (fogColor >> shift) & 0xFF, 0xFF - p.fog);
+        color = mix(color, bg, p.alpha ? 0xFF - alpha : 0xFF);
+      }
+      return uint32_t(mix(color, (fadeColor >> shift) & 0xFF, fadeFactor)) << shift;
+    };
+    image[i] = show(p.r, 16) | show(p.g, 8) | show(p.b, 0);
     m_overText[i] = p.overText ? 1 : 0;
   }
 }
@@ -1791,9 +1717,9 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
     gpu->runs.clear();
     gpu->corners.clear();
     gpu->sprites.clear();
-    gpu->clears.clear();
     gpu->bgColor = C404Color(C404_BACKGROUND);
     gpu->fadeFactor = FadeFactor();
+    gpu->alpha = m_c404[0x11] & 0xFF;
     gpu->fadeColor = C404Color(C404_FADE_COLOR);
     gpu->fogColor = C404Color(C404_FOG_COLOR);
   }
@@ -1867,7 +1793,6 @@ void CNamcoSystem23Poly::Render(uint32_t *image, const uint32_t *pens, NamcoSyst
   std::swap(m_shown, m_entries);
   m_shownCount = m_entryCount;
   m_entryCount = 0;
-  m_shownArea = m_area;
 }
 
 
