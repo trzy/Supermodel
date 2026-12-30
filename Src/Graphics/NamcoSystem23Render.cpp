@@ -604,7 +604,7 @@ void CNamcoSystem23Render::DrawPolygons(const GPUFrame &frame)
   glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
   if (frame.polygons->clear)
     ClearFrame();
-  else if (m_wideW > m_xPixels)
+  else if (m_wideW > int(m_xPixels))
   {
     // The board's picture is 4:3, and the games clear no more than that: the sides
     // are ours to clear
