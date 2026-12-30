@@ -103,14 +103,14 @@ static const char s_polyVertexShader[] = R"glsl(
 layout(location = 0) in vec2  inPos;      // native x, y (y down)
 layout(location = 1) in vec3  inBase;     // u, v, intensity at the first corner
 layout(location = 2) in vec4  inClip;     // viewport x1, y1, x2, y2 (native; x2, y2 out)
-layout(location = 3) in uvec4 inData;     // colour set up (CNamcoSystem23Poly::EmitGPU)
+layout(location = 3) in uvec3 inData;     // colour set up (CNamcoSystem23Poly::EmitGPU)
 layout(location = 4) in uvec2 inCorners;  // the polygon's first corner, and how many
 
 uniform vec2 xMap;   // the 4:3 area's x in the viewport drawn: scale, offset (1, 0 without wide screen)
 
 flat out vec3  fsBase;
 flat out vec4  fsClip;
-flat out uvec4 fsData;
+flat out uvec3 fsData;
 flat out uvec2 fsCorners;
 
 void main(void)
@@ -140,7 +140,7 @@ uniform bool nativeChecker;   // the half blend's checkerboard: on the native pi
 
 flat in vec3  fsBase;
 flat in vec4  fsClip;
-flat in uvec4 fsData;
+flat in uvec3 fsData;
 flat in uvec2 fsCorners;
 
 out uvec4 fragPixel;   // red, green, blue; fog (bits 0-7), alpha applies (8), empty (9)
@@ -998,7 +998,7 @@ bool CNamcoSystem23Render::InitGPU()
   glEnableVertexAttribArray(2);
   glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, clip)));
   glEnableVertexAttribArray(3);
-  glVertexAttribIPointer(3, 4, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, data)));
+  glVertexAttribIPointer(3, 3, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, data)));
   glEnableVertexAttribArray(4);
   glVertexAttribIPointer(4, 2, GL_UNSIGNED_INT, stride, reinterpret_cast<const void *>(offsetof(NamcoSystem23GPUVertex, corners)));
   glBindVertexArray(0);

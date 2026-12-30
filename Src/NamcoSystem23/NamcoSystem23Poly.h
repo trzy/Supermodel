@@ -53,7 +53,7 @@ struct NamcoSystem23GPUVertex
   float x, y;           // native screen position (pixels, y down)
   float base[3];        // u, v and intensity at the polygon's first corner
   float clip[4];        // the viewport: x1, y1, x2, y2 (native; x2, y2 not in it)
-  uint32_t data[4];     // the colour set up (CNamcoSystem23Poly::EmitGPU)
+  uint32_t data[3];     // the colour set up (CNamcoSystem23Poly::EmitGPU)
   uint32_t corners[2];  // the polygon's first corner in NamcoSystem23GPUList::corners, and how many
 };
 
@@ -318,7 +318,7 @@ private:
   void SetClipDataLine(const uint16_t *param);
   void SetClipWindow();
   void RenderCommand();
-  void AddDirect(bool viewportDefaults);
+  void AddDirect();
 
   // the renderer
   void ApplyTransform(int32_t xi, int32_t yi, int32_t zi, const RenderEntry &re, float &x, float &y, float &z) const;

@@ -152,12 +152,12 @@ private:
   size_t m_textileSize = 0;
   std::vector<float> m_cornerRows;
 
-  // The board's two frame buffers, one drawn into in each frame. Their pixels
-  // are as CNamcoSystem23Poly::FramePixel (the fog and the flags in the alpha: see the
-  // polygon shader's fragPixel). Their stencil buffer has the pixels where a polygon that goes over the
-  // text layer is seen, and the ones that the sprites have taken; the depth buffer,
-  // for the sprites, the polygons' places in the drawing order (the nearer, the
-  // later).
+  // The board's two frame buffers, one drawn into in each frame. Their pixels are
+  // as CNamcoSystem23Poly::FramePixel, with the fog and the flags in the alpha (see
+  // the polygon shader's fragPixel). Their stencil buffer has the pixels where a
+  // polygon that goes over the text layer is seen, and the ones that the sprites
+  // have taken; the depth buffer, for the sprites, the polygons' places in the
+  // drawing order (the nearer, the later).
   // The board has neither as far as we know: STENCIL_OVER_TEXT stands in for a bit
   // it probably keeps with each pixel's colour, for the mixer to choose between the
   // 3D and the text

@@ -670,9 +670,8 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
   m_entryCount++;
 }
 
-void CNamcoSystem23Poly::AddDirect(bool viewportDefaults)
+void CNamcoSystem23Poly::AddDirect()
 {
-  (void) viewportDefaults;
   RenderEntry *re = NewEntry(DIRECT);
   if (!re)
     return;
@@ -702,7 +701,7 @@ void CNamcoSystem23Poly::DirectBufWrite(uint16_t data)
   m_directBufNonEmpty = true;
   if (m_directBufPos >= 29)
   {
-    AddDirect(true);
+    AddDirect();
     m_directBufNonEmpty = false;
     m_directBufPos = 0;
   }
@@ -716,7 +715,7 @@ void CNamcoSystem23Poly::CtlDirectPolyWrite(uint16_t data)
   if (m_directBufPos >= 28)
   {
     if (m_directBufNonEmpty && !(m_directBuf[0] & 0x8000))
-      AddDirect(false);
+      AddDirect();
     m_directBufNonEmpty = false;
     m_directBufPos = 0;
   }
@@ -1417,12 +1416,15 @@ bool CNamcoSystem23Poly::OverText(const RenderData &rd)
 
 // The games clear the screen with a polygon: Namco's library starts a frame with
 // one that covers it, a direct polygon (Downhill Bikers, Race On!, Angler King) or
-// an immediate one (500 GP, Motocross Go!), unless the game has turned that off, as
+// an immediate one (Motocross Go!, 500 GP), unless the game has turned that off, as
 // Downhill Bikers does for its screen in four. It has the farthest depth and the
 // farthest distance for the fog, all ones, and shows the background's colour, not
 // its own or the fog's: Downhill Bikers' would be white, and a board is black there.
 // Angler King ends its frames with a small one, that would be blue in the middle of
 // the black screen after a coin.
+//
+// 500 GP's isn't quite the farthest (its depth bias is -1), so it's drawn as any
+// other. It looks the same: the game keeps its fog's colour the background's.
 //
 // That all ones is what makes it so is from what the games send, and not tested on
 // the chip. A model's polygon can be as far (Race On!'s sky), and is drawn.
@@ -1579,7 +1581,6 @@ void CNamcoSystem23Poly::DrawPolygon(const Poly &p)
 //       clears (30)
 //   [1] poly fade red, green, blue (0-23), alpha pen (24-31)
 //   [2] fog (0-7)
-//   [3] not used
 void CNamcoSystem23Poly::EmitGPU(const Poly &p)
 {
   const RenderData &rd = p.rd;
@@ -1597,7 +1598,6 @@ void CNamcoSystem23Poly::EmitGPU(const Poly &p)
             | (rd.background ? (1u << 30) : 0);
   g.data[1] = uint32_t(rd.polyR & 0xFF) | (uint32_t(rd.polyG & 0xFF) << 8) | (uint32_t(rd.polyB & 0xFF) << 16) | (uint32_t(rd.alphaPen) << 24);
   g.data[2] = uint32_t(rd.fog);
-  g.data[3] = 0;
   const int n = p.vertexCount;
   g.corners[0] = uint32_t(m_gpu->corners.size() / 8);
   g.corners[1] = uint32_t(n);
