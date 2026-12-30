@@ -74,7 +74,7 @@ namespace
 
 void CNamcoSystem23Poly::Init(INamcoSystem23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
                          const uint8_t *tilemapL, size_t tilemapLSize, const uint8_t *tilemapH, size_t tilemapHSize,
-                         const uint16_t *c412SRAM, const uint16_t *c404)
+                         const uint16_t *c412SRAM, const uint16_t *c404, bool superSystem23)
 {
   m_host = host;
   m_pointROM = pointROM;
@@ -83,6 +83,7 @@ void CNamcoSystem23Poly::Init(INamcoSystem23PolyHost *host, const uint32_t *poin
   m_texSize = texSize;
   m_c412SRAM = c412SRAM;
   m_c404 = c404;
+  m_superSystem23 = superSystem23;
 
   // MAME's namcos23_renderer constructor: each tile's address and attributes
   m_tileIdMask = uint32_t((tilemapLSize / 2 - 1) & ~size_t(0xFF));
@@ -1268,11 +1269,11 @@ void CNamcoSystem23Poly::RenderModel(const RenderEntry &re)
       p.rd.alphaEnabled = ((color & 0x7F) != re.polyAlphaColor) || ((type >> 21) & 1);
       p.rd.blend = (h >> 10) & 1;
       p.rd.cmode = uint8_t(cmode);
-      if (p.rd.blend && cmode < 4)
+      if (m_superSystem23 && p.rd.blend)
       {
-        // With the half blend's bit, modes 0 to 3 have 256 colours, and mode 2 is solid:
-        // the video on the big screen of 500 GP's Paul Ricard, seen on a board. (Modes 4
-        // to 7 have 4 colours as ever: Time Crisis II's glints on the water)
+        // Here the mode is how it's drawn, always with 256 colours: 1 is the half blend,
+        // and 2 is solid. (From what the games send, and 500 GP on a board: only the
+        // video on the big screen of its Paul Ricard is in mode 2)
         p.rd.blend = cmode != 2;
         p.rd.cmode = 0;
       }

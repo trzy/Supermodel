@@ -106,7 +106,7 @@ public:
   // tiles) and the C404's registers (read at each command)
   void Init(INamcoSystem23PolyHost *host, const uint32_t *pointROM, size_t pointWords, const uint8_t *texROM, size_t texSize,
             const uint8_t *tilemapL, size_t tilemapLSize, const uint8_t *tilemapH, size_t tilemapHSize,
-            const uint16_t *c412SRAM, const uint16_t *c404);
+            const uint16_t *c412SRAM, const uint16_t *c404, bool superSystem23);
   void Reset();
 
   // The C435's ports
@@ -364,6 +364,7 @@ private:
   size_t m_texSize = 0;
   const uint16_t *m_c412SRAM = nullptr;
   const uint16_t *m_c404 = nullptr;
+  bool m_superSystem23 = false;   // or its Evolution 2
   // The fog at each distance, for the four types of polygon (System 23: only 0)
   uint8_t m_fogTable[4][0x2000] = {};
   bool m_fogOn[4] = {};

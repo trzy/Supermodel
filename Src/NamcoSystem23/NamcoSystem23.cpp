@@ -2200,9 +2200,10 @@ Result CNamcoSystem23::Init(const Game &game, const ROMSet &rom_set)
   m_outRL.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_outRR.assign(MAX_SAMPLES_PER_FRAME, 0.0f);
   m_pens.assign(0x8000, 0);
+  const bool superSystem23 = m_evo2 || game.stepping == Game::Stepping::NAMCOSYSTEM23_SUPER;
   m_poly.Init(&m_polyHost, m_pointROM.data(), m_pointROM.size(), m_textureROM.data(), m_textureROM.size(),
               m_tilemapLROM.data(), m_tilemapLROM.size(), m_tilemapHROM.data(), m_tilemapHROM.size(),
-              m_c412SRAM.data(), m_c404);
+              m_c412SRAM.data(), m_c404, superSystem23);
   if (m_gorgon)
     m_poly.InitSprites(m_spriteROM.data(), m_spriteROM.size(), &m_spriteAttr[0][0]);
 
