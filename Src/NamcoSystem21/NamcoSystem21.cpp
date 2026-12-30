@@ -1222,8 +1222,14 @@ void CNamcoSystem21::UpdateInputs()
   if (sw(m_inputs->analogJoyTrigger1)) m_mcuH &= ~0x20;
   if (sw(m_inputs->analogJoyTrigger2)) m_mcuH &= ~0x08;
   m_dsw = 0xFF & ~0x20;   // ("PCM ROM": 4M)
-  if (m_testSwitch && m_gameType != AIRCOMBAT)
-    m_dsw &= ~0x01;
+  if (m_testSwitch)
+  {
+    // Air Combat's test switch is an input, not the DIP switch
+    if (m_gameType == AIRCOMBAT)
+      m_mcuC &= ~0x40;
+    else
+      m_dsw &= ~0x01;
+  }
   for (auto &a : m_analog)
     a = 0xFF;
   const unsigned x = axis(m_inputs->analogJoyX), y = axis(m_inputs->analogJoyY);
