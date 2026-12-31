@@ -133,7 +133,7 @@ void CNamcoSystem23Poly::Reset()
 
   m_area = Area();
   m_vpLayer = 0;
-  m_vpDepthShift = 0;
+  m_vpDepthScale = 1.f;
   m_depthOffset = 0;
   memset(m_clipData, 0, sizeof(m_clipData));
   m_clipDataLine = 0;
@@ -412,7 +412,7 @@ CNamcoSystem23Poly::RenderEntry *CNamcoSystem23Poly::NewEntry(int type)
   re->lightAmbient = m_lightAmbient;
   re->area = m_area;
   re->layer = m_vpLayer;
-  re->depthShift = m_vpDepthShift;
+  re->depthScale = m_vpDepthScale;
   re->depthOffset = m_depthOffset;
   re->vpFov = m_clipData[23];
   return re;
@@ -547,9 +547,9 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
     m_area.flipX = (param[5] & 0x04) != 0;
     m_area.flipY = (param[5] & 0x08) == 0;
 
-    m_vpDepthShift = 0;
+    m_vpDepthScale = 1.f;
     if (param[5] & 0x40)
-      m_vpDepthShift = (param[5] & 0x10) ? 2 : 1;
+      m_vpDepthScale = (param[5] & 0x10) ? 0.25f : 0.5f;
     break;
   }
   case 0x00C8:
@@ -933,7 +933,6 @@ namespace
 //   tower covers its own cables.
 float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header, const RenderEntry &re)
 {
-  const float scale = 1.f / float(1 << re.depthShift);
   float nearZ = FLT_MAX;
   float farZ = 0.f;
   for (int i = 0; i < n; i++)
@@ -944,15 +943,15 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header, co
 
   switch (header & 0x300)
   {
-  case 0x000: return nearZ * scale;
-  case 0x100: return farZ * scale;
+  case 0x000: return nearZ * re.depthScale;
+  case 0x100: return farZ * re.depthScale;
   default:
     // The middle depth as the screen sees it. On the screen 1/z, not z, changes
     // evenly across a polygon (the far part is squeezed into fewer pixels), so
     // this is the depth whose 1/z is halfway between 1/nearZ and 1/farZ:
     // 1/mid = (1/near + 1/far) / 2, which gives mid = 2 near far / (near + far).
     // A road polygon from 100 to 1000 sorts at about 182, not 550.
-    return 2.f * nearZ * farZ / (nearZ + farZ) * scale;
+    return 2.f * nearZ * farZ / (nearZ + farZ) * re.depthScale;
   }
 }
 
@@ -1093,7 +1092,7 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
   if (p.vertexCount == 0)
     return false;
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
-  farZ /= float(1 << re.depthShift);   // the fog's depth too, as Air Combat 22's (NamcoSystem22Poly.cpp)
+  farZ *= re.depthScale;   // the fog's depth too, as Air Combat 22's (NamcoSystem22Poly.cpp)
   p.rd.fogDistance = int(std::min(farZ, float(kMaxDepth))) >> 8;
   p.rd.fog = Fog(0, p.rd.fogDistance);
   p.rd.background = false;
@@ -2101,7 +2100,7 @@ void CNamcoSystem23Poly::SaveState(CBlockFile *file)
   file->Write(m_palette);
   file->Write(m_area);
   file->Write(m_vpLayer);
-  file->Write(m_vpDepthShift);
+  file->Write(m_vpDepthScale);
   file->Write(m_depthOffset);
   file->Write(m_clipData);
   file->Write(m_clipDataLine);
@@ -2144,7 +2143,7 @@ void CNamcoSystem23Poly::LoadState(CBlockFile *file)
   file->Read(m_palette);
   file->Read(m_area);
   file->Read(m_vpLayer);
-  file->Read(m_vpDepthShift);
+  file->Read(m_vpDepthScale);
   file->Read(m_depthOffset);
   file->Read(m_clipData);
   file->Read(m_clipDataLine);
