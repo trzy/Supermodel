@@ -570,13 +570,6 @@ namespace NamcoSystem22
     if (inWindow && m_wideExtension > 0)
       corners = ClipToWindow(v, m_wideExtension, visible);
 
-    // (bit 4: see above)
-    if (BIT(unsigned(m_absolutePriority), 4))
-    {
-      nearZ /= 4.0f;
-      farZ /= 4.0f;
-    }
-
     float depth;
     switch (flags & 0x300)
     {
@@ -584,6 +577,10 @@ namespace NamcoSystem22
     case 0x100: depth = farZ; break;
     default:    depth = 2.0f * nearZ * farZ / (nearZ + farZ); break;
     }
+
+    // (bit 4: see above)
+    const float depthScale = BIT(unsigned(m_absolutePriority), 4) ? 4.0f : 1.0f;
+    depth /= depthScale;
 
     int zsort = int(std::min(depth, float(0x1FFFFF)) + 0.5f);
     int absolutePriority = m_absolutePriority & 7;
@@ -612,7 +609,7 @@ namespace NamcoSystem22
     // quarter that is just past the end of the land. A board shows the land nearly up
     // to the horizon. (That it's of what is in the window, as on System 23, follows
     // from the sort: no footage tells the two apart.)
-    const int czValue = int(std::min(farZ, float(0x1FFFFF)) + 0.5f);
+    const int czValue = int(std::min(farZ / depthScale, float(0x1FFFFF)) + 0.5f);
 
     Quad q = {};
     q.sprite = -1;
