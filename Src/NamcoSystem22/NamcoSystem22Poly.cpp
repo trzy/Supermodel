@@ -467,14 +467,6 @@ namespace NamcoSystem22
       TransformPoint(&v[i].x, &v[i].y, &v[i].z, m);
     }
 
-    float zmax = 0.0f;
-    for (int i = 0; i < 4; i++)
-    {
-      if (i == 0 || v[i].z > zmax) zmax = v[i].z;
-    }
-    if (zmax < 0.0f)   // (all behind the camera)
-      return;
-
     // one-sided: backface culling
     if (BIT(unsigned(flags), 5))
     {
@@ -578,6 +570,13 @@ namespace NamcoSystem22
     if (inWindow && m_wideExtension > 0)
       corners = ClipToWindow(v, m_wideExtension, visible);
 
+    // (bit 4: see above)
+    if (BIT(unsigned(m_absolutePriority), 4))
+    {
+      nearZ /= 4.0f;
+      farZ /= 4.0f;
+    }
+
     float depth;
     switch (flags & 0x300)
     {
@@ -585,10 +584,6 @@ namespace NamcoSystem22
     case 0x100: depth = farZ; break;
     default:    depth = 2.0f * nearZ * farZ / (nearZ + farZ); break;
     }
-
-    const bool quarterDepth = BIT(unsigned(m_absolutePriority), 4);
-    if (quarterDepth)
-      depth /= 4.0f;
 
     int zsort = int(std::min(depth, float(0x1FFFFF)) + 0.5f);
     int absolutePriority = m_absolutePriority & 7;
@@ -612,14 +607,12 @@ namespace NamcoSystem22
     absolutePriority &= 7;
     zsort |= absolutePriority << 21;
 
-    // The fog's depth: the farthest corner, without the shifts. A quarter of it too
-    // in that mode: Air Combat 22's land goes out to 4.13 million, and its table's
-    // fog is full at 1.31 million, so that is just past the end of the land. A board
-    // shows the land nearly up to the horizon.
-    if (quarterDepth)
-      zmax /= 4.0f;
-    zmax = std::clamp(zmax, 0.0f, float(0x1FFFFF));
-    const int czValue = int(zmax + 0.5f);
+    // The fog's depth: the farthest corner, without the shifts. Air Combat 22's land
+    // goes out to 4.13 million, and its table's fog is full at 1.31 million, so with a
+    // quarter that is just past the end of the land. A board shows the land nearly up
+    // to the horizon. (That it's of what is in the window, as on System 23, follows
+    // from the sort: no footage tells the two apart.)
+    const int czValue = int(std::min(farZ, float(0x1FFFFF)) + 0.5f);
 
     Quad q = {};
     q.sprite = -1;
