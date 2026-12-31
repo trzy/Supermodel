@@ -655,13 +655,16 @@ void CNamcoSystem23Poly::RenderCommand()   // 8
   // - Bit 11: all in the palette set by command 4.6. Race On! paints its cars
   //   this way, each of the five models in its driver's colours; its player's
   //   is red with flames on a real board.
-  // - Bit 10: all in one texel, the one at (tx, ty) of the first sheet. Downhill
-  //   Bikers sets both for its ranking's names: the letters' own u and v trace
-  //   them over a square of noise. With tx 2 to 6 by the row, ty 1544 (a ramp,
-  //   pen 0x80 + u) and palette 0, whose pens 0x82 to 0x86 the game cycles
-  //   through green, yellow and red, a board draws each row in one colour.
+  // - Bit 10: all in one texel, the one at (tx, ty) of the first sheet, and in that
+  //   palette too, with bit 11 or without. Downhill Bikers sets both for its
+  //   ranking's names: the letters' own u and v trace them over a square of noise.
+  //   With tx 2 to 6 by the row, ty 1544 (a ramp, pen 0x80 + u) and palette 0,
+  //   whose pens 0x82 to 0x86 the game cycles through green, yellow and red, a
+  //   board draws each row in one colour. Crisis Zone sets bit 10 alone, to flash
+  //   what is shot in pen 3 of palette 0, white: light grey on a board. In the
+  //   model's own palettes that pen can be green.
   re->oneTexel = (m_buffer[0] >> 10) & 1;
-  re->ownPalette = !((m_buffer[0] >> 11) & 1);
+  re->ownPalette = !re->oneTexel && !((m_buffer[0] >> 11) & 1);
   re->palette = uint8_t(m_palette & 0x7F);
   re->tx = (scroll || re->oneTexel) ? m_tx : 0;
   re->ty = (scroll || re->oneTexel) ? m_ty : 0;
