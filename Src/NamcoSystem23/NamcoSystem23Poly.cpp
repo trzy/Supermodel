@@ -549,7 +549,7 @@ void CNamcoSystem23Poly::StateSet(uint16_t type, const uint16_t *param)
 
     m_vpDepthScale = 1.f;
     if (param[5] & 0x40)
-      m_vpDepthScale = (param[5] & 0x10) ? 0.25f : 0.5f;
+      m_vpDepthScale = (param[5] & 0x10) ? 4.f : 2.f;
     break;
   }
   case 0x00C8:
@@ -943,15 +943,15 @@ float CNamcoSystem23Poly::SortDepth(const Vertex *pv, int n, uint32_t header, co
 
   switch (header & 0x300)
   {
-  case 0x000: return nearZ * re.depthScale;
-  case 0x100: return farZ * re.depthScale;
+  case 0x000: return nearZ / re.depthScale;
+  case 0x100: return farZ / re.depthScale;
   default:
     // The middle depth as the screen sees it. On the screen 1/z, not z, changes
     // evenly across a polygon (the far part is squeezed into fewer pixels), so
     // this is the depth whose 1/z is halfway between 1/nearZ and 1/farZ:
     // 1/mid = (1/near + 1/far) / 2, which gives mid = 2 near far / (near + far).
     // A road polygon from 100 to 1000 sorts at about 182, not 550.
-    return 2.f * nearZ * farZ / (nearZ + farZ) * re.depthScale;
+    return 2.f * nearZ * farZ / (nearZ + farZ) / re.depthScale;
   }
 }
 
@@ -1092,7 +1092,7 @@ bool CNamcoSystem23Poly::ClipAndProject(Poly &p, int n, const Vertex *pv, uint32
   if (p.vertexCount == 0)
     return false;
   depth = int(std::min(z, float(kMaxDepth)) + 0.5f);
-  farZ *= re.depthScale;   // the fog's depth too, as Air Combat 22's (NamcoSystem22Poly.cpp)
+  farZ /= re.depthScale;   // the fog's depth too, as Air Combat 22's (NamcoSystem22Poly.cpp)
   p.rd.fogDistance = int(std::min(farZ, float(kMaxDepth))) >> 8;
   p.rd.fog = Fog(0, p.rd.fogDistance);
   p.rd.background = false;

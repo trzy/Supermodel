@@ -233,7 +233,7 @@ private:
     Area area;             // the viewport's
     int32_t depthOffset;   // added to the sort keys (state packet 0009)
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
-    float depthScale;      // the viewport's: 1, 0.5 or 0.25 (see SortDepth)
+    float depthScale;      // the viewport's: the depth is divided by 1, 2 or 4 (see SortDepth)
     float vpFov;
     struct
     {
