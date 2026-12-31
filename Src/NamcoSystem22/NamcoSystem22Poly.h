@@ -146,7 +146,6 @@ namespace NamcoSystem22
       int corners;
       ScreenCorner corner[MAX_CORNERS];
       float base[3];          // u, v and brightness (+ 0.5, as MAME's) at the quad's first corner
-      int vx, vy, vu, vd, vl, vr;   // the viewport
       int sprite;             // (Super 22) >= 0: not a quad but m_sprites[sprite]
     };
     struct Sprite
@@ -196,8 +195,6 @@ namespace NamcoSystem22
       uint32_t fogColor;
       int prioverchar;      // 1: over the text layer (Super 22: | 2)
       int bank;             // texture bank * 0x1000
-      int cx, cy;           // the viewport's centre
-      int clipLeft, clipRight, clipTop, clipBottom;   // (inclusive; left > right: nothing)
       // Super 22
       int invFade = 0xFF;   // FF: no fade
       uint32_t fadeColor = 0;

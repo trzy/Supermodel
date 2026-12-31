@@ -338,12 +338,6 @@ namespace NamcoSystem22
       src += 6;
     }
     q.corners = 4;
-    q.vx = 0;
-    q.vy = 0;
-    q.vu = -240;
-    q.vd = -240;
-    q.vl = -320;
-    q.vr = -320;
     m_scene.push_back(q);
   }
 
@@ -654,12 +648,6 @@ namespace NamcoSystem22
       corner.p[2] = float((from.v - q.base[1]) * ooz);
       corner.p[3] = float((from.bri - q.base[2]) * ooz);
     }
-    q.vx = m_cameraVX;
-    q.vy = m_cameraVY;
-    q.vu = m_cameraVU;
-    q.vd = m_cameraVD;
-    q.vl = m_cameraVL;
-    q.vr = m_cameraVR;
     m_scene.push_back(q);
   }
 
@@ -867,13 +855,6 @@ namespace NamcoSystem22
   CPolygons::QuadState CPolygons::GetQuadState(const Quad &q, const SuperMixer *mix) const
   {
     QuadState st;
-    st.cx = 320 + q.vx;
-    st.cy = 240 + q.vy;
-    st.clipLeft = std::max(0, st.cx + q.vl);
-    st.clipRight = std::min(SCREEN_WIDTH - 1, st.cx - q.vr - 1);
-    st.clipTop = std::max(0, st.cy + q.vu);
-    st.clipBottom = std::min(SCREEN_HEIGHT - 1, st.cy - q.vd - 1);
-
     int pens = (q.color & 0x7F) << 8;
     int cmode = q.cmode;
     st.shade = true;
@@ -960,9 +941,6 @@ namespace NamcoSystem22
   void CPolygons::DrawQuad(const Quad &q, uint32_t *image, uint8_t *pri, const SuperMixer *mix, const uint8_t *spotLight)
   {
     const QuadState st = GetQuadState(q, mix);
-    const int clipLeft = st.clipLeft, clipRight = st.clipRight, clipTop = st.clipTop, clipBottom = st.clipBottom;
-    if (clipLeft > clipRight || clipTop > clipBottom)
-      return;
 
     RVertex corners[MAX_CORNERS] = {};
     for (int i = 0; i < q.corners; i++)
@@ -992,7 +970,9 @@ namespace NamcoSystem22
     const float uBase = q.base[0];
     const float vBase = q.base[1];
     const float briBase = q.base[2];
-    ScanConvert(corners, q.corners, clipLeft, clipRight, clipTop, clipBottom,
+    // Only the screen's edges: the quad is already clipped to its window (ClipToWindow).
+    // Direct ones aren't, and Rave Racer's go far off the screen.
+    ScanConvert(corners, q.corners, 0, SCREEN_WIDTH - 1, 0, SCREEN_HEIGHT - 1,
       [&](int y, int istartx, int istopx, const double *param, const double *dpdx)
     {
       // renderscanline_poly (Super 22: renderscanline_poly_ss22)
@@ -1520,15 +1500,13 @@ namespace NamcoSystem22
         if (super && ((q.cmode & 7) == 1 ? 1 : 0) != overText)
           continue;
         const QuadState st = GetQuadState(q, super ? &mix : nullptr);
-        if (st.clipLeft > st.clipRight || st.clipTop > st.clipBottom)
-          continue;
         GPUVertex gv;
         for (int i = 0; i < 3; i++)
           gv.base[i] = q.base[i];
-        gv.clip[0] = WideLeft(st.clipLeft);
-        gv.clip[1] = float(st.clipTop);
-        gv.clip[2] = WideRight(st.clipRight);
-        gv.clip[3] = float(st.clipBottom);
+        gv.clip[0] = WideLeft(0);   // the screen, as in DrawQuad
+        gv.clip[1] = 0.0f;
+        gv.clip[2] = WideRight(SCREEN_WIDTH - 1);
+        gv.clip[3] = float(SCREEN_HEIGHT - 1);
         gv.data[0] = uint32_t(st.penBase & 0x7FFF) | uint32_t(st.penShift) << 16 | uint32_t(st.penMask) << 20 |
                      (st.texture ? 1u << 28 : 0) | (st.shade ? 1u << 29 : 0) | ((st.prioverchar & 1) ? 1u << 30 : 0);
         gv.data[1] = uint32_t(st.bank & 0xFFFF) | uint32_t(st.invFog & 0xFF) << 16 | uint32_t(st.invAlpha & 0xFF) << 24;
