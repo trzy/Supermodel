@@ -233,7 +233,7 @@ private:
     Area area;             // the viewport's
     int32_t depthOffset;   // added to the sort keys (state packet 0009)
     uint8_t layer;    // the viewport's layer (0 in front, 7 at the back)
-    bool halfDepth;   // the viewport's sort mode: see SortDepth
+    uint8_t depthShift;    // the viewport's: 1 or 2 for a half or a quarter of the depth (see SortDepth)
     float vpFov;
     struct
     {
@@ -394,7 +394,7 @@ private:
   uint16_t m_lightAmbient = 0;        // 4.8
   Area m_area;                 // the viewport's (its window is from m_clipData)
   uint8_t m_vpLayer = 0;
-  bool m_vpHalfDepth = false;
+  uint8_t m_vpDepthShift = 0;
   int m_wideExtension = 0;     // see SetWideExtension()
   int32_t m_depthOffset = 0;   // state packet 0009: added to the sort keys
   float m_clipData[24] = {};

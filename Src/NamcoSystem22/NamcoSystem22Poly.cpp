@@ -554,14 +554,15 @@ namespace NamcoSystem22
      * covers the corner. (The board's 3D is 3 frames behind its sprites, which
      * isn't emulated: another fireball there passes the corner that much later.)
      *
-     * Bit 4 of the viewport's priority word halves the depth, but not the shifts
-     * below, and makes the middle the plain average. The slave DSP passes it on to
-     * the render chips as bit 6 of the viewport packet's word 5 (see StateSet in
-     * NamcoSystem23Poly.cpp). Only Air Combat 22 sets it: in its attract, as the
-     * plane takes off, the airfield's dark ground (middle 46285, shift 1000) lies
-     * over the pale floor of the base (farthest 9008, shift 20000), as in the
-     * footage on its laserdisc. With the whole depth the floor covers the ground.
-     * The average is from Rapid River, on System 22.5; it looks the same here.
+     * Bit 4 of the viewport's priority word takes a quarter of the depth, but not of
+     * the shifts below. The slave DSP passes it on to the render chips as bit 6 of the
+     * viewport packet's word 5 (see StateSet in NamcoSystem23Poly.cpp). Only Air
+     * Combat 22 sets it: in its attract, as the plane takes off, the airfield's dark
+     * ground (middle 46285, shift 1000) lies over the pale floor of the base (farthest
+     * 9008, shift 20000), as on a board. With the whole depth the floor covers the
+     * ground. A quarter also shows the F-14's missiles, and hides a wing of the Su-27
+     * behind a building and half of an explosion behind the ground, all as on the
+     * board.
      */
     ClippedCorner visible[MAX_CORNERS];
     int corners = ClipToWindow(v, 0, visible);
@@ -583,16 +584,17 @@ namespace NamcoSystem22
     if (inWindow && m_wideExtension > 0)
       corners = ClipToWindow(v, m_wideExtension, visible);
 
-    const bool halfDepth = BIT(unsigned(m_absolutePriority), 4);
     float depth;
     switch (flags & 0x300)
     {
     case 0x000: depth = nearZ; break;
     case 0x100: depth = farZ; break;
-    default:    depth = halfDepth ? (nearZ + farZ) / 2.0f : 2.0f * nearZ * farZ / (nearZ + farZ); break;
+    default:    depth = 2.0f * nearZ * farZ / (nearZ + farZ); break;
     }
-    if (halfDepth)
-      depth /= 2.0f;
+
+    const bool quarterDepth = BIT(unsigned(m_absolutePriority), 4);
+    if (quarterDepth)
+      depth /= 4.0f;
 
     int zsort = int(std::min(depth, float(0x1FFFFF)) + 0.5f);
     int absolutePriority = m_absolutePriority & 7;
@@ -616,14 +618,12 @@ namespace NamcoSystem22
     absolutePriority &= 7;
     zsort |= absolutePriority << 21;
 
-    // The fog's depth: the farthest corner, without the shifts. Halved too in
-    // half depth mode, which lets a game draw twice as far as 21 bits of depth
-    // reach: Air Combat 22's land goes out to 4.13 million, and its fog is full at
-    // 1.31 million. (Worked out from that, not measured on a board. With the
-    // whole depth two thirds of the view is solid fog, which the footage on the
-    // game's laserdisc doesn't have.)
-    if (halfDepth)
-      zmax /= 2.0f;
+    // The fog's depth: the farthest corner, without the shifts. A quarter of it too
+    // in that mode: Air Combat 22's land goes out to 4.13 million, and its table's
+    // fog is full at 1.31 million, so that is just past the end of the land. A board
+    // shows the land nearly up to the horizon.
+    if (quarterDepth)
+      zmax /= 4.0f;
     zmax = std::clamp(zmax, 0.0f, float(0x1FFFFF));
     const int czValue = int(zmax + 0.5f);
 
