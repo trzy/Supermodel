@@ -1221,6 +1221,15 @@ void CNamcoSystem21::UpdateInputs()
   m_mcuH = 0xFF;
   if (sw(m_inputs->analogJoyTrigger1)) m_mcuH &= ~0x20;
   if (sw(m_inputs->analogJoyTrigger2)) m_mcuH &= ~0x08;
+  // (Solvalou has two buttons, Cyber Sled three)
+  if (m_gameType != SOLVALOU)
+  {
+    if (sw(m_inputs->analogJoyEvent1)) m_mcuH &= ~0x02;
+  }
+  if (m_gameType == STARBLADE || m_gameType == AIRCOMBAT)
+  {
+    if (sw(m_inputs->analogJoyEvent2)) m_mcuH &= ~0x01;
+  }
   m_dsw = 0xFF & ~0x20;   // ("PCM ROM": 4M)
   if (m_testSwitch)
   {
@@ -1237,7 +1246,6 @@ void CNamcoSystem21::UpdateInputs()
   {
     // (MAME's cybsled: twin sticks, each axis 3F-BF; the left stick is
     // AN3/AN1, the right AN2/AN0; the view change button is MCUH bit 1)
-    if (sw(m_inputs->analogJoyEvent1)) m_mcuH &= ~0x02;
     auto stick = [](unsigned v) { return uint8_t(0x3F + std::min(v, 0xFFu) * 0x80 / 0xFF); };
     m_analog[3] = stick(x);
     m_analog[1] = stick(y);
@@ -1247,10 +1255,7 @@ void CNamcoSystem21::UpdateInputs()
   }
   if (m_gameType == AIRCOMBAT)
   {
-    // (MAME's aircomb: the stick's X 40-C0 and Y 08-F8, the throttle 40-C0;
-    // buttons 3 and 4 are MCUH bits 1 and 0)
-    if (sw(m_inputs->analogJoyEvent1)) m_mcuH &= ~0x02;
-    if (sw(m_inputs->analogJoyEvent2)) m_mcuH &= ~0x01;
+    // (MAME's aircomb: the stick's X 40-C0 and Y 08-F8, the throttle 40-C0)
     const unsigned throttle = m_inputs->throttle ? unsigned(m_inputs->throttle->value) : 0u;
     m_analog[1] = uint8_t(0x40 + x * 0x80 / 0xFF);
     m_analog[2] = uint8_t(0x08 + y * (0xF8 - 0x08) / 0xFF);
