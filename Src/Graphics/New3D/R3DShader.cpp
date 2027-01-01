@@ -125,7 +125,6 @@ bool R3DShader::LoadShader(const char* vertexShader, const char* fragmentShader)
 
 	m_locTextureBank[0]		= glGetUniformLocation(m_shaderProgram, "textureBank[0]");
 	m_locTextureBank[1]		= glGetUniformLocation(m_shaderProgram, "textureBank[1]");
-	m_locTexturePage		= glGetUniformLocation(m_shaderProgram, "texturePage");
 	m_locTexture1Enabled	= glGetUniformLocation(m_shaderProgram, "textureEnabled");
 	m_locTexture2Enabled	= glGetUniformLocation(m_shaderProgram, "microTexture");
 	m_locTextureAlpha		= glGetUniformLocation(m_shaderProgram, "textureAlpha");
@@ -228,11 +227,6 @@ void R3DShader::SetMeshUniforms(const Mesh* m)
 		return;			// sanity check
 	}
 
-	if (m_dirtyMesh) {
-		glUniform1i(m_locTextureBank[0], 0);
-		glUniform1i(m_locTextureBank[1], 1);
-	}
-
 	if (m_dirtyMesh || m->textured != m_textured1) {
 		glUniform1i(m_locTexture1Enabled, m->textured);
 		m_textured1 = m->textured;
@@ -244,8 +238,9 @@ void R3DShader::SetMeshUniforms(const Mesh* m)
 	}
 
 	if (m_dirtyMesh || (m->page ^ m_transPage) != m_texturePage) {
-		glUniform1i(m_locTexturePage, m->page ^ m_transPage);
 		m_texturePage = (m->page ^ m_transPage);
+		glUniform1i(m_locTextureBank[0], m_texturePage);		// old NVIDIA drivers can't index samplers by a uniform (error C5208)
+		glUniform1i(m_locTextureBank[1], m_texturePage ^ 1);
 	}
 
 	if (m_dirtyMesh || m->microTextureMinLOD != m_microTexMinLOD) {

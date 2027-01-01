@@ -215,7 +215,7 @@ vec4 GetTextureValue()
 
 	ivec2 tex1Pos = GetTexturePosition(iLevel, baseTexInfo.xy);
 	ivec2 tex1Size = GetTextureSize(iLevel, baseTexInfo.zw);
-	vec4 tex1Data = texBiLinear(textureBank[texturePage], textureWrapMode, vec2(tex1Size), tex1Pos, fsTexCoord, iLevel);
+	vec4 tex1Data = texBiLinear(textureBank[0], textureWrapMode, vec2(tex1Size), tex1Pos, fsTexCoord, iLevel);
 
 	// init second texel with blank data to avoid any potentially undefined behavior
 	vec4 tex2Data = vec4(0.0);
@@ -229,7 +229,7 @@ vec4 GetTextureValue()
 	{
 		ivec2 tex2Pos = GetTexturePosition(iLevel+1, baseTexInfo.xy);
 		ivec2 tex2Size = GetTextureSize(iLevel+1, baseTexInfo.zw);
-		tex2Data = texBiLinear(textureBank[texturePage], textureWrapMode, vec2(tex2Size), tex2Pos, fsTexCoord, iLevel+1);
+		tex2Data = texBiLinear(textureBank[0], textureWrapMode, vec2(tex2Size), tex2Pos, fsTexCoord, iLevel+1);
 
 		blendFactor = ffL;
 	}
@@ -240,7 +240,7 @@ vec4 GetTextureValue()
 
 		// microtextures are always 128x128 and only use LOD 0 mipmap
 		ivec2 tex2Pos = GetMicroTexturePos(microTextureID);
-		tex2Data = texBiLinear(textureBank[(texturePage+1)&1], ivec2(0), ivec2(128), tex2Pos, fsTexCoord * scale, 0);
+		tex2Data = texBiLinear(textureBank[1], ivec2(0), ivec2(128), tex2Pos, fsTexCoord * scale, 0);
 
 		blendFactor = -lod * exp2(-microTextureMinLOD) * 0.5;
 		blendFactor = min(blendFactor, 0.5);
