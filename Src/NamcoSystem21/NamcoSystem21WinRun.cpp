@@ -1478,6 +1478,8 @@ void CNamcoSystem21WinRun::AttachRenderers(IRender2D *Render2DPtr, IRender3D *Re
   m_superAA = superAA;
   if (!m_render)
     ErrorLog("Namco System 21: no renderer for it. Nothing will be drawn.");
+  else
+    m_render->SetWideScreen(m_config["WideScreen"].ValueAsDefault<bool>(false));
 }
 
 bool CNamcoSystem21WinRun::LoadROMs(const ROMSet &rom_set)

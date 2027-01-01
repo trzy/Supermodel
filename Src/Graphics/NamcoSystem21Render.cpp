@@ -77,13 +77,15 @@ layout(location = 0) in vec2 inPos;
 layout(location = 1) in uvec2 inData;   // pen, zsort
 
 uniform vec2 screenSize;                // 496, 480
+uniform vec2 xMap;                      // the 4:3 screen's place in the frame buffer, scale and offset (1, 0 without wide screen)
 
 flat out uvec2 data;
 
 void main(void)
 {
   vec2 p = inPos + vec2(0.5);
-  gl_Position = vec4(2.0 * p.x / screenSize.x - 1.0, 1.0 - 2.0 * p.y / screenSize.y, float(min(inData.y, 65535u)) / 32768.0 - 1.0, 1.0);
+  float x = (2.0 * p.x / screenSize.x - 1.0) * xMap.x + xMap.y;
+  gl_Position = vec4(x, 1.0 - 2.0 * p.y / screenSize.y, float(min(inData.y, 65535u)) / 32768.0 - 1.0, 1.0);
   data = inData;
 }
 )glsl";
@@ -109,6 +111,7 @@ uniform usampler2D sprites;   // the C355 layer (native: pri << 12 | pen, FFFF n
 uniform sampler2D palette;    // 256 x 128
 uniform usampler2D lines;     // (Winning Run: 1 x 480, the background pen; the mode | the enable << 8)
 uniform ivec2 polyOrigin;     // the viewport's origin (the polygons' frame buffer starts there)
+uniform vec2 screenMap;       // from the viewport's x to the 4:3 screen's, both 0 to 1, scale and offset (1, 0 without wide screen)
 uniform int mixLayer0;
 uniform int enabled;
 uniform int winRun;
@@ -154,8 +157,10 @@ void main(void)
     fragColor = vec4(0.0, 0.0, 0.0, 1.0);
     return;
   }
-  ivec2 n = clamp(ivec2(fsTexCoord * vec2(496.0, 480.0)), ivec2(0), ivec2(495, 479));
-  uint s = texelFetch(sprites, n, 0).r;
+  vec2 screenPos = vec2(fsTexCoord.x * screenMap.x + screenMap.y, fsTexCoord.y);
+  ivec2 n = clamp(ivec2(screenPos * vec2(496.0, 480.0)), ivec2(0), ivec2(495, 479));
+  bool inScreen = screenPos.x >= 0.0 && screenPos.x < 1.0;
+  uint s = inScreen ? texelFetch(sprites, n, 0).r : 0xFFFFu;   // (none at the sides of a wide screen)
   uvec2 p = texelFetch(polys, ivec2(gl_FragCoord.xy) - polyOrigin, 0).rg;
   if (winRun != 0)
   {
@@ -233,12 +238,14 @@ bool CNamcoSystem21Render::InitGPU()
     return false;
   }
   m_polyShader.GetUniformLocationMap("screenSize");
+  m_polyShader.GetUniformLocationMap("xMap");
   if (!m_mixShader.LoadShaders(s_imageVertexShader, s_mixFragmentShader))
   {
     ErrorLog("Namco System 21 renderer: unable to compile the mixer shaders.");
     return false;
   }
   m_mixShader.GetUniformLocationMap("polyOrigin");
+  m_mixShader.GetUniformLocationMap("screenMap");
   m_mixShader.GetUniformLocationMap("mixLayer0");
   m_mixShader.GetUniformLocationMap("enabled");
   m_mixShader.GetUniformLocationMap("winRun");
@@ -267,11 +274,11 @@ bool CNamcoSystem21Render::InitGPU()
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 
-  // the polygons' frame buffer: the viewport's size
-  m_polyTarget = CreateTexture(GL_RG16UI, int(m_xPixels), int(m_yPixels), GL_RG_INTEGER, GL_UNSIGNED_SHORT);
+  // the polygons' frame buffer: the window's width, for wide screen
+  m_polyTarget = CreateTexture(GL_RG16UI, int(m_totalXPixels), int(m_yPixels), GL_RG_INTEGER, GL_UNSIGNED_SHORT);
   glGenRenderbuffers(1, &m_polyDepth);
   glBindRenderbuffer(GL_RENDERBUFFER, m_polyDepth);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT32F, GLsizei(m_xPixels), GLsizei(m_yPixels));
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT32F, GLsizei(m_totalXPixels), GLsizei(m_yPixels));
   glBindRenderbuffer(GL_RENDERBUFFER, 0);
   glGenFramebuffers(1, &m_polyFBO);
   glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO);
@@ -293,6 +300,11 @@ bool CNamcoSystem21Render::InitGPU()
 
 void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
 {
+  // where the 4:3 screen is in the area drawn
+  const float screenX = float(int(m_xOffset) - m_wideX);
+  const float screenW = float(m_xPixels);
+  const float wideW = float(m_wideW);
+
   // the polygons
   m_vertices.clear();
   if (frame.quads)
@@ -306,7 +318,7 @@ void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
     }
   }
   glBindFramebuffer(GL_FRAMEBUFFER, m_polyFBO);
-  glViewport(0, 0, GLsizei(m_xPixels), GLsizei(m_yPixels));
+  glViewport(0, 0, GLsizei(m_wideW), GLsizei(m_yPixels));
   const GLuint clearData[4] = { 0, NamcoSystem21::Z_CLEAR, 0, 0 };
   glClearBufferuiv(GL_COLOR, 0, clearData);
   glDepthMask(GL_TRUE);
@@ -318,6 +330,7 @@ void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
     glDepthFunc(GL_LESS);
     m_polyShader.EnableShader();
     glUniform2f(m_polyShader.uniformLocMap["screenSize"], float(NamcoSystem21::SCREEN_WIDTH), float(NamcoSystem21::SCREEN_HEIGHT));
+    glUniform2f(m_polyShader.uniformLocMap["xMap"], screenW / wideW, (2.0f * screenX + screenW) / wideW - 1.0f);
     glBindVertexArray(m_polyVAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_polyVBO);
     glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(m_vertices.size() * sizeof(Vertex)), m_vertices.data(), GL_STREAM_DRAW);
@@ -352,9 +365,10 @@ void CNamcoSystem21Render::DrawGPUFrame(const VideoFrame &frame)
   glBindTexture(GL_TEXTURE_2D, m_polyTarget);
 
   // the mixing, into the viewport
-  glViewport(GLint(m_xOffset), GLint(m_yOffset), GLsizei(m_xPixels), GLsizei(m_yPixels));
+  glViewport(GLint(m_wideX), GLint(m_yOffset), GLsizei(m_wideW), GLsizei(m_yPixels));
   m_mixShader.EnableShader();
-  glUniform2i(m_mixShader.uniformLocMap["polyOrigin"], GLint(m_xOffset), GLint(m_yOffset));
+  glUniform2i(m_mixShader.uniformLocMap["polyOrigin"], GLint(m_wideX), GLint(m_yOffset));
+  glUniform2f(m_mixShader.uniformLocMap["screenMap"], wideW / screenW, -screenX / screenW);
   glUniform1i(m_mixShader.uniformLocMap["mixLayer0"], (frame.pri1 == 0 || frame.pri1 == 2) ? 0 : 1);
   glUniform1i(m_mixShader.uniformLocMap["enabled"], frame.enabled ? 1 : 0);
   glUniform1i(m_mixShader.uniformLocMap["winRun"], frame.winRun ? 1 : 0);
@@ -410,6 +424,11 @@ void CNamcoSystem21Render::DrawFrame(const VideoFrame &frame)
   glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 
+  // the area drawn: with wide screen (the GPU renderer) the whole width
+  const bool wide = m_wideScreen && frame.valid && !frame.softwareImage && m_gpuReady;
+  m_wideX = wide ? 0 : int(m_xOffset);
+  m_wideW = wide ? int(m_totalXPixels) : int(m_xPixels);
+
   if (frame.valid)
   {
     if (frame.softwareImage)
@@ -420,9 +439,11 @@ void CNamcoSystem21Render::DrawFrame(const VideoFrame &frame)
 
   if (!m_dumpFile.empty())
   {
-    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(m_xPixels) * m_yPixels * 4], std::default_delete<uint8_t[]>());
-    glReadPixels(m_xOffset, m_yOffset, m_xPixels, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
-    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), m_xPixels, m_yPixels, true);
+    // the viewable area (with wide screen, the whole width)
+    const unsigned dumpW = unsigned(m_wideW);
+    std::shared_ptr<uint8_t> pixels(new uint8_t[size_t(dumpW) * m_yPixels * 4], std::default_delete<uint8_t[]>());
+    glReadPixels(m_wideX, m_yOffset, dumpW, m_yPixels, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get());
+    Util::WriteSurfaceToBMP<Util::RGBA8>(m_dumpFile, pixels.get(), dumpW, m_yPixels, true);
     m_dumpFile.clear();
   }
 

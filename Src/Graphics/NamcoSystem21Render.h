@@ -67,6 +67,12 @@ public:
 
   void DrawFrame(const VideoFrame &frame);
 
+  // Wide screen (as Model 3's WideScreen): the polygons are drawn over the
+  // whole width of the window. The games send those beyond the 4:3 screen's
+  // sides too. The sprites, and Winning Run's bitmap layer, keep to the 4:3
+  // screen in the middle. GPU renderer only.
+  void SetWideScreen(bool wideScreen) { m_wideScreen = wideScreen; }
+
   // Debugging aid: writes the viewable area of the next frame drawn to a BMP file
   void RequestDump(const std::string &file) { m_dumpFile = file; }
 
@@ -89,6 +95,12 @@ private:
   unsigned m_totalXPixels = 0, m_totalYPixels = 0;
   GLuint m_aaTarget = 0;
   bool m_ready = false, m_gpuReady = false;
+  bool m_wideScreen = false;
+
+  // The area drawn, in the output: the 4:3 screen, or with wide screen the
+  // window's whole width
+  int m_wideX = 0;
+  int m_wideW = 0;
   std::string m_dumpFile;
   GLuint m_imageVAO = 0;                  // (no attributes: the shaders make a quad covering the viewport)
 
