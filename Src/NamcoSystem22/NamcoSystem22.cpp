@@ -702,16 +702,21 @@ uint16_t CNamcoSystem22::TilemapAttrRead(unsigned offset) const
 {
   switch (offset & 7)
   {
-  // The beam's position (MAME: 0x8000 and 0, "unknown"; Prop Cycle hangs
-  // there, MAME patches it out). The games' code reads them as a line counter
-  // and a frame counter: Prop Cycle times its EEPROM writes with them (388
-  // lines, counting the frame wraps), Dirt Dash compares the line with 1E8 and
-  // 1F8, Time Crisis starts its gun flash on a frame whose (counter + 1) & 3
-  // isn't 0, Alpine Surfer and Aqua Jet stir random numbers with the line.
-  // Bit 15 of the line is MAME's (Dirt Dash's checks see what MAME's 0x8000
-  // gives); the counter steps where the line wraps to 0.
-  case 5: return uint16_t(0x8000 | m_line);
-  case 7: return uint16_t(m_screenFrame);
+  // The beam's position from the start of vblank. It counts to 525 in each field,
+  // twice the number of scanlines (262.5): without interlace, as here, the same
+  // as the line. Armadillo Racing shows its load as a percentage of 525, Dirt
+  // Dash waits for 504, just before the next vblank, Prop Cycle times its EEPROM
+  // writes with it
+  case 5: return uint16_t((m_line + TOTAL_LINES - VBLANK_LINE) % TOTAL_LINES);
+
+  // Bit 0: the interlace field, which changes at the start of vblank. Alpine
+  // Surfer picks the odd or the even lines of its scroll table with it
+  case 7:
+  {
+    const uint64_t field = m_screenFrame + (m_line >= VBLANK_LINE ? 1 : 0);
+    return uint16_t(field & 1);
+  }
+
   default: return m_tilemapAttr[offset & 7];
   }
 }
