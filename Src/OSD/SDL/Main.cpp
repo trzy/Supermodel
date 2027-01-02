@@ -2048,6 +2048,23 @@ Util::Config::Node DefaultConfig()
   config.Set<std::string>("InputAnalogJoy2Trigger", "KEY_U,JOY2_BUTTON1", "Input", "", "");
   config.Set<std::string>("InputAnalogJoy2Trigger2", "KEY_O,JOY2_BUTTON2", "Input", "", "");
 
+  // Second player's vehicle controls
+  config.Set<std::string>("InputSteeringLeft2", "KEY_J", "Input", "", "");
+  config.Set<std::string>("InputSteeringRight2", "KEY_L", "Input", "", "");
+  config.Set<std::string>("InputSteering2", "JOY2_XAXIS", "Input", "", "");
+  config.Set<std::string>("InputAccelerator2", "KEY_I,JOY2_UP", "Input", "", "");
+  config.Set<std::string>("InputBrake2", "KEY_K,JOY2_DOWN", "Input", "", "");
+  config.Set<std::string>("InputGearShiftUp2", "KEY_O,JOY2_BUTTON5", "Input", "", "");
+  config.Set<std::string>("InputGearShiftDown2", "KEY_U,JOY2_BUTTON6", "Input", "", "");
+  config.Set<std::string>("InputVehicle2Button1", "KEY_N,JOY2_BUTTON1", "Input", "", "");
+  config.Set<std::string>("InputVehicle2Button2", "KEY_M,JOY2_BUTTON2", "Input", "", "");
+  config.Set<std::string>("InputVehicle2Button3", "KEY_COMMA,JOY2_BUTTON3", "Input", "", "");
+
+  // Second player's height lever
+  config.Set<std::string>("InputHeightLever2Up", "KEY_M", "Input", "", "");
+  config.Set<std::string>("InputHeightLever2Down", "KEY_N", "Input", "", "");
+  config.Set<std::string>("InputHeightLever2", "JOY2_ZAXIS", "Input", "", "");
+
 
 
   return config;

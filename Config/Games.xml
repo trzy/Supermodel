@@ -10696,12 +10696,13 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2 and height lever 2; service B, test B) -->
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
         <input type="height_lever" />
+        <input type="height_lever2" />
       </inputs>
     </hardware>
     <roms>
@@ -10760,12 +10761,13 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2 and height lever 2; service B, test B) -->
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
         <input type="height_lever" />
+        <input type="height_lever2" />
       </inputs>
     </hardware>
     <roms>
@@ -10791,12 +10793,13 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left (analog joystick, the height lever for the stick's Z axis), player 2 on the right (analog joystick 2 and height lever 2; service B, test B) -->
       <inputs>
         <input type="common" />
         <input type="analog_joystick" />
         <input type="analog_joystick2" />
         <input type="height_lever" />
+        <input type="height_lever2" />
       </inputs>
     </hardware>
     <roms>
@@ -11288,11 +11291,12 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2: no wheel or pedals yet) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2, service B, test B) -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="shiftupdown" />
+        <input type="vehicle2" />
       </inputs>
     </hardware>
     <roms>
@@ -11357,11 +11361,12 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2: no wheel or pedals yet) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2, service B, test B) -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="shiftupdown" />
+        <input type="vehicle2" />
       </inputs>
     </hardware>
     <roms>
@@ -11387,11 +11392,12 @@
     </identity>
     <hardware>
       <platform>Sega System 32</platform>
-      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2: no wheel or pedals yet) -->
+      <!-- Two boards side by side, joined by shared RAM: player 1 on the left, player 2 on the right (coin 2, start 2, service B, test B) -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="shiftupdown" />
+        <input type="vehicle2" />
       </inputs>
     </hardware>
     <roms>
@@ -12252,12 +12258,14 @@
       <platform>Sega System 32</platform>
       <stepping>Multi 32</stepping>
       <!-- Two screens, side by side. Handlebar on the steering, throttle on the accelerator, attack on VR1,
-           wheelie on VR2, brake on the brake pedal; player 2 has no inputs yet. The link board ROM
+           wheelie on VR2, brake on the brake pedal; player 2's attack and wheelie on buttons 1 and 2. The link board ROM
            (epr-15033.ic17) isn't needed -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="vr4" />
+        <input type="vehicle2" />
+        <input type="vehicle2_buttons" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
@@ -12306,12 +12314,14 @@
       <platform>Sega System 32</platform>
       <stepping>Multi 32</stepping>
       <!-- Two screens, side by side. Handlebar on the steering, throttle on the accelerator, attack on VR1,
-           wheelie on VR2, brake on the brake pedal; player 2 has no inputs yet. The link board ROM
+           wheelie on VR2, brake on the brake pedal; player 2's attack and wheelie on buttons 1 and 2. The link board ROM
            (epr-15033.ic17) isn't needed -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="vr4" />
+        <input type="vehicle2" />
+        <input type="vehicle2_buttons" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
@@ -12336,12 +12346,14 @@
       <platform>Sega System 32</platform>
       <stepping>Multi 32</stepping>
       <!-- Two screens, side by side. Handlebar on the steering, throttle on the accelerator, attack on VR1,
-           wheelie on VR2, brake on the brake pedal; player 2 has no inputs yet. The link board ROM
+           wheelie on VR2, brake on the brake pedal; player 2's attack and wheelie on buttons 1 and 2. The link board ROM
            (epr-15033.ic17) isn't needed -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="vr4" />
+        <input type="vehicle2" />
+        <input type="vehicle2_buttons" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
@@ -12475,12 +12487,14 @@
     <hardware>
       <platform>Sega System 32</platform>
       <stepping>Multi 32</stepping>
-      <!-- Two screens, side by side. Player 2 has no inputs yet; VR1-3 are DJ/music, &lt;&lt; and &gt;&gt; -->
+      <!-- Two screens, side by side. VR1-3 (player 2's buttons 1-3) are DJ/music, &lt;&lt; and &gt;&gt; -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="shiftupdown" />
         <input type="vr4" />
+        <input type="vehicle2" />
+        <input type="vehicle2_buttons" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
@@ -12533,12 +12547,14 @@
     <hardware>
       <platform>Sega System 32</platform>
       <stepping>Multi 32</stepping>
-      <!-- Two screens, side by side. Player 2 has no inputs yet; VR1-3 are DJ/music, &lt;&lt; and &gt;&gt; -->
+      <!-- Two screens, side by side. VR1-3 (player 2's buttons 1-3) are DJ/music, &lt;&lt; and &gt;&gt; -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="shiftupdown" />
         <input type="vr4" />
+        <input type="vehicle2" />
+        <input type="vehicle2_buttons" />
       </inputs>
       <netboard>true</netboard>
     </hardware>
@@ -12569,12 +12585,14 @@
     <hardware>
       <platform>Sega System 32</platform>
       <stepping>Multi 32</stepping>
-      <!-- Two screens, side by side. Player 2 has no inputs yet; VR1-3 are DJ/music, &lt;&lt; and &gt;&gt; -->
+      <!-- Two screens, side by side. VR1-3 (player 2's buttons 1-3) are DJ/music, &lt;&lt; and &gt;&gt; -->
       <inputs>
         <input type="common" />
         <input type="vehicle" />
         <input type="shiftupdown" />
         <input type="vr4" />
+        <input type="vehicle2" />
+        <input type="vehicle2_buttons" />
       </inputs>
       <netboard>true</netboard>
     </hardware>

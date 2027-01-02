@@ -1274,6 +1274,9 @@ void CSystem32::CSoundBus::IOWrite8(UINT32 addr, UINT8 data)
 void CSystem32::UpdateInputs()
 {
   auto sw = [](const std::shared_ptr<CSwitchInput> &in) -> bool { return in && in->value; };
+  auto analog = [](const auto &in, uint8_t rest) -> uint8_t { return in ? uint8_t(in->value) : rest; };
+  // (reversed about the centre: a centred control reads 80 either way)
+  auto reversed = [](uint8_t value) -> uint8_t { return uint8_t(std::min(0xFF, 0x100 - value)); };
   if (!m_inputs)
     return;
 
@@ -1289,50 +1292,38 @@ void CSystem32::UpdateInputs()
   {
     // Air Rescue (MAME's arescue ports): each board a flight stick, X
     // (reversed), Y and Z, and two buttons (P1_A bits 0 and 1); the main
-    // board player 1's (coin 1), the sub board player 2's (coin 2, the
-    // second analog joystick, Z centred). No start buttons
+    // board player 1's (coin 1), the sub board player 2's (coin 2, service
+    // B, test B, the second analog joystick). Z is the height lever. No
+    // start buttons
     service12 = 0;
     const bool p2 = m_dualRole == 1;
     const auto &ax = p2 ? m_inputs->analogJoy2X : m_inputs->analogJoyX;
     const auto &ay = p2 ? m_inputs->analogJoy2Y : m_inputs->analogJoyY;
+    const auto &az = p2 ? m_inputs->heightLever2 : m_inputs->heightLever;
     p1 |= sw(p2 ? m_inputs->analogJoy2Trigger1 : m_inputs->analogJoyTrigger1) ? 0x01 : 0;
     p1 |= sw(p2 ? m_inputs->analogJoy2Trigger2 : m_inputs->analogJoyTrigger2) ? 0x02 : 0;
-    // (X reversed about the centre: a centred stick reads 80 either way)
-    m_analog[0] = uint8_t(std::min(0xFF, 0x100 - (ax ? int(ax->value) : 0x80)));
-    m_analog[1] = ay ? uint8_t(ay->value) : 0x80;
-    if (!p2)
-    {
-      service12 |= sw(m_inputs->service[0]) ? 0x01 : 0;
-      service12 |= sw(m_inputs->test[0]) ? 0x02 : 0;
-      // Z: the height lever
-      m_analog[2] = m_inputs->heightLever ? uint8_t(m_inputs->heightLever->value) : 0x80;
-    }
-    else
-      m_analog[2] = 0x80;
+    m_analog[0] = reversed(analog(ax, 0x80));
+    m_analog[1] = analog(ay, 0x80);
+    m_analog[2] = analog(az, 0x80);
+    service12 |= sw(m_inputs->service[m_dualRole]) ? 0x01 : 0;
+    service12 |= sw(m_inputs->test[m_dualRole]) ? 0x02 : 0;
     service12 |= sw(m_inputs->coin[m_dualRole]) ? 0x04 : 0;
   }
   else if (m_dualRole >= 0)
   {
     // F1 Exhaust Note (MAME's f1en ports): each board a wheel, pedals and
     // gear up and down (P1_A bits 0 and 1); the main board player 1's (coin
-    // 1, start 1), the sub board player 2's (coin 2, start 2, on the same
-    // bits: no wheel, pedals or gears yet)
+    // 1, start 1), the sub board player 2's (coin 2, start 2, service B, test
+    // B, on the same bits)
     service12 = 0;
-    if (m_dualRole == 0)
-    {
-      service12 |= sw(m_inputs->service[0]) ? 0x01 : 0;
-      service12 |= sw(m_inputs->test[0]) ? 0x02 : 0;
-      p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
-      p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
-      m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
-      m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
-      m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
-    }
-    else
-    {
-      m_analog[0] = 0x80;
-      m_analog[1] = m_analog[2] = 0;
-    }
+    const bool p2 = m_dualRole == 1;
+    p1 |= sw(p2 ? m_inputs->gearShiftUp2 : m_inputs->gearShiftUp) ? 0x01 : 0;
+    p1 |= sw(p2 ? m_inputs->gearShiftDown2 : m_inputs->gearShiftDown) ? 0x02 : 0;
+    m_analog[0] = analog(p2 ? m_inputs->steering2 : m_inputs->steering, 0x80);
+    m_analog[1] = analog(p2 ? m_inputs->accelerator2 : m_inputs->accelerator, 0);
+    m_analog[2] = analog(p2 ? m_inputs->brake2 : m_inputs->brake, 0);
+    service12 |= sw(m_inputs->service[m_dualRole]) ? 0x01 : 0;
+    service12 |= sw(m_inputs->test[m_dualRole]) ? 0x02 : 0;
     service12 |= sw(m_inputs->coin[m_dualRole]) ? 0x04 : 0;
     service12 |= sw(m_inputs->start[m_dualRole]) ? 0x10 : 0;
   }
@@ -1484,7 +1475,11 @@ void CSystem32::UpdateInputs()
   if (m_multi32)
   {
     service12 &= ~0x08;   // (coin 2 is on the second chip; start 2 on both)
+    uint8_t p1B = 0;
+    uint8_t p2B = 0;
     uint8_t service12B = 0;
+    service12B |= sw(m_inputs->service[1]) ? 0x01 : 0;
+    service12B |= sw(m_inputs->test[1]) ? 0x02 : 0;
     service12B |= sw(m_inputs->coin[1]) ? 0x04 : 0;
     service12B |= sw(m_inputs->start[1]) ? 0x10 : 0;
     p1 = p2 = 0;
@@ -1527,41 +1522,56 @@ void CSystem32::UpdateInputs()
     {
       // Stadium Cross (MAME's scross ports): P1_A attack, wheelie (active
       // high: set when not pressed, as the port is inverted below) and brake,
-      // on VR1, VR2 and the brake pedal; player 2's on the second chip (no
-      // inputs yet: its wheelie released too). The A/D converter below
+      // on VR1, VR2 and the brake pedal; player 2's on the second chip. The
+      // A/D converter below
       p1 |= sw(m_inputs->vr[0]) ? 0x01 : 0;
       p1 |= sw(m_inputs->vr[1]) ? 0 : 0x02;
-      p1 |= (m_inputs->brake && m_inputs->brake->value >= 0x40) ? 0x04 : 0;
+      p1 |= analog(m_inputs->brake, 0) >= 0x40 ? 0x04 : 0;
+      p1B |= sw(m_inputs->vehicle2Button[0]) ? 0x01 : 0;
+      p1B |= sw(m_inputs->vehicle2Button[1]) ? 0 : 0x02;
+      p1B |= analog(m_inputs->brake2, 0) >= 0x40 ? 0x04 : 0;
     }
     else
     {
       // OutRunners (MAME's orunners ports): P1_A shift up/down, P2_A
-      // DJ/music, << and >>; the second I/O chip, player 2's (who has no
-      // inputs yet). The A/D converter: wheel, accelerator, brake of each
-      // player (player 2's pedals in the second bank)
+      // DJ/music, << and >>; player 2's on the second chip. The A/D
+      // converter: wheel, accelerator, brake of each player (player 2's
+      // pedals in the second bank)
       p1 |= sw(m_inputs->gearShiftUp) ? 0x01 : 0;
       p1 |= sw(m_inputs->gearShiftDown) ? 0x02 : 0;
       p2 |= sw(m_inputs->vr[0]) ? 0x01 : 0;
       p2 |= sw(m_inputs->vr[1]) ? 0x02 : 0;
       p2 |= sw(m_inputs->vr[2]) ? 0x04 : 0;
+      p1B |= sw(m_inputs->gearShiftUp2) ? 0x01 : 0;
+      p1B |= sw(m_inputs->gearShiftDown2) ? 0x02 : 0;
+      p2B |= sw(m_inputs->vehicle2Button[0]) ? 0x01 : 0;
+      p2B |= sw(m_inputs->vehicle2Button[1]) ? 0x02 : 0;
+      p2B |= sw(m_inputs->vehicle2Button[2]) ? 0x04 : 0;
     }
-    m_inputPorts[1][0] = 0xFF;
-    m_inputPorts[1][1] = 0xFF;
+    m_inputPorts[1][0] = uint8_t(~p1B);
+    m_inputPorts[1][1] = uint8_t(~p2B);
     m_inputPorts[1][2] = 0xFF;
     m_inputPorts[1][4] = uint8_t(~service12B);
     m_inputPorts[1][5] = 0xFF;
-    m_analog[0] = m_inputs->steering ? uint8_t(m_inputs->steering->value) : 0x80;
-    m_analog[1] = m_inputs->accelerator ? uint8_t(m_inputs->accelerator->value) : 0;
-    m_analog[2] = m_inputs->brake ? uint8_t(m_inputs->brake->value) : 0;
-    m_analog[3] = 0x80;
-    m_analog[6] = m_analog[7] = 0;
+    const uint8_t wheel1 = analog(m_inputs->steering, 0x80);
+    const uint8_t wheel2 = analog(m_inputs->steering2, 0x80);
+    m_analog[1] = analog(m_inputs->accelerator, 0);
     if (m_scross)
     {
-      // each player's handlebar (reversed) and throttle; player 2's centred
-      m_inputPorts[1][0] = uint8_t(~0x02);
-      m_analog[0] = uint8_t(std::min(0xFF, 0x100 - m_analog[0]));   // (about the centre)
-      m_analog[2] = 0x80;
-      m_analog[3] = 0;
+      // each player's handlebar (reversed) and throttle
+      m_analog[0] = reversed(wheel1);
+      m_analog[2] = reversed(wheel2);
+      m_analog[3] = analog(m_inputs->accelerator2, 0);
+      m_analog[6] = 0;
+      m_analog[7] = 0;
+    }
+    else
+    {
+      m_analog[0] = wheel1;
+      m_analog[2] = analog(m_inputs->brake, 0);
+      m_analog[3] = wheel2;
+      m_analog[6] = analog(m_inputs->accelerator2, 0);
+      m_analog[7] = analog(m_inputs->brake2, 0);
     }
   }
   if (m_usCoins)

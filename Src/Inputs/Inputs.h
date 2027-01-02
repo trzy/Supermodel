@@ -259,6 +259,19 @@ public:
   std::shared_ptr<CSwitchInput> analogJoy2Trigger1;
   std::shared_ptr<CSwitchInput> analogJoy2Trigger2;
 
+  // Second player's vehicle controls (System 32's two-player driving games)
+  std::shared_ptr<CAxisInput> steering2;
+  std::shared_ptr<CAnalogInput> accelerator2;
+  std::shared_ptr<CAnalogInput> brake2;
+  std::shared_ptr<CSwitchInput> gearShiftUp2;
+  std::shared_ptr<CSwitchInput> gearShiftDown2;
+  std::shared_ptr<CSwitchInput> vehicle2Button[3];
+
+  // Second player's height lever (Air Rescue)
+  std::shared_ptr<CLeverInput> heightLever2;
+  std::shared_ptr<CSwitchInput> heightLever2Up;
+  std::shared_ptr<CSwitchInput> heightLever2Down;
+
   /*
    * Creates a set of inputs with the given input system.
    */

@@ -425,7 +425,10 @@ static bool PopulateGameInfo(Game *game, const Util::Config::Node &game_node)
     { "desert_tank",      Game::INPUT_DESERT_TANK },
     { "gun_pedal",        Game::INPUT_GUN_PEDAL },
     { "analog_joystick2", Game::INPUT_ANALOG_JOYSTICK2 },
-    { "flight_view4",     Game::INPUT_FLIGHT_VIEW4 }
+    { "flight_view4",     Game::INPUT_FLIGHT_VIEW4 },
+    { "vehicle2",         Game::INPUT_VEHICLE2 },
+    { "vehicle2_buttons", Game::INPUT_VEHICLE2_BUTTONS },
+    { "height_lever2",    Game::INPUT_HEIGHT_LEVER2 }
   };
   for (auto &node: game_node["hardware/inputs"])
   {

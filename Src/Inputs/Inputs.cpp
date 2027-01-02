@@ -308,6 +308,24 @@ CInputs::CInputs(std::shared_ptr<CInputSystem> system)
 	analogJoy2Y        = AddAxisInput  ("AnalogJoy2Y",        "Analog 2 Y-Axis",          Game::INPUT_ANALOG_JOYSTICK2, "JOY2_YAXIS", analogJoy2Up,   analogJoy2Down);
 	analogJoy2Trigger1 = AddSwitchInput("AnalogJoy2Trigger",  "Analog 2 Trigger Button 1", Game::INPUT_ANALOG_JOYSTICK2, "KEY_U,JOY2_BUTTON1");
 	analogJoy2Trigger2 = AddSwitchInput("AnalogJoy2Trigger2", "Analog 2 Trigger Button 2", Game::INPUT_ANALOG_JOYSTICK2, "KEY_O,JOY2_BUTTON2");
+
+	// Second player's vehicle controls
+	auto steeringLeft2  = AddAnalogInput("SteeringLeft2",  "P2 Steer Left",  Game::INPUT_VEHICLE2, "KEY_J");
+	auto steeringRight2 = AddAnalogInput("SteeringRight2", "P2 Steer Right", Game::INPUT_VEHICLE2, "KEY_L");
+
+	steering2         = AddAxisInput  ("Steering2",       "P2 Full Steering",     Game::INPUT_VEHICLE2, "JOY2_XAXIS", steeringLeft2, steeringRight2);
+	accelerator2      = AddAnalogInput("Accelerator2",    "P2 Accelerator Pedal", Game::INPUT_VEHICLE2, "KEY_I,JOY2_UP");
+	brake2            = AddAnalogInput("Brake2",          "P2 Brake Pedal",       Game::INPUT_VEHICLE2, "KEY_K,JOY2_DOWN");
+	gearShiftUp2      = AddSwitchInput("GearShiftUp2",    "P2 Shift Up",          Game::INPUT_VEHICLE2, "KEY_O,JOY2_BUTTON5");
+	gearShiftDown2    = AddSwitchInput("GearShiftDown2",  "P2 Shift Down",        Game::INPUT_VEHICLE2, "KEY_U,JOY2_BUTTON6");
+	vehicle2Button[0] = AddSwitchInput("Vehicle2Button1", "P2 Button 1",          Game::INPUT_VEHICLE2_BUTTONS, "KEY_N,JOY2_BUTTON1");
+	vehicle2Button[1] = AddSwitchInput("Vehicle2Button2", "P2 Button 2",          Game::INPUT_VEHICLE2_BUTTONS, "KEY_M,JOY2_BUTTON2");
+	vehicle2Button[2] = AddSwitchInput("Vehicle2Button3", "P2 Button 3",          Game::INPUT_VEHICLE2_BUTTONS, "KEY_COMMA,JOY2_BUTTON3");
+
+	// Second player's height lever
+	heightLever2Up   = AddSwitchInput("HeightLever2Up",   "Height Lever 2 Up",   Game::INPUT_HEIGHT_LEVER2, "KEY_M");
+	heightLever2Down = AddSwitchInput("HeightLever2Down", "Height Lever 2 Down", Game::INPUT_HEIGHT_LEVER2, "KEY_N");
+	heightLever2     = AddLeverInput ("HeightLever2",     "Height Lever 2",      Game::INPUT_HEIGHT_LEVER2, "JOY2_ZAXIS", heightLever2Up, heightLever2Down, 0x00, 0x80, 0xFF);
 }
 
 CInputs::~CInputs()

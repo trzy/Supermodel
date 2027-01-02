@@ -120,6 +120,9 @@ const char* CInput::GetInputGroup()
 		case Game::INPUT_HEIGHT_LEVER:    return "Height Lever";
 		case Game::INPUT_DESERT_TANK:     return "Desert Tank Buttons";
 		case Game::INPUT_GUN_PEDAL:       return "Light Gun Pedal";
+		case Game::INPUT_VEHICLE2:        // Fall through to below
+		case Game::INPUT_VEHICLE2_BUTTONS:return "Racing Game Player 2 Controls";
+		case Game::INPUT_HEIGHT_LEVER2:   return "Second Height Lever";
 		default:                          return "Misc";
 	}
 }

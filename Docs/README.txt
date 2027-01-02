@@ -2049,6 +2049,47 @@ All settings are case sensitive.
 
     ----------------
 
+    Name:           InputHeightLever2
+                    InputHeightLever2Up
+                    InputHeightLever2Down
+
+    Argument:       String.
+
+    Description:    Mappings for player 2's height lever in 'Air Rescue'.  Can
+                    only be set in the 'Global' section.
+
+    ----------------
+
+    Name:           InputSteering2
+                    InputSteeringLeft2
+                    InputSteeringRight2
+                    InputAccelerator2
+                    InputBrake2
+                    InputGearShiftUp2
+                    InputGearShiftDown2
+
+    Argument:       String.
+
+    Description:    Mappings for player 2's steering, pedals, and gear shift
+                    in the driving games with two screens: 'F1 Exhaust Note',
+                    'OutRunners', and 'Stadium Cross' (no gears).  Can only be
+                    set in the 'Global' section.
+
+    ----------------
+
+    Name:           InputVehicle2Button1
+                    InputVehicle2Button2
+                    InputVehicle2Button3
+
+    Argument:       String.
+
+    Description:    Mappings for player 2's other buttons, which are on VR1-3
+                    for player 1: the music buttons in 'OutRunners' (DJ, back,
+                    and forward), and attack and wheelie in 'Stadium Cross'.
+                    Can only be set in the 'Global' section.
+
+    ----------------
+
     Name:           InputFlightView1
                     InputFlightView2
                     InputFlightView3
@@ -2072,9 +2113,10 @@ All settings are case sensitive.
 
     Argument:       String.
 
-    Description:    Mappings for the second (gunner's) analog joystick and its
-                    two buttons in 'Star Wars Arcade'.  Can only be set in the
-                    'Global' section.
+    Description:    Mappings for the second analog joystick and its two
+                    buttons: the gunner's in 'Star Wars Arcade', and player
+                    2's in 'Air Rescue'.  Can only be set in the 'Global'
+                    section.
 
     ----------------
 

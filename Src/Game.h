@@ -175,7 +175,10 @@ struct Game
     INPUT_HEIGHT_LEVER    = 0x02000000, // height lever (Air Rescue, Desert Tank's gun barrel)
     INPUT_DESERT_TANK     = 0x04000000, // Desert Tank buttons
     INPUT_GUN_PEDAL       = 0x08000000, // light gun foot pedal (Time Crisis)
-    INPUT_ALL             = 0x0FFFFFFF
+    INPUT_VEHICLE2        = 0x10000000, // second player's vehicle controls (System 32's two-player driving games)
+    INPUT_VEHICLE2_BUTTONS= 0x20000000, // second player's buttons in them
+    INPUT_HEIGHT_LEVER2   = 0x40000000, // second player's height lever (Air Rescue)
+    INPUT_ALL             = 0x7FFFFFFF
   };
   uint32_t inputs = 0;
 
